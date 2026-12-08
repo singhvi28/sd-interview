@@ -1,0 +1,112 @@
+[
+  {
+    "id": "load_balancer",
+    "name": "Load Balancer",
+    "category": "Networking",
+    "icon": "Scale",
+    "color": "#3b82f6",
+    "bgColor": "#1e3a8a",
+    "width": 140,
+    "height": 70,
+    "label": "Load Balancer\n(L4/L7)"
+  },
+  {
+    "id": "api_gateway",
+    "name": "API Gateway",
+    "category": "Networking",
+    "icon": "ShieldCheck",
+    "color": "#8b5cf6",
+    "bgColor": "#4c1d95",
+    "width": 140,
+    "height": 70,
+    "label": "API Gateway\n(Auth / Rate Limit)"
+  },
+  {
+    "id": "microservice",
+    "name": "Microservice",
+    "category": "Compute",
+    "icon": "Cpu",
+    "color": "#10b981",
+    "bgColor": "#064e3b",
+    "width": 140,
+    "height": 70,
+    "label": "App Service\n(Stateless)"
+  },
+  {
+    "id": "sql_db",
+    "name": "Relational DB",
+    "category": "Storage",
+    "icon": "Database",
+    "color": "#f59e0b",
+    "bgColor": "#78350f",
+    "width": 140,
+    "height": 75,
+    "label": "SQL Database\n(Primary / Replica)"
+  },
+  {
+    "id": "nosql_db",
+    "name": "NoSQL Store",
+    "category": "Storage",
+    "icon": "HardDrive",
+    "color": "#ec4899",
+    "bgColor": "#831843",
+    "width": 140,
+    "height": 75,
+    "label": "NoSQL Store\n(Document / KV)"
+  },
+  {
+    "id": "redis_cache",
+    "name": "Redis Cache",
+    "category": "Storage",
+    "icon": "Zap",
+    "color": "#ef4444",
+    "bgColor": "#7f1d1d",
+    "width": 130,
+    "height": 65,
+    "label": "Redis Cache\n(In-Memory)"
+  },
+  {
+    "id": "kafka_queue",
+    "name": "Kafka / Queue",
+    "category": "Messaging",
+    "icon": "Layers",
+    "color": "#06b6d4",
+    "bgColor": "#164e63",
+    "width": 140,
+    "height": 70,
+    "label": "Message Queue\n(Kafka / PubSub)"
+  },
+  {
+    "id": "cdn_edge",
+    "name": "CDN Edge",
+    "category": "Networking",
+    "icon": "Globe",
+    "color": "#6366f1",
+    "bgColor": "#312e81",
+    "width": 130,
+    "height": 65,
+    "label": "CDN Edge\n(PoP Cache)"
+  },
+  {
+    "id": "object_storage",
+    "name": "Object Storage",
+    "category": "Storage",
+    "icon": "Archive",
+    "color": "#14b8a6",
+    "bgColor": "#134e4a",
+    "width": 140,
+    "height": 70,
+    "label": "Object Store\n(S3 / Blob)"
+  },
+  {
+    "id": "client_app",
+    "name": "Client Tier",
+    "category": "Client",
+    "icon": "Smartphone",
+    "color": "#94a3b8",
+    "bgColor": "#1e293b",
+    "width": 120,
+    "height": 60,
+    "label": "Client\n(Web / Mobile)"
+  }
+]
