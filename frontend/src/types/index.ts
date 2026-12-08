@@ -37,3 +37,13 @@ export interface ExecutionResult {
   exit_code: number;
   duration_ms: number;
 }
+
+export type SessionActorState = 'idle' | 'listening' | 'thinking' | 'generating' | 'speaking' | 'ended';
+
+export interface WsEnvelope<T = any> {
+  seq: number;
+  epoch: number;
+  session_id: string;
+  type: string;
+  [key: string]: any;
+}

@@ -1,0 +1,362 @@
+import asyncio
+import collections
+import logging
+import time
+from enum import Enum
+from typing import Any, Dict, List, Optional
+from fastapi import WebSocket
+
+from .config import DEFAULT_MODEL
+from .agy_manager import AgySession
+from .filler_tracker import FillerWordTracker
+from .conversation import InterviewCoordinator
+from .report_generator import InterviewReportGenerator
+from .problems import (
+    get_hld_problem, build_hld_interviewer_prompt,
+    get_lld_problem, build_lld_interviewer_prompt
+)
+
+logger = logging.getLogger("session_actor")
+
+
+class ActorState(str, Enum):
+    IDLE = "idle"
+    LISTENING = "listening"
+    THINKING = "thinking"
+    GENERATING = "generating"
+    SPEAKING = "speaking"
+    ENDED = "ended"
+
+
+class SessionActor:
+    """
+    Single-Owner Actor for an interview session.
+    Consumes all client actions from an asyncio.Queue, eliminates race conditions,
+    maintains a strict state machine, and retains a monotonic sequence ring buffer
+    for reconnection resilience (WebSocket Protocol v2).
+    """
+
+    def __init__(
+        self,
+        session_id: str,
+        track: str = "hld",
+        problem_id: str = "",
+        difficulty: str = "senior",
+        model: str = DEFAULT_MODEL,
+        llm_provider: Optional[Any] = None,
+        ring_buffer_capacity: int = 100
+    ):
+        self.session_id = session_id
+        self.track = track.lower()
+        self.problem_id = problem_id
+        self.difficulty = difficulty
+        self.model = model
+
+        # Problem metadata
+        if self.track == "lld":
+            self.problem = get_lld_problem(problem_id)
+        else:
+            self.problem = get_hld_problem(problem_id)
+
+        # Sequence and Ring Buffer
+        self.epoch = int(time.time() * 1000)
+        self.current_seq = 0
+        self.ring_buffer: collections.deque = collections.deque(maxlen=ring_buffer_capacity)
+
+        # State Machine
+        self.state = ActorState.IDLE
+        self.is_thinking_mode = False
+        self.is_muted = False
+
+        # Concurrency & Inbox
+        self.inbox: asyncio.Queue[Dict[str, Any]] = asyncio.Queue()
+        self.active_ws: Optional[WebSocket] = None
+        self._ws_lock = asyncio.Lock()
+        self._loop_task: Optional[asyncio.Task] = None
+        self._is_terminated = False
+
+        # Domain components
+        self.llm_provider = llm_provider
+        self.agy = AgySession(model=self.model) if llm_provider is None else None
+        self.filler_tracker = FillerWordTracker()
+        self.coordinator = InterviewCoordinator(self.agy, self.filler_tracker)
+        self.report_gen = InterviewReportGenerator(self.agy)
+
+    def attach_websocket(self, ws: WebSocket):
+        self.active_ws = ws
+
+    def detach_websocket(self):
+        self.active_ws = None
+
+    async def send_envelope(self, event_type: str, **payload) -> Dict[str, Any]:
+        """
+        Constructs and records a monotonic v2 protocol envelope.
+        Transmits over active WebSocket if connected.
+        """
+        self.current_seq += 1
+        envelope = {
+            "seq": self.current_seq,
+            "epoch": self.epoch,
+            "session_id": self.session_id,
+            "type": event_type,
+            **payload
+        }
+        self.ring_buffer.append(envelope)
+
+        if self.active_ws:
+            async with self._ws_lock:
+                try:
+                    await self.active_ws.send_json(envelope)
+                except Exception as e:
+                    logger.warning(f"Failed to send envelope {self.current_seq} to ws: {e}")
+                    self.active_ws = None
+
+        return envelope
+
+    def get_events_since(self, last_seq: int) -> List[Dict[str, Any]]:
+        """Returns all buffered envelopes with seq > last_seq."""
+        return [e for e in self.ring_buffer if e["seq"] > last_seq]
+
+    async def replay_missed_events(self, last_seq: int):
+        """Replays all missed envelopes to the newly attached WebSocket."""
+        missed = self.get_events_since(last_seq)
+        if not missed or not self.active_ws:
+            return
+
+        async with self._ws_lock:
+            for envelope in missed:
+                try:
+                    await self.active_ws.send_json(envelope)
+                except Exception as e:
+                    logger.warning(f"Replay interrupted: {e}")
+                    self.active_ws = None
+                    break
+
+    async def transition_to(self, new_state: ActorState):
+        prev_state = self.state
+        self.state = new_state
+        logger.info(f"Actor [{self.session_id}] transition: {prev_state.value} -> {new_state.value}")
+        await self.send_envelope(
+            "state_update",
+            state=self.state.value,
+            previous_state=prev_state.value,
+            is_thinking_mode=self.is_thinking_mode,
+            is_muted=self.is_muted
+        )
+
+    def start(self):
+        """Starts background actor loop."""
+        if not self._loop_task:
+            self._loop_task = asyncio.create_task(self._run_loop())
+
+    async def _run_loop(self):
+        logger.info(f"SessionActor [{self.session_id}] loop started.")
+        try:
+            while not self._is_terminated:
+                msg = await self.inbox.get()
+                if msg is None:
+                    break
+                try:
+                    await self._handle_message(msg)
+                except Exception as e:
+                    logger.error(f"Error handling message in actor [{self.session_id}]: {e}", exc_info=True)
+                finally:
+                    self.inbox.task_done()
+        except asyncio.CancelledError:
+            logger.info(f"SessionActor [{self.session_id}] loop cancelled.")
+        finally:
+            self._is_terminated = True
+
+    async def _handle_message(self, data: Dict[str, Any]):
+        action = data.get("action")
+
+        if action == "client_resume":
+            last_seq = int(data.get("last_seq", 0))
+            await self.replay_missed_events(last_seq)
+            return
+
+        if action == "client_ack":
+            # Can be used for flow control / ring buffer pruning if needed
+            return
+
+        if action == "start":
+            await self._action_start(data)
+
+        elif action == "thinking_mode_toggle":
+            enabled = bool(data.get("enabled", False))
+            self.is_thinking_mode = enabled
+            self.coordinator.is_thinking_mode = enabled
+            if enabled and self.state in (ActorState.IDLE, ActorState.LISTENING):
+                await self.transition_to(ActorState.THINKING)
+            elif not enabled and self.state == ActorState.THINKING:
+                await self.transition_to(ActorState.LISTENING)
+            else:
+                await self.send_envelope(
+                    "state_update",
+                    state=self.state.value,
+                    is_thinking_mode=self.is_thinking_mode,
+                    is_muted=self.is_muted
+                )
+
+        elif action == "mute_toggle":
+            enabled = bool(data.get("enabled", False))
+            self.is_muted = enabled
+            self.coordinator.is_muted = enabled
+            await self.send_envelope(
+                "state_update",
+                state=self.state.value,
+                is_thinking_mode=self.is_thinking_mode,
+                is_muted=self.is_muted
+            )
+
+        elif action == "candidate_speech":
+            await self._action_candidate_speech(data)
+
+        elif action == "end_interview":
+            await self._action_end_interview(data)
+
+        elif action == "terminate":
+            await self.terminate()
+
+    async def _action_start(self, data: Dict[str, Any]):
+        self.track = data.get("track", self.track).lower()
+        self.problem_id = data.get("problem_id", self.problem_id)
+        self.difficulty = data.get("difficulty", self.difficulty)
+
+        if self.track == "lld":
+            self.problem = get_lld_problem(self.problem_id)
+            initial_prompt = build_lld_interviewer_prompt(self.problem, self.difficulty)
+        else:
+            self.problem = get_hld_problem(self.problem_id)
+            initial_prompt = build_hld_interviewer_prompt(self.problem, self.difficulty)
+
+        if self.agy:
+            await self.agy.start()
+
+        await self.send_envelope(
+            "init",
+            track=self.track,
+            problem=self.problem,
+            difficulty=self.difficulty
+        )
+
+        await self.transition_to(ActorState.GENERATING)
+        await self.send_envelope("interviewer_speech_start")
+
+        greeting_chunks = []
+        if self.agy:
+            async for chunk in self.agy.send_turn(initial_prompt):
+                if chunk.get("type") == "delta":
+                    text_delta = chunk.get("text", "")
+                    greeting_chunks.append(text_delta)
+                    await self.send_envelope("interviewer_delta", delta=text_delta)
+                elif chunk.get("type") == "result":
+                    full_greeting = "".join(greeting_chunks)
+                    self.coordinator.add_transcript_entry("interviewer", full_greeting)
+                    await self.transition_to(ActorState.SPEAKING)
+                    await self.send_envelope("interviewer_speech_end", full_text=full_greeting)
+
+        await self.transition_to(ActorState.LISTENING)
+
+    async def _action_candidate_speech(self, data: Dict[str, Any]):
+        text = data.get("text", "").strip()
+        is_final = data.get("is_final", False)
+        diagram_summary = data.get("diagram_summary", "")
+        code_context = data.get("code_context", "")
+
+        if not text:
+            return
+
+        self.filler_tracker.process_utterance(text)
+        metrics = self.filler_tracker.get_metrics()
+        await self.send_envelope("filler_update", metrics=metrics)
+
+        if not is_final:
+            return
+
+        entry = self.coordinator.add_transcript_entry("candidate", text)
+        await self.send_envelope("transcript_entry", entry=entry)
+
+        if self.coordinator.should_suppress_ai_turn(text):
+            logger.info(f"AI response suppressed for turn: {text}")
+            if self.is_thinking_mode:
+                if self.state != ActorState.THINKING:
+                    await self.transition_to(ActorState.THINKING)
+            return
+
+        prompt_to_agy = self.coordinator.format_candidate_prompt_with_context(
+            text,
+            diagram_summary=diagram_summary,
+            code_context=code_context
+        )
+
+        await self.transition_to(ActorState.GENERATING)
+        await self.send_envelope("interviewer_speech_start")
+
+        chunks = []
+        suppressed = False
+
+        if self.agy:
+            async for chunk in self.agy.send_turn(prompt_to_agy):
+                if chunk.get("type") == "delta":
+                    delta = chunk.get("text", "")
+                    chunks.append(delta)
+                    combined = "".join(chunks)
+                    if "[NO_RESPONSE]" in combined:
+                        suppressed = True
+                        break
+                    await self.send_envelope("interviewer_delta", delta=delta)
+                elif chunk.get("type") == "result":
+                    full_response = "".join(chunks).strip()
+                    if suppressed or full_response == "[NO_RESPONSE]":
+                        logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
+                        await self.send_envelope("interviewer_speech_suppressed")
+                        await self.transition_to(ActorState.LISTENING)
+                    else:
+                        self.coordinator.add_transcript_entry("interviewer", full_response)
+                        await self.transition_to(ActorState.SPEAKING)
+                        await self.send_envelope("interviewer_speech_end", full_text=full_response)
+                        await self.transition_to(ActorState.LISTENING)
+        else:
+            await self.transition_to(ActorState.LISTENING)
+
+    async def _action_end_interview(self, data: Dict[str, Any]):
+        await self.transition_to(ActorState.GENERATING)
+        final_diagram = data.get("final_diagram", "")
+        final_code = data.get("final_code", "")
+        test_results = data.get("test_results", "")
+
+        await self.send_envelope(
+            "report_generating",
+            message="Analyzing performance against rubric and generating evaluation report..."
+        )
+
+        report_md = await self.report_gen.generate_report(
+            track=self.track,
+            problem=self.problem,
+            difficulty=self.difficulty,
+            transcript=self.coordinator.transcript,
+            filler_metrics=self.filler_tracker.get_metrics(),
+            final_diagram_summary=final_diagram,
+            final_code=final_code,
+            test_results=test_results
+        )
+
+        await self.send_envelope(
+            "interview_report",
+            report_markdown=report_md,
+            metrics=self.filler_tracker.get_metrics()
+        )
+        await self.transition_to(ActorState.ENDED)
+
+    async def terminate(self):
+        self._is_terminated = True
+        if self.agy:
+            await self.agy.terminate()
+        if self._loop_task and not self._loop_task.done():
+            self._loop_task.cancel()
+            try:
+                await self._loop_task
+            except asyncio.CancelledError:
+                pass
+        self.detach_websocket()

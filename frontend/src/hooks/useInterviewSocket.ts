@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Problem, Track, SeniorityLevel, TranscriptEntry, FillerMetrics } from '../types';
+import { Problem, Track, SeniorityLevel, TranscriptEntry, FillerMetrics, SessionActorState } from '../types';
 
 interface UseInterviewSocketProps {
   onInterviewerSpeechStart?: () => void;
@@ -25,10 +25,14 @@ export function useInterviewSocket({
   const [isConnected, setIsConnected] = useState(false);
   const [isThinkingMode, setIsThinkingMode] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [actorState, setActorState] = useState<SessionActorState>('idle');
+  const [sessionId, setSessionId] = useState<string>('');
   const [currentProblem, setCurrentProblem] = useState<Problem | null>(null);
   const [currentDifficulty, setCurrentDifficulty] = useState<SeniorityLevel>('senior');
   const [currentTrack, setCurrentTrack] = useState<Track>('hld');
   const socketRef = useRef<WebSocket | null>(null);
+  const lastSeqRef = useRef<number>(0);
+  const sessionIdRef = useRef<string>('');
 
   useEffect(() => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -40,6 +44,16 @@ export function useInterviewSocket({
     ws.onopen = () => {
       console.log('WebSocket connected to interview server');
       setIsConnected(true);
+      // If we have an existing session and sequence number, trigger protocol v2 resume
+      if (sessionIdRef.current && lastSeqRef.current > 0) {
+        ws.send(
+          JSON.stringify({
+            action: 'client_resume',
+            session_id: sessionIdRef.current,
+            last_seq: lastSeqRef.current
+          })
+        );
+      }
     };
 
     ws.onclose = () => {
@@ -54,7 +68,22 @@ export function useInterviewSocket({
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        const { type } = data;
+        const { type, seq, session_id } = data;
+
+        // Monotonic sequence tracking and session tracking
+        if (session_id) {
+          sessionIdRef.current = session_id;
+          setSessionId(session_id);
+        }
+        if (typeof seq === 'number') {
+          if (seq > lastSeqRef.current) {
+            lastSeqRef.current = seq;
+            // Send lightweight client ack
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ action: 'client_ack', last_seq: seq }));
+            }
+          }
+        }
 
         if (type === 'init') {
           setCurrentProblem(data.problem);
@@ -73,6 +102,7 @@ export function useInterviewSocket({
         } else if (type === 'transcript_entry') {
           onTranscriptEntry?.(data.entry);
         } else if (type === 'state_update') {
+          if (data.state) setActorState(data.state as SessionActorState);
           if (data.is_thinking_mode !== undefined) setIsThinkingMode(data.is_thinking_mode);
           if (data.is_muted !== undefined) setIsMuted(data.is_muted);
         } else if (type === 'report_generating') {
@@ -173,6 +203,8 @@ export function useInterviewSocket({
     isConnected,
     isThinkingMode,
     isMuted,
+    actorState,
+    sessionId,
     currentProblem,
     currentDifficulty,
     currentTrack,
