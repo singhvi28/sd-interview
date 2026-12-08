@@ -7,10 +7,10 @@ from typing import Any, Dict, List, Optional
 from fastapi import WebSocket
 
 from .config import DEFAULT_MODEL
-from .agy_manager import AgySession
 from .filler_tracker import FillerWordTracker
 from .conversation import InterviewCoordinator
 from .report_generator import InterviewReportGenerator
+from .providers import get_provider, LLMProvider, RollingContextManager
 from .problems import (
     get_hld_problem, build_hld_interviewer_prompt,
     get_lld_problem, build_lld_interviewer_prompt
@@ -43,7 +43,7 @@ class SessionActor:
         problem_id: str = "",
         difficulty: str = "senior",
         model: str = DEFAULT_MODEL,
-        llm_provider: Optional[Any] = None,
+        llm_provider: Optional[LLMProvider] = None,
         ring_buffer_capacity: int = 100
     ):
         self.session_id = session_id
@@ -75,12 +75,12 @@ class SessionActor:
         self._loop_task: Optional[asyncio.Task] = None
         self._is_terminated = False
 
-        # Domain components
-        self.llm_provider = llm_provider
-        self.agy = AgySession(model=self.model) if llm_provider is None else None
+        # Domain components & LLM Provider Gateway
+        self.provider: LLMProvider = llm_provider or get_provider(model=self.model)
+        self.context_manager = RollingContextManager(max_turns=20)
         self.filler_tracker = FillerWordTracker()
-        self.coordinator = InterviewCoordinator(self.agy, self.filler_tracker)
-        self.report_gen = InterviewReportGenerator(self.agy)
+        self.coordinator = InterviewCoordinator(self.provider, self.filler_tracker)
+        self.report_gen = InterviewReportGenerator(self.provider)
 
     def attach_websocket(self, ws: WebSocket):
         self.active_ws = ws
@@ -230,8 +230,8 @@ class SessionActor:
             self.problem = get_hld_problem(self.problem_id)
             initial_prompt = build_hld_interviewer_prompt(self.problem, self.difficulty)
 
-        if self.agy:
-            await self.agy.start()
+        if self.provider:
+            await self.provider.start()
 
         await self.send_envelope(
             "init",
@@ -244,8 +244,8 @@ class SessionActor:
         await self.send_envelope("interviewer_speech_start")
 
         greeting_chunks = []
-        if self.agy:
-            async for chunk in self.agy.send_turn(initial_prompt):
+        if self.provider:
+            async for chunk in self.provider.send_turn(initial_prompt):
                 if chunk.get("type") == "delta":
                     text_delta = chunk.get("text", "")
                     greeting_chunks.append(text_delta)
@@ -253,6 +253,7 @@ class SessionActor:
                 elif chunk.get("type") == "result":
                     full_greeting = "".join(greeting_chunks)
                     self.coordinator.add_transcript_entry("interviewer", full_greeting)
+                    self.context_manager.add_turn("interviewer", full_greeting)
                     await self.transition_to(ActorState.SPEAKING)
                     await self.send_envelope("interviewer_speech_end", full_text=full_greeting)
 
@@ -275,6 +276,7 @@ class SessionActor:
             return
 
         entry = self.coordinator.add_transcript_entry("candidate", text)
+        self.context_manager.add_turn("candidate", text)
         await self.send_envelope("transcript_entry", entry=entry)
 
         if self.coordinator.should_suppress_ai_turn(text):
@@ -284,7 +286,7 @@ class SessionActor:
                     await self.transition_to(ActorState.THINKING)
             return
 
-        prompt_to_agy = self.coordinator.format_candidate_prompt_with_context(
+        prompt_to_llm = self.context_manager.assemble_prompt(
             text,
             diagram_summary=diagram_summary,
             code_context=code_context
@@ -296,8 +298,8 @@ class SessionActor:
         chunks = []
         suppressed = False
 
-        if self.agy:
-            async for chunk in self.agy.send_turn(prompt_to_agy):
+        if self.provider:
+            async for chunk in self.provider.send_turn(prompt_to_llm):
                 if chunk.get("type") == "delta":
                     delta = chunk.get("text", "")
                     chunks.append(delta)
@@ -314,6 +316,7 @@ class SessionActor:
                         await self.transition_to(ActorState.LISTENING)
                     else:
                         self.coordinator.add_transcript_entry("interviewer", full_response)
+                        self.context_manager.add_turn("interviewer", full_response)
                         await self.transition_to(ActorState.SPEAKING)
                         await self.send_envelope("interviewer_speech_end", full_text=full_response)
                         await self.transition_to(ActorState.LISTENING)
@@ -351,8 +354,8 @@ class SessionActor:
 
     async def terminate(self):
         self._is_terminated = True
-        if self.agy:
-            await self.agy.terminate()
+        if self.provider:
+            await self.provider.terminate()
         if self._loop_task and not self._loop_task.done():
             self._loop_task.cancel()
             try:

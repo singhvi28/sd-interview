@@ -5,10 +5,10 @@ from .filler_tracker import FillerWordTracker
 
 class InterviewReportGenerator:
     """
-    Generates a calibrated post-interview evaluation report using agy CLI and Gemini 3.8 Flash High.
+    Generates a calibrated post-interview evaluation report using the configured LLM provider.
     """
-    def __init__(self, agy_session: AgySession):
-        self.agy_session = agy_session
+    def __init__(self, provider: Any):
+        self.provider = provider
 
     async def generate_report(
         self,
@@ -112,7 +112,7 @@ Provide a brief reference architecture diagram or Python design pattern snippet 
 Make the evaluation constructive, objective, rigorous, and actionable!"""
 
         report_chunks = []
-        async for item in self.agy_session.send_turn(prompt):
+        async for item in self.provider.send_turn(prompt):
             if item.get("type") == "delta":
                 report_chunks.append(item.get("text", ""))
             elif item.get("type") == "result":
