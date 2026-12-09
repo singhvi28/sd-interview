@@ -177,7 +177,12 @@ export const App: React.FC = () => {
   }, [isThinkingMode, isMuted, toggleThinkingMode]);
 
   // Start interview from setup modal
-  const handleStartInterview = (selTrack: Track, problemId: string, selDifficulty: SeniorityLevel) => {
+  const handleStartInterview = (
+    selTrack: Track,
+    problemId: string,
+    selDifficulty: SeniorityLevel,
+    personaId?: string
+  ) => {
     setTrack(selTrack);
     setDifficulty(selDifficulty);
     const problems = selTrack === 'hld' ? hldProblems : lldProblems;
@@ -189,7 +194,7 @@ export const App: React.FC = () => {
     }
 
     setIsConfiguring(false);
-    startInterview(selTrack, problemId, selDifficulty);
+    startInterview(selTrack, problemId, selDifficulty, personaId);
     startListening();
   };
 

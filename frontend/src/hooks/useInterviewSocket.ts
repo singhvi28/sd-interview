@@ -133,14 +133,15 @@ export function useInterviewSocket({
     onReportGenerating
   ]);
 
-  const startInterview = useCallback((track: Track, problemId: string, difficulty: SeniorityLevel) => {
+  const startInterview = useCallback((track: Track, problemId: string, difficulty: SeniorityLevel, personaId?: string) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(
         JSON.stringify({
           action: 'start',
           track,
           problem_id: problemId,
-          difficulty
+          difficulty,
+          persona_id: personaId || 'chen'
         })
       );
     }

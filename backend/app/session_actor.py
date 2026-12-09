@@ -13,6 +13,7 @@ from .report_generator import InterviewReportGenerator
 from .providers import get_provider, LLMProvider, RollingContextManager
 from .db import SessionRepository, SessionRecord, TurnRecord
 from .sentence_chunker import SentenceChunker
+from .personas import get_persona, build_persona_prompt, Persona
 from .problems import (
     get_hld_problem, build_hld_interviewer_prompt,
     get_lld_problem, build_lld_interviewer_prompt
@@ -44,6 +45,7 @@ class SessionActor:
         track: str = "hld",
         problem_id: str = "",
         difficulty: str = "senior",
+        persona_id: str = "chen",
         model: str = DEFAULT_MODEL,
         llm_provider: Optional[LLMProvider] = None,
         ring_buffer_capacity: int = 100
@@ -52,6 +54,7 @@ class SessionActor:
         self.track = track.lower()
         self.problem_id = problem_id
         self.difficulty = difficulty
+        self.persona = get_persona(persona_id)
         self.model = model
 
         # Problem metadata
@@ -242,6 +245,7 @@ class SessionActor:
         self.track = data.get("track", self.track).lower()
         self.problem_id = data.get("problem_id", self.problem_id)
         self.difficulty = data.get("difficulty", self.difficulty)
+        self.persona = get_persona(data.get("persona_id", self.persona.id))
 
         if self.track == "lld":
             self.problem = get_lld_problem(self.problem_id)
@@ -249,6 +253,9 @@ class SessionActor:
         else:
             self.problem = get_hld_problem(self.problem_id)
             initial_prompt = build_hld_interviewer_prompt(self.problem, self.difficulty)
+
+        # Inject persona personality and priorities into initial interviewer prompt
+        initial_prompt = build_persona_prompt(self.persona, initial_prompt)
 
         if self.provider:
             await self.provider.start()
@@ -442,7 +449,8 @@ class SessionActor:
             filler_metrics=self.filler_tracker.get_metrics(),
             final_diagram_summary=final_diagram,
             final_code=final_code,
-            test_results=test_results
+            test_results=test_results,
+            persona_id=self.persona.id
         )
 
         try:

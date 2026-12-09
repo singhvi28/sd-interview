@@ -5,7 +5,7 @@ import { Layers, Code2, Sparkles, ChevronRight } from 'lucide-react';
 interface SetupModalProps {
   hldProblems: Problem[];
   lldProblems: Problem[];
-  onStart: (track: Track, problemId: string, difficulty: SeniorityLevel) => void;
+  onStart: (track: Track, problemId: string, difficulty: SeniorityLevel, personaId?: string) => void;
 }
 
 export const SetupModal: React.FC<SetupModalProps> = ({
@@ -18,9 +18,31 @@ export const SetupModal: React.FC<SetupModalProps> = ({
     hldProblems[0]?.id || 'rate_limiter'
   );
   const [difficulty, setDifficulty] = useState<SeniorityLevel>('senior');
+  const [personaId, setPersonaId] = useState<string>('chen');
 
   const problems = track === 'hld' ? hldProblems : lldProblems;
   const currentProblem = problems.find((p) => p.id === selectedProblemId) || problems[0];
+
+  const personas = [
+    {
+      id: 'chen',
+      name: 'Dr. Sarah Chen',
+      title: 'Pragmatic Tech Lead',
+      desc: 'Focuses on trade-offs, simplicity, operation & monitoring.'
+    },
+    {
+      id: 'vance',
+      name: 'Marcus Vance',
+      title: 'Scalability Bar-Raiser',
+      desc: 'Drills deep into 1M QPS bottlenecks, tail latency & failover.'
+    },
+    {
+      id: 'rostova',
+      name: 'Elena Rostova',
+      title: 'Principal Architect',
+      desc: 'Focuses on clean API contracts, schemas & consistency models.'
+    }
+  ];
 
   const handleTrackChange = (newTrack: Track) => {
     setTrack(newTrack);
@@ -50,7 +72,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({
           </div>
           <h2 className="text-2xl font-bold text-white tracking-tight">Configure Your Interview Session</h2>
           <p className="text-slate-400 text-xs mt-1">
-            Simulate a realistic in-person FAANG technical design interview powered by agy CLI and Gemini 3.8 Flash.
+            Simulate a realistic in-person FAANG technical design interview with phase-aware calibrated personas.
           </p>
         </div>
 
@@ -124,6 +146,31 @@ export const SetupModal: React.FC<SetupModalProps> = ({
             )}
           </div>
 
+          {/* Persona Selection */}
+          <div>
+            <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
+              Interviewer Persona
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {personas.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setPersonaId(p.id)}
+                  className={`p-3 rounded-xl border text-left transition-all ${
+                    personaId === p.id
+                      ? 'bg-purple-600/20 border-purple-500 text-white shadow-sm shadow-purple-500/20'
+                      : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="font-semibold text-xs text-purple-300">{p.name}</div>
+                  <div className="text-[11px] font-medium text-slate-300 mt-0.5">{p.title}</div>
+                  <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">{p.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Difficulty Level */}
           <div>
             <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
@@ -152,7 +199,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({
         {/* Footer */}
         <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex justify-end">
           <button
-            onClick={() => onStart(track, selectedProblemId, difficulty)}
+            onClick={() => onStart(track, selectedProblemId, difficulty, personaId)}
             className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition-all"
           >
             <span>Start Live Interview</span>
