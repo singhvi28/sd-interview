@@ -148,7 +148,7 @@ export function useInterviewSocket({
   }, []);
 
   const sendCandidateSpeech = useCallback(
-    (text: string, isFinal: boolean, diagramSummary: string = '', codeContext: string = '') => {
+    (text: string, isFinal: boolean, diagramSummary: string = '', codeContext: string = '', durationSec?: number) => {
       if (socketRef.current?.readyState === WebSocket.OPEN && text.trim()) {
         socketRef.current.send(
           JSON.stringify({
@@ -156,7 +156,8 @@ export function useInterviewSocket({
             text,
             is_final: isFinal,
             diagram_summary: diagramSummary,
-            code_context: codeContext
+            code_context: codeContext,
+            duration_sec: durationSec
           })
         );
       }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
 interface UseSpeechRecognitionOptions {
-  onUtterance?: (text: string, isFinal: boolean) => void;
+  onUtterance?: (text: string, isFinal: boolean, durationSec?: number) => void;
   lang?: string;
 }
 
@@ -11,6 +11,7 @@ export function useSpeechRecognition({ onUtterance, lang = 'en-US' }: UseSpeechR
   const [isSupported, setIsSupported] = useState(true);
   const recognitionRef = useRef<any>(null);
   const shouldListenRef = useRef(false);
+  const utteranceStartRef = useRef<number | null>(null);
 
   useEffect(() => {
     const SpeechRecognition =
@@ -30,6 +31,10 @@ export function useSpeechRecognition({ onUtterance, lang = 'en-US' }: UseSpeechR
       let interim = '';
       let finalStr = '';
 
+      if (utteranceStartRef.current === null) {
+        utteranceStartRef.current = Date.now();
+      }
+
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         const transcriptPart = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
@@ -39,13 +44,18 @@ export function useSpeechRecognition({ onUtterance, lang = 'en-US' }: UseSpeechR
         }
       }
 
+      const elapsedSec = utteranceStartRef.current
+        ? Math.max(0.1, (Date.now() - utteranceStartRef.current) / 1000)
+        : 0;
+
       setInterimTranscript(interim);
 
       if (finalStr && onUtterance) {
-        onUtterance(finalStr.trim(), true);
+        utteranceStartRef.current = null;
+        onUtterance(finalStr.trim(), true, elapsedSec);
         setInterimTranscript('');
       } else if (interim && onUtterance) {
-        onUtterance(interim.trim(), false);
+        onUtterance(interim.trim(), false, elapsedSec);
       }
     };
 
@@ -73,6 +83,7 @@ export function useSpeechRecognition({ onUtterance, lang = 'en-US' }: UseSpeechR
 
     return () => {
       shouldListenRef.current = false;
+      utteranceStartRef.current = null;
       if (recognitionRef.current) {
         recognitionRef.current.abort();
       }
@@ -92,6 +103,7 @@ export function useSpeechRecognition({ onUtterance, lang = 'en-US' }: UseSpeechR
 
   const stopListening = useCallback(() => {
     shouldListenRef.current = false;
+    utteranceStartRef.current = null;
     if (!recognitionRef.current) return;
     try {
       recognitionRef.current.stop();

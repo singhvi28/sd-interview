@@ -330,11 +330,12 @@ class SessionActor:
         is_final = data.get("is_final", False)
         diagram_summary = data.get("diagram_summary", "")
         code_context = data.get("code_context", "")
+        duration_sec = data.get("duration_sec")
 
         if not text:
             return
 
-        self.filler_tracker.process_utterance(text)
+        self.filler_tracker.process_utterance(text, duration_sec=duration_sec)
         metrics = self.filler_tracker.get_metrics()
         await self.send_envelope("filler_update", metrics=metrics)
 

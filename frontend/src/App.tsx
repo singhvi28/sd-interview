@@ -36,6 +36,7 @@ export const App: React.FC = () => {
 
   const silenceTimeoutRef = useRef<any>(null);
   const latestSpokenTextRef = useRef<string>('');
+  const lastUtteranceDurationRef = useRef<number>(0);
 
   // Fetch problem library on mount
   useEffect(() => {
@@ -103,11 +104,11 @@ export const App: React.FC = () => {
 
   // Candidate Turn Dispatcher
   const dispatchCandidateUtterance = useCallback(
-    (text: string) => {
+    (text: string, durationSec?: number) => {
       if (!text.trim()) return;
 
       const codeContextStr = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';
-      sendCandidateSpeech(text, true, diagramSummary, codeContextStr);
+      sendCandidateSpeech(text, true, diagramSummary, codeContextStr, durationSec);
       latestSpokenTextRef.current = '';
     },
     [track, lldFiles, diagramSummary, sendCandidateSpeech]
@@ -115,13 +116,16 @@ export const App: React.FC = () => {
 
   // Speech-to-Text Recognition Hook
   const handleCandidateUtterance = useCallback(
-    (spokenText: string, isFinal: boolean) => {
+    (spokenText: string, isFinal: boolean, durationSec?: number) => {
       // Barge-in: if candidate speaks, immediately silence the interviewer and report truncation
       if (isSpeaking) {
         cancelTTS(true);
       }
 
       latestSpokenTextRef.current = spokenText;
+      if (durationSec && durationSec > 0) {
+        lastUtteranceDurationRef.current = durationSec;
+      }
 
       // Reset auto-silence timer
       if (silenceTimeoutRef.current) {
@@ -132,7 +136,8 @@ export const App: React.FC = () => {
         // If not in thinking mode, wait 3.5s of natural silence before auto-yielding
         if (!isThinkingMode && !isMuted) {
           silenceTimeoutRef.current = setTimeout(() => {
-            dispatchCandidateUtterance(latestSpokenTextRef.current);
+            dispatchCandidateUtterance(latestSpokenTextRef.current, lastUtteranceDurationRef.current);
+            lastUtteranceDurationRef.current = 0;
           }, 3500);
         }
       }
