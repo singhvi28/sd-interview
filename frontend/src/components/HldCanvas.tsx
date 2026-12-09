@@ -9,27 +9,63 @@ interface HldCanvasProps {
 export const HldCanvas: React.FC<HldCanvasProps> = ({ onElementsChange }) => {
   const [excalidrawAPI, setExcalidrawAPI] = useState<any>(null);
   const elementCounterRef = useRef(1);
+  const debounceTimerRef = useRef<any>(null);
 
-  // Summarize canvas elements for the AI interviewer context
+  // Summarize canvas elements and graph topology for AI interviewer context
   const handleSceneChange = useCallback(
     (elements: readonly any[]) => {
       if (!onElementsChange) return;
 
-      const active = elements.filter((el) => !el.isDeleted);
-      if (active.length === 0) {
-        onElementsChange('Whiteboard is currently empty.');
-        return;
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
       }
 
-      const textNodes = active.filter((el) => el.type === 'text').map((el) => el.text.replace('\n', ' '));
-      const rectNodes = active.filter((el) => el.type === 'rectangle');
-      const arrowNodes = active.filter((el) => el.type === 'arrow');
+      debounceTimerRef.current = setTimeout(() => {
+        const active = elements.filter((el) => !el.isDeleted);
+        if (active.length === 0) {
+          onElementsChange('Whiteboard is currently empty.');
+          return;
+        }
 
-      let summary = `Whiteboard has ${active.length} elements (${rectNodes.length} architecture nodes, ${arrowNodes.length} connectors).`;
-      if (textNodes.length > 0) {
-        summary += ` Labels: [${textNodes.join(', ')}]`;
-      }
-      onElementsChange(summary);
+        const textMap = new Map<string, string>();
+        active.forEach((el) => {
+          if (el.type === 'text') {
+            if (el.containerId) textMap.set(el.containerId, el.text.replace(/\n/g, ' '));
+            textMap.set(el.id, el.text.replace(/\n/g, ' '));
+          }
+        });
+
+        const rectNodes = active.filter(
+          (el) => el.type === 'rectangle' || el.type === 'ellipse' || el.type === 'diamond'
+        );
+        const arrowNodes = active.filter((el) => el.type === 'arrow' || el.type === 'line');
+
+        const nodeLabelMap = new Map<string, string>();
+        rectNodes.forEach((node) => {
+          const label = textMap.get(node.id) || node.name || 'Component';
+          nodeLabelMap.set(node.id, label);
+        });
+
+        const connections: string[] = [];
+        arrowNodes.forEach((arrow) => {
+          const fromId = arrow.startBinding?.elementId;
+          const toId = arrow.endBinding?.elementId;
+          if (fromId && toId && nodeLabelMap.has(fromId) && nodeLabelMap.has(toId)) {
+            connections.push(`${nodeLabelMap.get(fromId)} -> ${nodeLabelMap.get(toId)}`);
+          }
+        });
+
+        let summary = `Whiteboard Topology (${rectNodes.length} components, ${arrowNodes.length} connectors):`;
+        if (connections.length > 0) {
+          summary += `\nConnections: [${connections.join(', ')}]`;
+        }
+        const labels = Array.from(nodeLabelMap.values());
+        if (labels.length > 0) {
+          summary += `\nComponents: [${labels.join(', ')}]`;
+        }
+
+        onElementsChange(summary);
+      }, 300);
     },
     [onElementsChange]
   );
