@@ -11,6 +11,7 @@ from .filler_tracker import FillerWordTracker
 from .conversation import InterviewCoordinator
 from .report_generator import InterviewReportGenerator
 from .providers import get_provider, LLMProvider, RollingContextManager
+from .db import SessionRepository, SessionRecord, TurnRecord
 from .problems import (
     get_hld_problem, build_hld_interviewer_prompt,
     get_lld_problem, build_lld_interviewer_prompt
@@ -81,6 +82,7 @@ class SessionActor:
         self.filler_tracker = FillerWordTracker()
         self.coordinator = InterviewCoordinator(self.provider, self.filler_tracker)
         self.report_gen = InterviewReportGenerator(self.provider)
+        self.repo = SessionRepository()
 
     def attach_websocket(self, ws: WebSocket):
         self.active_ws = ws
@@ -233,6 +235,17 @@ class SessionActor:
         if self.provider:
             await self.provider.start()
 
+        try:
+            await self.repo.create_or_update_session(SessionRecord(
+                id=self.session_id,
+                track=self.track,
+                problem_id=self.problem_id,
+                difficulty=self.difficulty,
+                status="active"
+            ))
+        except Exception as e:
+            logger.warning(f"Failed to persist session {self.session_id}: {e}")
+
         await self.send_envelope(
             "init",
             track=self.track,
@@ -252,8 +265,17 @@ class SessionActor:
                     await self.send_envelope("interviewer_delta", delta=text_delta)
                 elif chunk.get("type") == "result":
                     full_greeting = "".join(greeting_chunks)
-                    self.coordinator.add_transcript_entry("interviewer", full_greeting)
+                    entry = self.coordinator.add_transcript_entry("interviewer", full_greeting)
                     self.context_manager.add_turn("interviewer", full_greeting)
+                    try:
+                        await self.repo.add_turn(TurnRecord(
+                            session_id=self.session_id,
+                            role="interviewer",
+                            text=full_greeting,
+                            timestamp=entry["timestamp"]
+                        ))
+                    except Exception as e:
+                        logger.warning(f"Failed to persist turn: {e}")
                     await self.transition_to(ActorState.SPEAKING)
                     await self.send_envelope("interviewer_speech_end", full_text=full_greeting)
 
@@ -277,6 +299,20 @@ class SessionActor:
 
         entry = self.coordinator.add_transcript_entry("candidate", text)
         self.context_manager.add_turn("candidate", text)
+        try:
+            await self.repo.add_turn(TurnRecord(
+                session_id=self.session_id,
+                role="candidate",
+                text=text,
+                timestamp=entry["timestamp"]
+            ))
+            if code_context:
+                await self.repo.save_code_snapshot(self.session_id, {"solution.py": code_context})
+            if diagram_summary:
+                await self.repo.save_diagram_snapshot(self.session_id, elements=[], summary=diagram_summary)
+        except Exception as e:
+            logger.warning(f"Failed to persist candidate turn: {e}")
+
         await self.send_envelope("transcript_entry", entry=entry)
 
         if self.coordinator.should_suppress_ai_turn(text):
@@ -315,8 +351,17 @@ class SessionActor:
                         await self.send_envelope("interviewer_speech_suppressed")
                         await self.transition_to(ActorState.LISTENING)
                     else:
-                        self.coordinator.add_transcript_entry("interviewer", full_response)
+                        entry = self.coordinator.add_transcript_entry("interviewer", full_response)
                         self.context_manager.add_turn("interviewer", full_response)
+                        try:
+                            await self.repo.add_turn(TurnRecord(
+                                session_id=self.session_id,
+                                role="interviewer",
+                                text=full_response,
+                                timestamp=entry["timestamp"]
+                            ))
+                        except Exception as e:
+                            logger.warning(f"Failed to persist interviewer turn: {e}")
                         await self.transition_to(ActorState.SPEAKING)
                         await self.send_envelope("interviewer_speech_end", full_text=full_response)
                         await self.transition_to(ActorState.LISTENING)
@@ -344,6 +389,15 @@ class SessionActor:
             final_code=final_code,
             test_results=test_results
         )
+
+        try:
+            await self.repo.save_evaluation(
+                session_id=self.session_id,
+                report_markdown=report_md,
+                metrics=self.filler_tracker.get_metrics()
+            )
+        except Exception as e:
+            logger.warning(f"Failed to persist evaluation: {e}")
 
         await self.send_envelope(
             "interview_report",

@@ -20,7 +20,17 @@ from .problems import (
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("server")
 
-app = FastAPI(title="SD Interview Simulator API", version="1.0.0")
+from contextlib import asynccontextmanager
+from .db import init_db, SessionRepository
+
+session_repo = SessionRepository()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    yield
+
+app = FastAPI(title="SD Interview Simulator API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -61,6 +71,31 @@ class RunTestsRequest(BaseModel):
 async def run_tests_endpoint(req: RunTestsRequest):
     result = await code_runner.run_tests(req.files, req.test_file)
     return result
+
+@app.get("/api/sessions")
+async def list_sessions_endpoint(limit: int = 50):
+    sessions = await session_repo.list_sessions(limit=limit)
+    return {"sessions": [s.to_dict() for s in sessions]}
+
+@app.get("/api/sessions/{session_id}")
+async def get_session_endpoint(session_id: str):
+    session = await session_repo.get_session(session_id)
+    if not session:
+        return {"error": "Session not found"}
+    turns = await session_repo.get_turns(session_id)
+    evaluation = await session_repo.get_evaluation(session_id)
+    return {
+        "session": session.to_dict(),
+        "turns": [t.to_dict() for t in turns],
+        "evaluation": evaluation
+    }
+
+@app.get("/api/sessions/{session_id}/report")
+async def get_session_report_endpoint(session_id: str):
+    evaluation = await session_repo.get_evaluation(session_id)
+    if not evaluation:
+        return {"error": "Evaluation report not found"}
+    return evaluation
 
 import uuid
 from .session_actor import SessionActor
