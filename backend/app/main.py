@@ -30,6 +30,12 @@ session_repo = SessionRepository()
 async def lifespan(app: FastAPI):
     await init_db()
     yield
+    for actor in list(active_sessions.values()):
+        try:
+            await actor.terminate()
+        except Exception:
+            pass
+    active_sessions.clear()
 
 app = FastAPI(title="SD Interview Simulator API", version="1.0.0", lifespan=lifespan)
 
@@ -137,6 +143,8 @@ async def interview_websocket(websocket: WebSocket):
                 session_id = data.get("session_id") or websocket.query_params.get("session_id")
                 if session_id and session_id in active_sessions:
                     actor = active_sessions[session_id]
+                    if actor._loop_task is None or actor._loop_task.done():
+                        actor.start()
                 else:
                     session_id = session_id or str(uuid.uuid4())
                     actor = SessionActor(

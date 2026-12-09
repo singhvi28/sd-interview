@@ -5,16 +5,35 @@ from app.main import app
 from app.auth import issue_ws_token, verify_and_consume_ws_token, is_allowed_origin
 from app.config import ALLOWED_ORIGINS, HOST
 
+import os
 import asyncio
 from app.db import init_db
 
 class TestSecurityHeaders(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls._prev_fake = os.environ.get("USE_FAKE_LLM")
+        os.environ["USE_FAKE_LLM"] = "1"
         asyncio.run(init_db())
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls._prev_fake is not None:
+            os.environ["USE_FAKE_LLM"] = cls._prev_fake
+        else:
+            os.environ.pop("USE_FAKE_LLM", None)
 
     def setUp(self):
         self.client = TestClient(app)
+
+    def tearDown(self):
+        from app.main import active_sessions
+        for actor in list(active_sessions.values()):
+            try:
+                asyncio.run(actor.terminate())
+            except Exception:
+                pass
+        active_sessions.clear()
 
     def test_default_host_binding(self):
         """Verify server binds to localhost/127.0.0.1 by default."""

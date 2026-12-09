@@ -150,7 +150,36 @@ if __name__ == "__main__":
             "PYTHONDONTWRITEBYTECODE": "1"
         }
 
-        # Check if python execution can be guarded
+        # Inject defense-in-depth guard script for POSIX resource limits and audit hooks
+        guard_filename = "_sandbox_guard.py"
+        guard_path = os.path.join(cwd, guard_filename)
+
+        args = list(cmd)
+        py_bin = args.pop(0) if args else self.python_bin
+        is_module = False
+        target = ""
+        while args:
+            item = args.pop(0)
+            if item == "-m":
+                is_module = True
+                if args:
+                    target = args.pop(0)
+                break
+            elif item.startswith("-"):
+                continue
+            else:
+                target = item
+                break
+        extra_args = args
+
+        if target:
+            guard_content = self._generate_guard_script(target, is_module=is_module)
+            with open(guard_path, "w", encoding="utf-8") as f:
+                f.write(guard_content)
+            guarded_cmd = [py_bin, "-u", guard_path, *extra_args]
+        else:
+            guarded_cmd = cmd
+
         if self._bwrap_available:
             sandbox_cmd = [
                 "/usr/bin/bwrap",
@@ -162,39 +191,10 @@ if __name__ == "__main__":
                 "--tmpfs", "/tmp",
                 "--unshare-net",
                 "--die-with-parent",
-                *cmd
+                *guarded_cmd
             ]
         else:
-            # Inject defense-in-depth guard script
-            guard_filename = "_sandbox_guard.py"
-            guard_path = os.path.join(cwd, guard_filename)
-            
-            # Parse command
-            args = list(cmd)
-            py_bin = args.pop(0) if args else self.python_bin
-            is_module = False
-            target = ""
-            while args:
-                item = args.pop(0)
-                if item == "-m":
-                    is_module = True
-                    if args:
-                        target = args.pop(0)
-                    break
-                elif item.startswith("-"):
-                    continue
-                else:
-                    target = item
-                    break
-            extra_args = args
-
-            if target:
-                guard_content = self._generate_guard_script(target, is_module=is_module)
-                with open(guard_path, "w", encoding="utf-8") as f:
-                    f.write(guard_content)
-                sandbox_cmd = [self.python_bin, "-u", guard_path, *extra_args]
-            else:
-                sandbox_cmd = cmd
+            sandbox_cmd = guarded_cmd
 
         process: Optional[asyncio.subprocess.Process] = None
         try:

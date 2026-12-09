@@ -49,6 +49,13 @@ export const App: React.FC = () => {
       .catch((err) => console.error('Failed to load problems:', err));
   }, []);
 
+  const reportTtsInterruptedRef = useRef<((chars: number) => void) | null>(null);
+
+  // TTS Speech Synthesis Engine with low-latency streaming sentence playback and barge-in
+  const { isSpeaking, speak, enqueueSentence, cancel: cancelTTS } = useSpeechSynthesis({
+    onBargeInInterrupted: (chars) => reportTtsInterruptedRef.current?.(chars)
+  });
+
   // Full-duplex WebSocket connection
   const {
     isConnected,
@@ -97,10 +104,9 @@ export const App: React.FC = () => {
     }
   });
 
-  // TTS Speech Synthesis Engine with low-latency streaming sentence playback and barge-in
-  const { isSpeaking, speak, enqueueSentence, cancel: cancelTTS } = useSpeechSynthesis({
-    onBargeInInterrupted: (chars) => reportTtsInterrupted(chars)
-  });
+  useEffect(() => {
+    reportTtsInterruptedRef.current = reportTtsInterrupted;
+  }, [reportTtsInterrupted]);
 
   // Candidate Turn Dispatcher
   const dispatchCandidateUtterance = useCallback(

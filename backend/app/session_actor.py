@@ -74,10 +74,13 @@ class SessionActor:
         self.is_muted = False
 
         # Concurrency & Inbox
-        self.inbox: asyncio.Queue[Dict[str, Any]] = asyncio.Queue()
+        self._inbox: Optional[asyncio.Queue[Dict[str, Any]]] = None
+        self._inbox_loop = None
         self.active_ws: Optional[WebSocket] = None
-        self._ws_lock = asyncio.Lock()
+        self._ws_lock: Optional[asyncio.Lock] = None
+        self._lock_loop = None
         self._loop_task: Optional[asyncio.Task] = None
+        self._current_gen_task: Optional[asyncio.Task] = None
         self._is_terminated = False
 
         # Domain components & LLM Provider Gateway
@@ -87,6 +90,39 @@ class SessionActor:
         self.coordinator = InterviewCoordinator(self.provider, self.filler_tracker)
         self.report_gen = InterviewReportGenerator(self.provider)
         self.repo = SessionRepository()
+
+    @property
+    def inbox(self) -> asyncio.Queue[Dict[str, Any]]:
+        curr_loop = None
+        try:
+            curr_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+
+        if self._inbox is None or (curr_loop is not None and self._inbox_loop != curr_loop):
+            old_q = self._inbox
+            self._inbox = asyncio.Queue()
+            self._inbox_loop = curr_loop
+            if old_q is not None:
+                while not old_q.empty():
+                    try:
+                        self._inbox.put_nowait(old_q.get_nowait())
+                    except Exception:
+                        break
+        return self._inbox
+
+    @property
+    def ws_lock(self) -> asyncio.Lock:
+        curr_loop = None
+        try:
+            curr_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+
+        if self._ws_lock is None or (curr_loop is not None and self._lock_loop != curr_loop):
+            self._ws_lock = asyncio.Lock()
+            self._lock_loop = curr_loop
+        return self._ws_lock
 
     def attach_websocket(self, ws: WebSocket):
         self.active_ws = ws
@@ -110,7 +146,7 @@ class SessionActor:
         self.ring_buffer.append(envelope)
 
         if self.active_ws:
-            async with self._ws_lock:
+            async with self.ws_lock:
                 try:
                     await self.active_ws.send_json(envelope)
                 except Exception as e:
@@ -129,7 +165,7 @@ class SessionActor:
         if not missed or not self.active_ws:
             return
 
-        async with self._ws_lock:
+        async with self.ws_lock:
             for envelope in missed:
                 try:
                     await self.active_ws.send_json(envelope)
@@ -152,7 +188,8 @@ class SessionActor:
 
     def start(self):
         """Starts background actor loop."""
-        if not self._loop_task:
+        if self._loop_task is None or self._loop_task.done():
+            self._is_terminated = False
             self._loop_task = asyncio.create_task(self._run_loop())
 
     async def _run_loop(self):
@@ -192,6 +229,8 @@ class SessionActor:
             enabled = bool(data.get("enabled", False))
             self.is_thinking_mode = enabled
             self.coordinator.is_thinking_mode = enabled
+            if enabled:
+                await self._cancel_in_flight_generation(reason="thinking_mode")
             if enabled and self.state in (ActorState.IDLE, ActorState.LISTENING):
                 await self.transition_to(ActorState.THINKING)
             elif not enabled and self.state == ActorState.THINKING:
@@ -236,6 +275,7 @@ class SessionActor:
                             break
 
         elif action == "end_interview":
+            await self._cancel_in_flight_generation(reason="end_interview")
             await self._action_end_interview(data)
 
         elif action == "terminate":
@@ -325,7 +365,32 @@ class SessionActor:
 
         await self.transition_to(ActorState.LISTENING)
 
+    async def _cancel_in_flight_generation(self, reason: str = "barge_in"):
+        if self._current_gen_task and not self._current_gen_task.done():
+            self._current_gen_task.cancel()
+            try:
+                await self._current_gen_task
+            except asyncio.CancelledError:
+                pass
+            self._current_gen_task = None
+            logger.info(f"In-flight generation cancelled: {reason}")
+            await self.send_envelope("interviewer_speech_suppressed", reason=reason)
+            if self.state in (ActorState.GENERATING, ActorState.SPEAKING):
+                await self.transition_to(ActorState.LISTENING)
+
+    async def wait_current_turn(self):
+        """Helper to await completion of current asynchronous generation turn."""
+        if self._current_gen_task and not self._current_gen_task.done():
+            try:
+                await self._current_gen_task
+            except asyncio.CancelledError:
+                pass
+
     async def _action_candidate_speech(self, data: Dict[str, Any]):
+        if self.is_muted:
+            logger.info("Candidate speech ignored because microphone is muted.")
+            return
+
         text = data.get("text", "").strip()
         is_final = data.get("is_final", False)
         diagram_summary = data.get("diagram_summary", "")
@@ -334,6 +399,10 @@ class SessionActor:
 
         if not text:
             return
+
+        # Barge-in: cancel in-flight turn if candidate begins speaking
+        if self._current_gen_task and not self._current_gen_task.done():
+            await self._cancel_in_flight_generation(reason="candidate_barge_in")
 
         self.filler_tracker.process_utterance(text, duration_sec=duration_sec)
         metrics = self.filler_tracker.get_metrics()
@@ -373,62 +442,123 @@ class SessionActor:
             code_context=code_context
         )
 
-        await self.transition_to(ActorState.GENERATING)
-        await self.send_envelope("interviewer_speech_start")
+        self._current_gen_task = asyncio.create_task(
+            self._generate_interviewer_turn(prompt_to_llm)
+        )
 
-        chunks = []
-        suppressed = False
-        chunker = SentenceChunker()
-        sentence_idx = 0
+    async def _generate_interviewer_turn(self, prompt_to_llm: str):
+        try:
+            await self.transition_to(ActorState.GENERATING)
+            await self.send_envelope("interviewer_speech_start")
 
-        if self.provider:
-            async for chunk in self.provider.send_turn(prompt_to_llm):
-                if chunk.get("type") == "delta":
-                    delta = chunk.get("text", "")
-                    chunks.append(delta)
-                    combined = "".join(chunks)
-                    if "[NO_RESPONSE]" in combined:
-                        suppressed = True
-                        break
-                    completed = chunker.add_delta(delta)
-                    for sent in completed:
-                        sentence_idx += 1
-                        await self.send_envelope(
-                            "interviewer_sentence",
-                            sentence_index=sentence_idx,
-                            text=sent
-                        )
-                    await self.send_envelope("interviewer_delta", delta=delta)
-                elif chunk.get("type") == "result":
-                    flushed = chunker.flush()
-                    if flushed and not suppressed:
-                        sentence_idx += 1
-                        await self.send_envelope(
-                            "interviewer_sentence",
-                            sentence_index=sentence_idx,
-                            text=flushed
-                        )
-                    full_response = "".join(chunks).strip()
-                    if suppressed or full_response == "[NO_RESPONSE]":
-                        logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
-                        await self.send_envelope("interviewer_speech_suppressed")
-                        await self.transition_to(ActorState.LISTENING)
-                    else:
-                        entry = self.coordinator.add_transcript_entry("interviewer", full_response)
-                        self.context_manager.add_turn("interviewer", full_response)
-                        try:
-                            await self.repo.add_turn(TurnRecord(
-                                session_id=self.session_id,
-                                role="interviewer",
-                                text=full_response,
-                                timestamp=entry["timestamp"]
-                            ))
-                        except Exception as e:
-                            logger.warning(f"Failed to persist interviewer turn: {e}")
-                        await self.transition_to(ActorState.SPEAKING)
-                        await self.send_envelope("interviewer_speech_end", full_text=full_response)
-                        await self.transition_to(ActorState.LISTENING)
-        else:
+            chunks = []
+            suppressed = False
+            chunker = SentenceChunker()
+            sentence_idx = 0
+            buffered_prefix = ""
+            prefix_decided = False
+            no_resp_tag = "[NO_RESPONSE]"
+
+            if self.provider:
+                async for chunk in self.provider.send_turn(prompt_to_llm):
+                    if chunk.get("type") == "delta":
+                        delta = chunk.get("text", "")
+                        chunks.append(delta)
+
+                        if not prefix_decided:
+                            buffered_prefix += delta
+                            stripped = buffered_prefix.lstrip()
+                            if no_resp_tag.startswith(stripped):
+                                if stripped == no_resp_tag:
+                                    suppressed = True
+                                    prefix_decided = True
+                                    break
+                                continue
+                            else:
+                                prefix_decided = True
+                                if no_resp_tag in buffered_prefix:
+                                    suppressed = True
+                                    break
+                                completed = chunker.add_delta(buffered_prefix)
+                                for sent in completed:
+                                    sentence_idx += 1
+                                    await self.send_envelope(
+                                        "interviewer_sentence",
+                                        sentence_index=sentence_idx,
+                                        text=sent
+                                    )
+                                await self.send_envelope("interviewer_delta", delta=buffered_prefix)
+                                continue
+
+                        combined = "".join(chunks)
+                        if no_resp_tag in combined:
+                            suppressed = True
+                            break
+                        completed = chunker.add_delta(delta)
+                        for sent in completed:
+                            sentence_idx += 1
+                            await self.send_envelope(
+                                "interviewer_sentence",
+                                sentence_index=sentence_idx,
+                                text=sent
+                            )
+                        await self.send_envelope("interviewer_delta", delta=delta)
+
+                    elif chunk.get("type") == "result":
+                        if not prefix_decided and buffered_prefix:
+                            if buffered_prefix.strip() == no_resp_tag or no_resp_tag in buffered_prefix:
+                                suppressed = True
+                            else:
+                                completed = chunker.add_delta(buffered_prefix)
+                                for sent in completed:
+                                    sentence_idx += 1
+                                    await self.send_envelope(
+                                        "interviewer_sentence",
+                                        sentence_index=sentence_idx,
+                                        text=sent
+                                    )
+                                await self.send_envelope("interviewer_delta", delta=buffered_prefix)
+
+                        flushed = chunker.flush()
+                        if flushed and not suppressed:
+                            sentence_idx += 1
+                            await self.send_envelope(
+                                "interviewer_sentence",
+                                sentence_index=sentence_idx,
+                                text=flushed
+                            )
+                        full_response = "".join(chunks).strip()
+                        if suppressed or full_response == no_resp_tag:
+                            logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
+                            await self.send_envelope("interviewer_speech_suppressed")
+                            await self.transition_to(ActorState.LISTENING)
+                        else:
+                            entry = self.coordinator.add_transcript_entry("interviewer", full_response)
+                            self.context_manager.add_turn("interviewer", full_response)
+                            try:
+                                await self.repo.add_turn(TurnRecord(
+                                    session_id=self.session_id,
+                                    role="interviewer",
+                                    text=full_response,
+                                    timestamp=entry["timestamp"]
+                                ))
+                            except Exception as e:
+                                logger.warning(f"Failed to persist interviewer turn: {e}")
+                            await self.transition_to(ActorState.SPEAKING)
+                            await self.send_envelope("interviewer_speech_end", full_text=full_response)
+                            await self.transition_to(ActorState.LISTENING)
+
+                if suppressed:
+                    logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
+                    await self.send_envelope("interviewer_speech_suppressed")
+                    await self.transition_to(ActorState.LISTENING)
+            else:
+                await self.transition_to(ActorState.LISTENING)
+        except asyncio.CancelledError:
+            logger.info(f"Generation task cancelled for actor [{self.session_id}]")
+            raise
+        except Exception as e:
+            logger.error(f"Error during interviewer turn generation: {e}", exc_info=True)
             await self.transition_to(ActorState.LISTENING)
 
     async def _action_end_interview(self, data: Dict[str, Any]):
@@ -472,6 +602,13 @@ class SessionActor:
 
     async def terminate(self):
         self._is_terminated = True
+        if self._current_gen_task and not self._current_gen_task.done():
+            self._current_gen_task.cancel()
+            try:
+                await self._current_gen_task
+            except asyncio.CancelledError:
+                pass
+            self._current_gen_task = None
         if self.provider:
             await self.provider.terminate()
         if self._loop_task and not self._loop_task.done():

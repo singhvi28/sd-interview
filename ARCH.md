@@ -117,7 +117,7 @@ Candidate-submitted Python code represents untrusted input. The execution engine
 
 ---
 
-### C. Direct LLM Provider Gateway & Rolling Context Manager (`backend/app/llm_gateway.py`, `backend/app/context_manager.py`)
+### C. Direct LLM Provider Gateway & Rolling Context Manager (`backend/app/providers/`)
 Inference is decoupled from heavyweight CLI agent wrappers via a provider-agnostic gateway:
 
 - **Provider Hierarchy**:
@@ -143,7 +143,7 @@ To achieve sub-second conversational latency, generation is coupled with sentenc
 
 ---
 
-### E. Graph Topology Extraction & Architecture Rules Engine (`backend/app/graph_extractor.py`, `backend/app/rule_engine.py`)
+### E. Graph Topology Extraction & Architecture Rules Engine (`backend/app/analysis/graph_extractor.py`, `backend/app/analysis/arch_lint.py`)
 Whiteboard stencils are converted into a directed graph structure $G = (V, E)$, enabling automated rule evaluation:
 
 - **Adjacency & Direction Analysis**: Elements (Compute, Database, Cache, Load Balancer, Queue) are parsed into nodes with incoming and outgoing directional edges.
@@ -258,30 +258,29 @@ To maintain realistic conversational cadence, the system targets a total voice t
 ---
 
 ## 8. Repository Structure Reference
-
-```
-sd-interview/
-├── backend/
-│   ├── app/
-│   │   ├── config.py            # Localhost binding (127.0.0.1) & ALLOWED_ORIGINS
-│   │   ├── auth.py              # Ephemeral single-use WebSocket tokens & CSWSH defense
-│   │   ├── session_actor.py     # Single-owner state machine & WebSocket Protocol v2
-│   │   ├── llm_gateway.py       # Direct LLM Provider Gateway (Gemini, CLI, FakeProvider)
-│   │   ├── context_manager.py   # Rolling context manager with token budget & anchoring
-│   │   ├── sentence_chunker.py  # Streaming sentence boundary chunker & audio buffer
-│   │   ├── code_runner.py       # Defense-in-depth sandbox runner (bwrap + audit hooks)
-│   │   ├── db.py                # Durable SQLite persistence layer (WAL mode)
-│   │   ├── graph_extractor.py   # Excalidraw directed graph topology extractor
-│   │   ├── rule_engine.py       # Architecture rule engine (SPOF, cycles, anti-patterns)
-│   │   ├── personas.py          # Calibrated FAANG interviewer personas (Chen, Vance, Rostova)
-│   │   ├── filler_tracker.py    # Syntactic verbal crutch analyzer & active speaking FPM
-│   │   ├── report_generator.py  # Anchored rubrics & grounded citation validator
-│   │   └── main.py              # FastAPI endpoints, security middleware & WS router
-│   └── tests/                   # Automated unit, security, and lifecycle test suites
-├── frontend/
-│   ├── src/
-│   │   ├── components/          # React studio components (Whiteboard, Code, VoiceHub)
-│   │   ├── hooks/               # WebSocket v2, STT, and streaming sentence TTS hooks
-│   │   └── App.tsx              # Main studio orchestration container
-└── ARCH.md                      # Systems architecture & technical specifications
-```
+ 
+ ```
+ sd-interview/
+ ├── backend/
+ │   ├── app/
+ │   │   ├── config.py            # Localhost binding (127.0.0.1) & ALLOWED_ORIGINS
+ │   │   ├── auth.py              # Ephemeral single-use WebSocket tokens & CSWSH defense
+ │   │   ├── session_actor.py     # Single-owner state machine & WebSocket Protocol v2
+ │   │   ├── providers/           # LLM Gateway: Base protocol, Gemini, CLI, Fake, ContextManager
+ │   │   ├── analysis/            # Topology extraction (graph_extractor.py) & Rules (arch_lint.py)
+ │   │   ├── db/                  # Durable SQLite persistence layer (database, models, repository)
+ │   │   ├── sentence_chunker.py  # Streaming sentence boundary chunker & audio buffer
+ │   │   ├── sandbox.py           # Defense-in-depth sandbox runner (bwrap + audit hooks)
+ │   │   ├── code_runner.py       # Python code and test runner wrapping sandbox
+ │   │   ├── personas.py          # Calibrated FAANG interviewer personas (Chen, Vance, Rostova)
+ │   │   ├── filler_tracker.py    # Syntactic verbal crutch analyzer & active speaking FPM
+ │   │   ├── report_generator.py  # Anchored rubrics & grounded citation validator
+ │   │   └── main.py              # FastAPI endpoints, security middleware & WS router
+ │   └── tests/                   # Automated unit, security, and lifecycle test suites
+ ├── frontend/
+ │   ├── src/
+ │   │   ├── components/          # React studio components (Whiteboard, Code, VoiceHub)
+ │   │   ├── hooks/               # WebSocket v2, STT, and streaming sentence TTS hooks
+ │   │   └── App.tsx              # Main studio orchestration container
+ └── ARCH.md                      # Systems architecture & technical specifications
+ ```

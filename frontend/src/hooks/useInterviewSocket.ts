@@ -36,6 +36,32 @@ export function useInterviewSocket({
   const lastSeqRef = useRef<number>(0);
   const sessionIdRef = useRef<string>('');
 
+  const callbacksRef = useRef({
+    onInterviewerSpeechStart,
+    onInterviewerDelta,
+    onInterviewerSentence,
+    onInterviewerSpeechEnd,
+    onInterviewerSuppressed,
+    onFillerUpdate,
+    onTranscriptEntry,
+    onReportReady,
+    onReportGenerating
+  });
+
+  useEffect(() => {
+    callbacksRef.current = {
+      onInterviewerSpeechStart,
+      onInterviewerDelta,
+      onInterviewerSentence,
+      onInterviewerSpeechEnd,
+      onInterviewerSuppressed,
+      onFillerUpdate,
+      onTranscriptEntry,
+      onReportReady,
+      onReportGenerating
+    };
+  });
+
   useEffect(() => {
     let ws: WebSocket | null = null;
     let isCancelled = false;
@@ -106,27 +132,27 @@ export function useInterviewSocket({
               setCurrentDifficulty(data.difficulty);
               setCurrentTrack(data.track);
             } else if (type === 'interviewer_speech_start') {
-              onInterviewerSpeechStart?.();
+              callbacksRef.current.onInterviewerSpeechStart?.();
             } else if (type === 'interviewer_delta') {
-              onInterviewerDelta?.(data.delta);
+              callbacksRef.current.onInterviewerDelta?.(data.delta);
             } else if (type === 'interviewer_sentence') {
-              onInterviewerSentence?.(data.text, data.sentence_index);
+              callbacksRef.current.onInterviewerSentence?.(data.text, data.sentence_index);
             } else if (type === 'interviewer_speech_end') {
-              onInterviewerSpeechEnd?.(data.full_text);
+              callbacksRef.current.onInterviewerSpeechEnd?.(data.full_text);
             } else if (type === 'interviewer_speech_suppressed') {
-              onInterviewerSuppressed?.();
+              callbacksRef.current.onInterviewerSuppressed?.();
             } else if (type === 'filler_update') {
-              onFillerUpdate?.(data.metrics);
+              callbacksRef.current.onFillerUpdate?.(data.metrics);
             } else if (type === 'transcript_entry') {
-              onTranscriptEntry?.(data.entry);
+              callbacksRef.current.onTranscriptEntry?.(data.entry);
             } else if (type === 'state_update') {
               if (data.state) setActorState(data.state as SessionActorState);
               if (data.is_thinking_mode !== undefined) setIsThinkingMode(data.is_thinking_mode);
               if (data.is_muted !== undefined) setIsMuted(data.is_muted);
             } else if (type === 'report_generating') {
-              onReportGenerating?.(data.message);
+              callbacksRef.current.onReportGenerating?.(data.message);
             } else if (type === 'interview_report') {
-              onReportReady?.(data.report_markdown, data.metrics);
+              callbacksRef.current.onReportReady?.(data.report_markdown, data.metrics);
             }
           } catch (e) {
             console.error('Failed to parse WS message:', e);
@@ -145,16 +171,7 @@ export function useInterviewSocket({
         ws.close();
       }
     };
-  }, [
-    onInterviewerSpeechStart,
-    onInterviewerDelta,
-    onInterviewerSpeechEnd,
-    onInterviewerSuppressed,
-    onFillerUpdate,
-    onTranscriptEntry,
-    onReportReady,
-    onReportGenerating
-  ]);
+  }, []);
 
   const startInterview = useCallback((track: Track, problemId: string, difficulty: SeniorityLevel, personaId?: string) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {

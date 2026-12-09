@@ -1,10 +1,24 @@
+import os
 import asyncio
 import unittest
 from unittest.mock import AsyncMock, MagicMock
 from app.session_actor import SessionActor, ActorState
+from app.providers.fake_provider import FakeProvider
 
 
 class TestSessionActor(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._prev_fake = os.environ.get("USE_FAKE_LLM")
+        os.environ["USE_FAKE_LLM"] = "1"
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls._prev_fake is not None:
+            os.environ["USE_FAKE_LLM"] = cls._prev_fake
+        else:
+            os.environ.pop("USE_FAKE_LLM", None)
+
     def test_state_machine_and_ring_buffer(self):
         async def run_test():
             actor = SessionActor(
@@ -120,6 +134,97 @@ class TestSessionActor(unittest.TestCase):
             await actor.inbox.put({"action": "thinking_mode_toggle", "enabled": False})
             await asyncio.sleep(0.05)
             self.assertEqual(actor.state, ActorState.LISTENING)
+
+            await actor.terminate()
+
+        asyncio.run(run_test())
+
+    def test_no_response_lookahead_buffering_no_flicker(self):
+        """
+        Tests that when the model emits [NO_RESPONSE] across multiple deltas,
+        no partial tokens ('[', '[NO_') are ever emitted over WebSocket,
+        preventing visible UI text flicker.
+        """
+        async def run_test():
+            fake_llm = FakeProvider(responses=["[NO_RESPONSE]"], chunk_size=3, delay_seconds=0.001)
+            actor = SessionActor(
+                session_id="test_no_flicker",
+                track="hld",
+                problem_id="rate_limiter",
+                llm_provider=fake_llm
+            )
+            mock_ws = AsyncMock()
+            actor.attach_websocket(mock_ws)
+            actor.start()
+
+            await actor.inbox.put({
+                "action": "candidate_speech",
+                "text": "Tell me about rate limiting.",
+                "is_final": True
+            })
+            await asyncio.sleep(0.05)
+            await actor.wait_current_turn()
+
+            # Inspect all envelopes sent to mock_ws
+            sent_types = [call.args[0]["type"] for call in mock_ws.send_json.call_args_list]
+
+            # 1. Delta envelopes must NOT have been sent
+            self.assertNotIn("interviewer_delta", sent_types)
+            self.assertNotIn("interviewer_sentence", sent_types)
+
+            # 2. Suppression envelope MUST be sent
+            self.assertIn("interviewer_speech_suppressed", sent_types)
+            self.assertEqual(actor.state, ActorState.LISTENING)
+
+            await actor.terminate()
+
+        asyncio.run(run_test())
+
+    def test_in_flight_generation_cancellation_on_barge_in(self):
+        """
+        Tests that if the candidate speaks while an LLM turn is actively generating,
+        the in-flight generation task is cancelled immediately and the new speech is processed.
+        """
+        async def run_test():
+            fake_llm = FakeProvider(
+                responses=["A very long detailed architectural answer that streams slowly..."],
+                chunk_size=5,
+                delay_seconds=0.05
+            )
+            actor = SessionActor(
+                session_id="test_barge_in",
+                track="hld",
+                problem_id="rate_limiter",
+                llm_provider=fake_llm
+            )
+            mock_ws = AsyncMock()
+            actor.attach_websocket(mock_ws)
+            actor.start()
+
+            # 1. First candidate turn triggers generation
+            await actor.inbox.put({
+                "action": "candidate_speech",
+                "text": "What do you think of this approach?",
+                "is_final": True
+            })
+            await asyncio.sleep(0.03)
+
+            # Assert actor entered GENERATING
+            self.assertEqual(actor.state, ActorState.GENERATING)
+            self.assertIsNotNone(actor._current_gen_task)
+            self.assertFalse(actor._current_gen_task.done())
+
+            # 2. Candidate barges in while generation is active
+            await actor.inbox.put({
+                "action": "candidate_speech",
+                "text": "Wait, let me interrupt and change the topic completely.",
+                "is_final": True
+            })
+            await asyncio.sleep(0.05)
+
+            # Verify the candidate transcript recorded both utterances
+            roles = [t["role"] for t in actor.coordinator.transcript]
+            self.assertEqual(roles.count("candidate"), 2)
 
             await actor.terminate()
 

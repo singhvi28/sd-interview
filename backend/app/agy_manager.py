@@ -31,7 +31,7 @@ class AgySession:
             "--output-format", "stream-json",
             "--print", "",
             "--model", self.model,
-            "--dangerously-skip-permissions",
+            "--sandbox",
             "--disable-slash-commands",
         ]
         if self.effort and not any(self.model.endswith(f"-{e}") for e in ["low", "medium", "high", "xhigh", "max"]):
@@ -131,17 +131,23 @@ class AgySession:
     async def terminate(self):
         """Terminates the agy session and cleans up resources."""
         self._is_active = False
-        if self._reader_task:
+        if self._reader_task and not self._reader_task.done():
             self._reader_task.cancel()
+            try:
+                await self._reader_task
+            except asyncio.CancelledError:
+                pass
         if self.process:
             try:
-                if self.process.stdin:
+                if self.process.stdin and not self.process.stdin.is_closing():
                     self.process.stdin.close()
                 self.process.terminate()
-                await asyncio.wait_for(self.process.wait(), timeout=3.0)
+                await asyncio.wait_for(self.process.wait(), timeout=2.0)
             except Exception:
                 try:
                     self.process.kill()
+                    await self.process.wait()
                 except Exception:
                     pass
+            self.process = None
         logger.info("agy session terminated.")
