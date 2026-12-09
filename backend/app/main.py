@@ -6,7 +6,8 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from .config import DEFAULT_MODEL, CORS_ORIGINS
+from .config import DEFAULT_MODEL, CORS_ORIGINS, ALLOWED_ORIGINS
+from .auth import issue_ws_token, verify_and_consume_ws_token, is_allowed_origin
 from .agy_manager import AgySession
 from .filler_tracker import FillerWordTracker
 from .code_runner import PythonCodeRunner
@@ -97,6 +98,11 @@ async def get_session_report_endpoint(session_id: str):
         return {"error": "Evaluation report not found"}
     return evaluation
 
+@app.post("/api/auth/ws-token")
+async def get_ws_token_endpoint():
+    token = issue_ws_token()
+    return {"token": token}
+
 import uuid
 from .session_actor import SessionActor
 
@@ -106,6 +112,18 @@ active_sessions: Dict[str, SessionActor] = {}
 # WebSocket Endpoint
 @app.websocket("/ws/interview")
 async def interview_websocket(websocket: WebSocket):
+    origin = websocket.headers.get("origin")
+    if origin and not is_allowed_origin(origin, ALLOWED_ORIGINS):
+        logger.warning(f"Rejected WebSocket connection from unauthorized origin: {origin}")
+        await websocket.close(code=1008, reason="Origin not allowed")
+        return
+
+    token = websocket.query_params.get("token")
+    if not verify_and_consume_ws_token(token):
+        logger.warning("Rejected WebSocket connection: missing or invalid auth token")
+        await websocket.close(code=1008, reason="Invalid or missing authentication token")
+        return
+
     await websocket.accept()
     actor: Optional[SessionActor] = None
 

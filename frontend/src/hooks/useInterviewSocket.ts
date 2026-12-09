@@ -37,90 +37,113 @@ export function useInterviewSocket({
   const sessionIdRef = useRef<string>('');
 
   useEffect(() => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws/interview`;
+    let ws: WebSocket | null = null;
+    let isCancelled = false;
 
-    const ws = new WebSocket(wsUrl);
-    socketRef.current = ws;
-
-    ws.onopen = () => {
-      console.log('WebSocket connected to interview server');
-      setIsConnected(true);
-      // If we have an existing session and sequence number, trigger protocol v2 resume
-      if (sessionIdRef.current && lastSeqRef.current > 0) {
-        ws.send(
-          JSON.stringify({
-            action: 'client_resume',
-            session_id: sessionIdRef.current,
-            last_seq: lastSeqRef.current
-          })
-        );
-      }
-    };
-
-    ws.onclose = () => {
-      console.log('WebSocket closed');
-      setIsConnected(false);
-    };
-
-    ws.onerror = (err) => {
-      console.error('WebSocket error:', err);
-    };
-
-    ws.onmessage = (event) => {
+    async function establishConnection() {
       try {
-        const data = JSON.parse(event.data);
-        const { type, seq, session_id } = data;
-
-        // Monotonic sequence tracking and session tracking
-        if (session_id) {
-          sessionIdRef.current = session_id;
-          setSessionId(session_id);
+        const tokenRes = await fetch('/api/auth/ws-token', { method: 'POST' });
+        if (!tokenRes.ok) {
+          console.error('Failed to obtain WebSocket authentication token');
+          return;
         }
-        if (typeof seq === 'number') {
-          if (seq > lastSeqRef.current) {
-            lastSeqRef.current = seq;
-            // Send lightweight client ack
-            if (ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ action: 'client_ack', last_seq: seq }));
-            }
+        const tokenData = await tokenRes.json();
+        const token = tokenData.token;
+        if (isCancelled) return;
+
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/interview?token=${encodeURIComponent(token)}`;
+
+        ws = new WebSocket(wsUrl);
+        socketRef.current = ws;
+
+        ws.onopen = () => {
+          console.log('WebSocket connected to interview server');
+          setIsConnected(true);
+          // If we have an existing session and sequence number, trigger protocol v2 resume
+          if (sessionIdRef.current && lastSeqRef.current > 0) {
+            ws?.send(
+              JSON.stringify({
+                action: 'client_resume',
+                session_id: sessionIdRef.current,
+                last_seq: lastSeqRef.current
+              })
+            );
           }
-        }
+        };
 
-        if (type === 'init') {
-          setCurrentProblem(data.problem);
-          setCurrentDifficulty(data.difficulty);
-          setCurrentTrack(data.track);
-        } else if (type === 'interviewer_speech_start') {
-          onInterviewerSpeechStart?.();
-        } else if (type === 'interviewer_delta') {
-          onInterviewerDelta?.(data.delta);
-        } else if (type === 'interviewer_sentence') {
-          onInterviewerSentence?.(data.text, data.sentence_index);
-        } else if (type === 'interviewer_speech_end') {
-          onInterviewerSpeechEnd?.(data.full_text);
-        } else if (type === 'interviewer_speech_suppressed') {
-          onInterviewerSuppressed?.();
-        } else if (type === 'filler_update') {
-          onFillerUpdate?.(data.metrics);
-        } else if (type === 'transcript_entry') {
-          onTranscriptEntry?.(data.entry);
-        } else if (type === 'state_update') {
-          if (data.state) setActorState(data.state as SessionActorState);
-          if (data.is_thinking_mode !== undefined) setIsThinkingMode(data.is_thinking_mode);
-          if (data.is_muted !== undefined) setIsMuted(data.is_muted);
-        } else if (type === 'report_generating') {
-          onReportGenerating?.(data.message);
-        } else if (type === 'interview_report') {
-          onReportReady?.(data.report_markdown, data.metrics);
-        }
-      } catch (e) {
-        console.error('Failed to parse WS message:', e);
+        ws.onclose = () => {
+          console.log('WebSocket closed');
+          setIsConnected(false);
+        };
+
+        ws.onerror = (err) => {
+          console.error('WebSocket error:', err);
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            const { type, seq, session_id } = data;
+
+            // Monotonic sequence tracking and session tracking
+            if (session_id) {
+              sessionIdRef.current = session_id;
+              setSessionId(session_id);
+            }
+            if (typeof seq === 'number') {
+              if (seq > lastSeqRef.current) {
+                lastSeqRef.current = seq;
+                // Send lightweight client ack
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ action: 'client_ack', last_seq: seq }));
+                }
+              }
+            }
+
+            if (type === 'init') {
+              setCurrentProblem(data.problem);
+              setCurrentDifficulty(data.difficulty);
+              setCurrentTrack(data.track);
+            } else if (type === 'interviewer_speech_start') {
+              onInterviewerSpeechStart?.();
+            } else if (type === 'interviewer_delta') {
+              onInterviewerDelta?.(data.delta);
+            } else if (type === 'interviewer_sentence') {
+              onInterviewerSentence?.(data.text, data.sentence_index);
+            } else if (type === 'interviewer_speech_end') {
+              onInterviewerSpeechEnd?.(data.full_text);
+            } else if (type === 'interviewer_speech_suppressed') {
+              onInterviewerSuppressed?.();
+            } else if (type === 'filler_update') {
+              onFillerUpdate?.(data.metrics);
+            } else if (type === 'transcript_entry') {
+              onTranscriptEntry?.(data.entry);
+            } else if (type === 'state_update') {
+              if (data.state) setActorState(data.state as SessionActorState);
+              if (data.is_thinking_mode !== undefined) setIsThinkingMode(data.is_thinking_mode);
+              if (data.is_muted !== undefined) setIsMuted(data.is_muted);
+            } else if (type === 'report_generating') {
+              onReportGenerating?.(data.message);
+            } else if (type === 'interview_report') {
+              onReportReady?.(data.report_markdown, data.metrics);
+            }
+          } catch (e) {
+            console.error('Failed to parse WS message:', e);
+          }
+        };
+      } catch (err) {
+        console.error('WebSocket connection initialization error:', err);
       }
-    };
+    }
+
+    establishConnection();
 
     return () => {
-      ws.close();
+      isCancelled = true;
+      if (ws) {
+        ws.close();
+      }
     };
   }, [
     onInterviewerSpeechStart,
