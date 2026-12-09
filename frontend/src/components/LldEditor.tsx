@@ -3,6 +3,7 @@ import Editor from '@monaco-editor/react';
 import { Play, CheckSquare, FileCode2 } from 'lucide-react';
 import { Terminal } from './Terminal';
 import { ExecutionResult } from '../types';
+import { getApiUrl } from '../utils/api';
 
 interface LldEditorProps {
   initialFiles: Record<string, string>;
@@ -28,14 +29,17 @@ export const LldEditor: React.FC<LldEditorProps> = ({
     onCodeChange?.(updated);
   };
 
-  const handleRunCode = async () => {
+  const executeEndpoint = async (endpoint: string, payload: Record<string, unknown>, fallbackMsg: string) => {
     setIsRunning(true);
     try {
-      const resp = await fetch('/api/run-code', {
+      const resp = await fetch(getApiUrl(endpoint), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ files, entry_file: 'solution.py' })
+        body: JSON.stringify(payload)
       });
+      if (!resp.ok) {
+        throw new Error(`Server returned HTTP ${resp.status}`);
+      }
       const data: ExecutionResult = await resp.json();
       setLastResult(data);
       onExecutionCompleted?.(data);
@@ -43,7 +47,7 @@ export const LldEditor: React.FC<LldEditorProps> = ({
       setLastResult({
         success: false,
         stdout: '',
-        stderr: e.message || 'Network error running code',
+        stderr: e.message || fallbackMsg,
         exit_code: -1,
         duration_ms: 0
       });
@@ -52,29 +56,11 @@ export const LldEditor: React.FC<LldEditorProps> = ({
     }
   };
 
-  const handleRunTests = async () => {
-    setIsRunning(true);
-    try {
-      const resp = await fetch('/api/run-tests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ files, test_file: 'test_solution.py' })
-      });
-      const data: ExecutionResult = await resp.json();
-      setLastResult(data);
-      onExecutionCompleted?.(data);
-    } catch (e: any) {
-      setLastResult({
-        success: false,
-        stdout: '',
-        stderr: e.message || 'Network error running tests',
-        exit_code: -1,
-        duration_ms: 0
-      });
-    } finally {
-      setIsRunning(false);
-    }
-  };
+  const handleRunCode = () =>
+    executeEndpoint('/api/run-code', { files, entry_file: 'solution.py' }, 'Network error running code');
+
+  const handleRunTests = () =>
+    executeEndpoint('/api/run-tests', { files, test_file: 'test_solution.py' }, 'Network error running tests');
 
   return (
     <div className="flex-1 h-full flex flex-col bg-slate-950 overflow-hidden">

@@ -5,7 +5,7 @@ from .fake_provider import FakeProvider
 from .gemini_provider import GeminiProvider
 from .agy_cli_provider import AgyCliProvider
 from .context_manager import RollingContextManager
-from ..config import DEFAULT_MODEL
+from ..config import DEFAULT_MODEL, GEMINI_MODEL
 
 
 def get_provider(
@@ -25,7 +25,12 @@ def get_provider(
 
     gemini_key = os.getenv("GEMINI_API_KEY")
     if selected == "gemini" or (gemini_key and selected != "agy"):
-        return GeminiProvider(api_key=gemini_key, model=model or "gemini-2.5-flash")
+        # SessionActor passes DEFAULT_MODEL (an agy alias by default); map it to GEMINI_MODEL unless overridden
+        if model and (model != DEFAULT_MODEL or os.getenv("DEFAULT_MODEL")):
+            gemini_model = model
+        else:
+            gemini_model = GEMINI_MODEL
+        return GeminiProvider(api_key=gemini_key, model=gemini_model)
 
     return AgyCliProvider(model=model or DEFAULT_MODEL)
 

@@ -10,6 +10,7 @@ import { useSpeechRecognition } from './hooks/useSpeechRecognition';
 import { useSpeechSynthesis } from './hooks/useSpeechSynthesis';
 import { useInterviewSocket } from './hooks/useInterviewSocket';
 import { Track, SeniorityLevel, Problem, TranscriptEntry, FillerMetrics, ExecutionResult } from './types';
+import { getApiUrl } from './utils/api';
 import { BrainCircuit } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -38,15 +39,36 @@ export const App: React.FC = () => {
   const latestSpokenTextRef = useRef<string>('');
   const lastUtteranceDurationRef = useRef<number>(0);
 
-  // Fetch problem library on mount
+  // Fetch problem library on mount (with retry for cold-starting backends)
   useEffect(() => {
-    fetch('/api/problems')
-      .then((res) => res.json())
-      .then((data) => {
-        setHldProblems(data.hld || []);
-        setLldProblems(data.lld || []);
-      })
-      .catch((err) => console.error('Failed to load problems:', err));
+    let isCancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const loadProblems = async (attempt = 0) => {
+      try {
+        const res = await fetch(getApiUrl('/api/problems'));
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        if (!isCancelled) {
+          setHldProblems(data.hld || []);
+          setLldProblems(data.lld || []);
+        }
+      } catch (err) {
+        console.error('Failed to load problems:', err);
+        if (!isCancelled && attempt < 5) {
+          const delayMs = Math.min(10000, 2000 * (attempt + 1));
+          retryTimer = setTimeout(() => loadProblems(attempt + 1), delayMs);
+        }
+      }
+    };
+
+    loadProblems();
+    return () => {
+      isCancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, []);
 
   const reportTtsInterruptedRef = useRef<((chars: number) => void) | null>(null);

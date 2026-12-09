@@ -85,3 +85,32 @@ Run the full test suite (backend unit tests, agy CLI stream-json lifecycle, Pyth
 ```bash
 PYTHONPATH=backend python3 -m unittest discover -s backend/tests
 ```
+
+---
+
+## ▲ Deploying Frontend & Backend Separately on Vercel
+
+Create **two separate Vercel projects** from this repository (`sd-interview/`):
+
+### 1. Backend Project (FastAPI + Fluid Compute WebSockets)
+- **Root Directory**: `backend`
+- **Fluid Compute**: Ensure **Fluid Compute** is enabled in Vercel Project Settings (required for WebSockets; enabled by default on new projects).
+- **Config**: [`backend/vercel.json`](./backend/vercel.json) sets `maxDuration: 300` (5 min max on Hobby; Pro users can raise up to `800`) and excludes `tests/**` from the function bundle. [`backend/requirements.txt`](./backend/requirements.txt) and [`backend/.python-version`](./backend/.python-version) configure Python 3.12 and dependencies.
+- **Environment Variables**:
+  - `LLM_PROVIDER=gemini`
+  - `GEMINI_API_KEY=<your-api-key>`
+  - `GEMINI_MODEL=gemini-2.5-flash`
+  - `AUTH_SECRET=<random-secret>` *(used to verify WebSocket tokens across serverless instances)*
+  - `ALLOWED_ORIGINS=https://<your-frontend>.vercel.app`
+  - Optional for Vercel Preview deployments: `ALLOWED_ORIGIN_REGEX=^https://<your-frontend>.*\.vercel\.app$`
+
+### 2. Frontend Project (Vite React SPA)
+- **Root Directory**: `frontend`
+- **Framework Preset**: `Vite` (configured in [`frontend/vercel.json`](./frontend/vercel.json))
+- **Environment Variable**:
+  - `VITE_API_BASE_URL=https://<your-backend>.vercel.app`
+- Redeploy the frontend whenever `VITE_API_BASE_URL` changes (Vite bakes `VITE_*` variables at build time).
+
+### Serverless Caveats on Vercel
+- **Session Duration & State**: WebSocket connections close when the function hits `maxDuration` (300s Hobby / 800s Pro). SQLite automatically falls back to ephemeral `/tmp/sd_interview.db` when `VERCEL` is set, so cross-instance reconnects or cold starts will not preserve durable session history unless backed by an external database/store.
+- **LLD Sandbox**: `/usr/bin/bwrap` is unavailable in Vercel Functions, so code execution automatically falls back to `sys.executable` with `sys.addaudithook` and POSIX `resource` limits inside `/tmp`.

@@ -1,8 +1,10 @@
 import asyncio
 import os
 import unittest
+from app.config import DEFAULT_MODEL, GEMINI_MODEL
 from app.providers.base import LLMProvider
 from app.providers.fake_provider import FakeProvider
+from app.providers.gemini_provider import GeminiProvider
 from app.providers.context_manager import RollingContextManager
 from app.providers import get_provider
 
@@ -76,6 +78,32 @@ class TestProviders(unittest.TestCase):
         auto_fake = get_provider()
         self.assertIsInstance(auto_fake, FakeProvider)
         del os.environ["USE_FAKE_LLM"]
+
+    def test_gemini_provider_maps_default_model_alias(self):
+        prev_key = os.environ.get("GEMINI_API_KEY")
+        prev_default = os.environ.get("DEFAULT_MODEL")
+        try:
+            os.environ["GEMINI_API_KEY"] = "test-key"
+            os.environ.pop("DEFAULT_MODEL", None)
+
+            # Passing DEFAULT_MODEL (agy alias) should resolve to GEMINI_MODEL for GeminiProvider
+            gemini = get_provider(model=DEFAULT_MODEL)
+            self.assertIsInstance(gemini, GeminiProvider)
+            self.assertEqual(gemini.model, GEMINI_MODEL)
+
+            # Explicit Gemini model name should be preserved
+            custom = get_provider(model="gemini-2.5-pro")
+            self.assertIsInstance(custom, GeminiProvider)
+            self.assertEqual(custom.model, "gemini-2.5-pro")
+        finally:
+            if prev_key is not None:
+                os.environ["GEMINI_API_KEY"] = prev_key
+            else:
+                os.environ.pop("GEMINI_API_KEY", None)
+            if prev_default is not None:
+                os.environ["DEFAULT_MODEL"] = prev_default
+            else:
+                os.environ.pop("DEFAULT_MODEL", None)
 
 
 if __name__ == "__main__":

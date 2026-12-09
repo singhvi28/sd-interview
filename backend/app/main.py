@@ -6,7 +6,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from .config import DEFAULT_MODEL, CORS_ORIGINS, ALLOWED_ORIGINS
+from .config import DEFAULT_MODEL, CORS_ORIGINS, ALLOWED_ORIGINS, ALLOWED_ORIGIN_REGEX
 from .auth import issue_ws_token, verify_and_consume_ws_token, is_allowed_origin
 from .agy_manager import AgySession
 from .filler_tracker import FillerWordTracker
@@ -42,6 +42,7 @@ app = FastAPI(title="SD Interview Simulator API", version="1.0.0", lifespan=life
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -110,7 +111,7 @@ async def get_ws_token_endpoint():
     return {"token": token}
 
 import uuid
-from .session_actor import SessionActor
+from .session_actor import SessionActor, ActorState
 
 # Active interview actors keyed by session_id
 active_sessions: Dict[str, SessionActor] = {}
@@ -119,7 +120,7 @@ active_sessions: Dict[str, SessionActor] = {}
 @app.websocket("/ws/interview")
 async def interview_websocket(websocket: WebSocket):
     origin = websocket.headers.get("origin")
-    if origin and not is_allowed_origin(origin, ALLOWED_ORIGINS):
+    if origin and not is_allowed_origin(origin, ALLOWED_ORIGINS, ALLOWED_ORIGIN_REGEX):
         logger.warning(f"Rejected WebSocket connection from unauthorized origin: {origin}")
         await websocket.close(code=1008, reason="Origin not allowed")
         return
@@ -147,12 +148,40 @@ async def interview_websocket(websocket: WebSocket):
                         actor.start()
                 else:
                     session_id = session_id or str(uuid.uuid4())
+                    track = data.get("track", "hld")
+                    problem_id = data.get("problem_id", "")
+                    difficulty = data.get("difficulty", "senior")
+                    persona_id = data.get("persona_id", "chen")
+
+                    restored_session = None
+                    restored_turns = []
+                    if data.get("action") == "client_resume":
+                        try:
+                            restored_session = await session_repo.get_session(session_id)
+                            if restored_session:
+                                track = restored_session.track
+                                problem_id = restored_session.problem_id
+                                difficulty = restored_session.difficulty
+                                restored_turns = await session_repo.get_turns(session_id)
+                        except Exception as e:
+                            logger.warning(f"Failed to rehydrate session {session_id}: {e}")
+
                     actor = SessionActor(
                         session_id=session_id,
-                        track=data.get("track", "hld"),
-                        problem_id=data.get("problem_id", ""),
-                        difficulty=data.get("difficulty", "senior")
+                        track=track,
+                        problem_id=problem_id,
+                        difficulty=difficulty,
+                        persona_id=persona_id,
                     )
+                    if data.get("action") == "client_resume":
+                        actor.current_seq = int(data.get("last_seq", 0))
+                        actor.state = ActorState.LISTENING
+                        for turn in restored_turns:
+                            actor.coordinator.add_transcript_entry(
+                                turn.role, turn.text, turn.metadata
+                            )
+                            actor.context_manager.add_turn(turn.role, turn.text)
+
                     active_sessions[session_id] = actor
                     actor.start()
 
@@ -178,4 +207,8 @@ from fastapi.responses import FileResponse
 frontend_dist = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "frontend", "dist")
 if os.path.exists(frontend_dist):
     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="static")
+else:
+    @app.get("/")
+    async def root():
+        return {"service": "sd-interview-backend", "status": "ok", "health": "/api/health"}
 
