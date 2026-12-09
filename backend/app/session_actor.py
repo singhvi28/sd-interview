@@ -12,6 +12,7 @@ from .conversation import InterviewCoordinator
 from .report_generator import InterviewReportGenerator
 from .providers import get_provider, LLMProvider, RollingContextManager
 from .db import SessionRepository, SessionRecord, TurnRecord
+from .sentence_chunker import SentenceChunker
 from .problems import (
     get_hld_problem, build_hld_interviewer_prompt,
     get_lld_problem, build_lld_interviewer_prompt
@@ -214,6 +215,23 @@ class SessionActor:
         elif action == "candidate_speech":
             await self._action_candidate_speech(data)
 
+        elif action == "tts_interrupted":
+            spoken_chars = int(data.get("spoken_chars", 0))
+            if spoken_chars > 0:
+                if self.coordinator.transcript:
+                    for entry in reversed(self.coordinator.transcript):
+                        if entry.get("role") == "interviewer":
+                            if len(entry.get("text", "")) > spoken_chars:
+                                entry["text"] = entry["text"][:spoken_chars] + "..."
+                                logger.info(f"Interviewer speech truncated to {spoken_chars} chars on barge-in.")
+                            break
+                if self.context_manager.turns:
+                    for turn in reversed(self.context_manager.turns):
+                        if turn.get("role") == "interviewer":
+                            if len(turn.get("text", "")) > spoken_chars:
+                                turn["text"] = turn["text"][:spoken_chars] + "..."
+                            break
+
         elif action == "end_interview":
             await self._action_end_interview(data)
 
@@ -257,13 +275,32 @@ class SessionActor:
         await self.send_envelope("interviewer_speech_start")
 
         greeting_chunks = []
+        chunker = SentenceChunker()
+        sentence_idx = 0
+
         if self.provider:
             async for chunk in self.provider.send_turn(initial_prompt):
                 if chunk.get("type") == "delta":
                     text_delta = chunk.get("text", "")
                     greeting_chunks.append(text_delta)
+                    completed_sentences = chunker.add_delta(text_delta)
+                    for sent in completed_sentences:
+                        sentence_idx += 1
+                        await self.send_envelope(
+                            "interviewer_sentence",
+                            sentence_index=sentence_idx,
+                            text=sent
+                        )
                     await self.send_envelope("interviewer_delta", delta=text_delta)
                 elif chunk.get("type") == "result":
+                    flushed = chunker.flush()
+                    if flushed:
+                        sentence_idx += 1
+                        await self.send_envelope(
+                            "interviewer_sentence",
+                            sentence_index=sentence_idx,
+                            text=flushed
+                        )
                     full_greeting = "".join(greeting_chunks)
                     entry = self.coordinator.add_transcript_entry("interviewer", full_greeting)
                     self.context_manager.add_turn("interviewer", full_greeting)
@@ -333,6 +370,8 @@ class SessionActor:
 
         chunks = []
         suppressed = False
+        chunker = SentenceChunker()
+        sentence_idx = 0
 
         if self.provider:
             async for chunk in self.provider.send_turn(prompt_to_llm):
@@ -343,8 +382,24 @@ class SessionActor:
                     if "[NO_RESPONSE]" in combined:
                         suppressed = True
                         break
+                    completed = chunker.add_delta(delta)
+                    for sent in completed:
+                        sentence_idx += 1
+                        await self.send_envelope(
+                            "interviewer_sentence",
+                            sentence_index=sentence_idx,
+                            text=sent
+                        )
                     await self.send_envelope("interviewer_delta", delta=delta)
                 elif chunk.get("type") == "result":
+                    flushed = chunker.flush()
+                    if flushed and not suppressed:
+                        sentence_idx += 1
+                        await self.send_envelope(
+                            "interviewer_sentence",
+                            sentence_index=sentence_idx,
+                            text=flushed
+                        )
                     full_response = "".join(chunks).strip()
                     if suppressed or full_response == "[NO_RESPONSE]":
                         logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")

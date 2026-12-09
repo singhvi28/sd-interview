@@ -1,9 +1,17 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 
-export function useSpeechSynthesis() {
+interface UseSpeechSynthesisProps {
+  onBargeInInterrupted?: (spokenChars: number) => void;
+}
+
+export function useSpeechSynthesis({ onBargeInInterrupted }: UseSpeechSynthesisProps = {}) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const selectedVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
+  const sentenceQueueRef = useRef<string[]>([]);
+  const isPlayingRef = useRef<boolean>(false);
+  const spokenCharsRef = useRef<number>(0);
+  const currentUtteranceOffsetRef = useRef<number>(0);
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return;
@@ -27,49 +35,97 @@ export function useSpeechSynthesis() {
     window.speechSynthesis.onvoiceschanged = updateVoices;
   }, []);
 
-  const cancel = useCallback(() => {
-    if (!('speechSynthesis' in window)) return;
+  const cancel = useCallback((notifyBargeIn: boolean = false): number => {
+    if (!('speechSynthesis' in window)) return 0;
+    sentenceQueueRef.current = [];
+    isPlayingRef.current = false;
+    const finalSpokenChars = spokenCharsRef.current;
+
     window.speechSynthesis.cancel();
     setIsSpeaking(false);
+    spokenCharsRef.current = 0;
+    currentUtteranceOffsetRef.current = 0;
+
+    if (notifyBargeIn && finalSpokenChars > 0) {
+      onBargeInInterrupted?.(finalSpokenChars);
+    }
+    return finalSpokenChars;
+  }, [onBargeInInterrupted]);
+
+  const playNextInQueue = useCallback(() => {
+    if (!('speechSynthesis' in window)) return;
+    if (sentenceQueueRef.current.length === 0) {
+      isPlayingRef.current = false;
+      setIsSpeaking(false);
+      return;
+    }
+
+    const text = sentenceQueueRef.current.shift()!;
+    const cleanText = text
+      .replace(/[*_#`[\]()]/g, ' ')
+      .replace(/https?:\/\/\S+/g, 'link')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (!cleanText) {
+      playNextInQueue();
+      return;
+    }
+
+    isPlayingRef.current = true;
+    setIsSpeaking(true);
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    if (selectedVoiceRef.current) {
+      utterance.voice = selectedVoiceRef.current;
+    }
+    utterance.rate = 1.05;
+    utterance.pitch = 1.0;
+
+    utterance.onboundary = (e) => {
+      if (typeof e.charIndex === 'number') {
+        currentUtteranceOffsetRef.current = e.charIndex;
+      }
+    };
+
+    utterance.onend = () => {
+      spokenCharsRef.current += cleanText.length + 1;
+      currentUtteranceOffsetRef.current = 0;
+      playNextInQueue();
+    };
+
+    utterance.onerror = () => {
+      currentUtteranceOffsetRef.current = 0;
+      playNextInQueue();
+    };
+
+    window.speechSynthesis.speak(utterance);
   }, []);
+
+  const enqueueSentence = useCallback(
+    (sentence: string) => {
+      if (!('speechSynthesis' in window) || !sentence.trim()) return;
+      sentenceQueueRef.current.push(sentence);
+      if (!isPlayingRef.current) {
+        playNextInQueue();
+      }
+    },
+    [playNextInQueue]
+  );
 
   const speak = useCallback(
     (text: string, onEnd?: () => void) => {
       if (!('speechSynthesis' in window) || !text.trim()) return;
-
-      // Clean markdown symbols for cleaner speech
-      const cleanText = text
-        .replace(/[*_#`[\]()]/g, ' ')
-        .replace(/https?:\/\/\S+/g, 'link')
-        .replace(/\s+/g, ' ')
-        .trim();
-
-      if (!cleanText) return;
-
-      cancel(); // Cancel any lingering speech
-
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      if (selectedVoiceRef.current) {
-        utterance.voice = selectedVoiceRef.current;
-      }
-      utterance.rate = 1.05; // Slightly conversational pace
-      utterance.pitch = 1.0;
-
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => {
-        setIsSpeaking(false);
-        if (onEnd) onEnd();
-      };
-      utterance.onerror = () => setIsSpeaking(false);
-
-      window.speechSynthesis.speak(utterance);
+      cancel(false);
+      enqueueSentence(text);
     },
-    [cancel]
+    [cancel, enqueueSentence]
   );
 
   return {
     isSpeaking,
     speak,
+    enqueueSentence,
     cancel,
     voices
   };

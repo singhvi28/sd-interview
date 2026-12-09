@@ -48,9 +48,6 @@ export const App: React.FC = () => {
       .catch((err) => console.error('Failed to load problems:', err));
   }, []);
 
-  // TTS Speech Synthesis Engine (Option A)
-  const { isSpeaking, speak, cancel: cancelTTS } = useSpeechSynthesis();
-
   // Full-duplex WebSocket connection
   const {
     isConnected,
@@ -60,7 +57,8 @@ export const App: React.FC = () => {
     sendCandidateSpeech,
     toggleThinkingMode,
     toggleMute,
-    endInterview
+    endInterview,
+    reportTtsInterrupted
   } = useInterviewSocket({
     onInterviewerSpeechStart: () => {
       setIsInterviewerActive(true);
@@ -69,14 +67,17 @@ export const App: React.FC = () => {
     onInterviewerDelta: (delta: string) => {
       setCurrentDelta((prev) => prev + delta);
     },
-    onInterviewerSpeechEnd: (fullText: string) => {
+    onInterviewerSentence: (sentence: string) => {
+      enqueueSentence(sentence);
+    },
+    onInterviewerSpeechEnd: () => {
       setIsInterviewerActive(false);
       setCurrentDelta('');
-      speak(fullText);
     },
     onInterviewerSuppressed: () => {
       setIsInterviewerActive(false);
       setCurrentDelta('');
+      cancelTTS(false);
     },
     onFillerUpdate: (metrics: FillerMetrics) => {
       setFillerMetrics(metrics);
@@ -95,6 +96,11 @@ export const App: React.FC = () => {
     }
   });
 
+  // TTS Speech Synthesis Engine with low-latency streaming sentence playback and barge-in
+  const { isSpeaking, speak, enqueueSentence, cancel: cancelTTS } = useSpeechSynthesis({
+    onBargeInInterrupted: (chars) => reportTtsInterrupted(chars)
+  });
+
   // Candidate Turn Dispatcher
   const dispatchCandidateUtterance = useCallback(
     (text: string) => {
@@ -110,9 +116,9 @@ export const App: React.FC = () => {
   // Speech-to-Text Recognition Hook
   const handleCandidateUtterance = useCallback(
     (spokenText: string, isFinal: boolean) => {
-      // Barge-in: if candidate speaks, immediately silence the interviewer
+      // Barge-in: if candidate speaks, immediately silence the interviewer and report truncation
       if (isSpeaking) {
-        cancelTTS();
+        cancelTTS(true);
       }
 
       latestSpokenTextRef.current = spokenText;

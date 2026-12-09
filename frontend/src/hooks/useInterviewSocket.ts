@@ -4,6 +4,7 @@ import { Problem, Track, SeniorityLevel, TranscriptEntry, FillerMetrics, Session
 interface UseInterviewSocketProps {
   onInterviewerSpeechStart?: () => void;
   onInterviewerDelta?: (delta: string) => void;
+  onInterviewerSentence?: (sentence: string, index: number) => void;
   onInterviewerSpeechEnd?: (fullText: string) => void;
   onInterviewerSuppressed?: () => void;
   onFillerUpdate?: (metrics: FillerMetrics) => void;
@@ -15,6 +16,7 @@ interface UseInterviewSocketProps {
 export function useInterviewSocket({
   onInterviewerSpeechStart,
   onInterviewerDelta,
+  onInterviewerSentence,
   onInterviewerSpeechEnd,
   onInterviewerSuppressed,
   onFillerUpdate,
@@ -93,6 +95,8 @@ export function useInterviewSocket({
           onInterviewerSpeechStart?.();
         } else if (type === 'interviewer_delta') {
           onInterviewerDelta?.(data.delta);
+        } else if (type === 'interviewer_sentence') {
+          onInterviewerSentence?.(data.text, data.sentence_index);
         } else if (type === 'interviewer_speech_end') {
           onInterviewerSpeechEnd?.(data.full_text);
         } else if (type === 'interviewer_speech_suppressed') {
@@ -199,6 +203,17 @@ export function useInterviewSocket({
     []
   );
 
+  const reportTtsInterrupted = useCallback((spokenChars: number) => {
+    if (socketRef.current?.readyState === WebSocket.OPEN && spokenChars > 0) {
+      socketRef.current.send(
+        JSON.stringify({
+          action: 'tts_interrupted',
+          spoken_chars: spokenChars
+        })
+      );
+    }
+  }, []);
+
   return {
     isConnected,
     isThinkingMode,
@@ -212,6 +227,7 @@ export function useInterviewSocket({
     sendCandidateSpeech,
     toggleThinkingMode,
     toggleMute,
-    endInterview
+    endInterview,
+    reportTtsInterrupted
   };
 }
