@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Problem, Track, SeniorityLevel, TranscriptEntry, FillerMetrics, SessionActorState } from '../types';
+import { getApiUrl, getWebSocketUrl } from '../utils/api';
 
 interface UseInterviewSocketProps {
   onInterviewerSpeechStart?: () => void;
@@ -35,6 +36,12 @@ export function useInterviewSocket({
   const socketRef = useRef<WebSocket | null>(null);
   const lastSeqRef = useRef<number>(0);
   const sessionIdRef = useRef<string>('');
+  const sessionMetaRef = useRef<{
+    track: Track;
+    problemId: string;
+    difficulty: SeniorityLevel;
+    personaId: string;
+  } | null>(null);
 
   const callbacksRef = useRef({
     onInterviewerSpeechStart,
@@ -65,26 +72,40 @@ export function useInterviewSocket({
   useEffect(() => {
     let ws: WebSocket | null = null;
     let isCancelled = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryAttempt = 0;
+
+    const scheduleReconnect = () => {
+      if (isCancelled || retryAttempt >= 6) return;
+      const delayMs = Math.min(15000, 1500 * Math.pow(2, retryAttempt));
+      retryAttempt += 1;
+      reconnectTimer = setTimeout(() => {
+        if (!isCancelled) {
+          establishConnection();
+        }
+      }, delayMs);
+    };
 
     async function establishConnection() {
       try {
-        const tokenRes = await fetch('/api/auth/ws-token', { method: 'POST' });
+        const tokenRes = await fetch(getApiUrl('/api/auth/ws-token'), { method: 'POST' });
         if (!tokenRes.ok) {
           console.error('Failed to obtain WebSocket authentication token');
+          scheduleReconnect();
           return;
         }
         const tokenData = await tokenRes.json();
         const token = tokenData.token;
         if (isCancelled) return;
 
-        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws/interview?token=${encodeURIComponent(token)}`;
+        const wsUrl = getWebSocketUrl(`/ws/interview?token=${encodeURIComponent(token)}`);
 
         ws = new WebSocket(wsUrl);
         socketRef.current = ws;
 
         ws.onopen = () => {
           console.log('WebSocket connected to interview server');
+          retryAttempt = 0;
           setIsConnected(true);
           // If we have an existing session and sequence number, trigger protocol v2 resume
           if (sessionIdRef.current && lastSeqRef.current > 0) {
@@ -92,7 +113,15 @@ export function useInterviewSocket({
               JSON.stringify({
                 action: 'client_resume',
                 session_id: sessionIdRef.current,
-                last_seq: lastSeqRef.current
+                last_seq: lastSeqRef.current,
+                ...(sessionMetaRef.current
+                  ? {
+                      track: sessionMetaRef.current.track,
+                      problem_id: sessionMetaRef.current.problemId,
+                      difficulty: sessionMetaRef.current.difficulty,
+                      persona_id: sessionMetaRef.current.personaId
+                    }
+                  : {})
               })
             );
           }
@@ -101,6 +130,9 @@ export function useInterviewSocket({
         ws.onclose = () => {
           console.log('WebSocket closed');
           setIsConnected(false);
+          if (!isCancelled) {
+            scheduleReconnect();
+          }
         };
 
         ws.onerror = (err) => {
@@ -160,6 +192,7 @@ export function useInterviewSocket({
         };
       } catch (err) {
         console.error('WebSocket connection initialization error:', err);
+        scheduleReconnect();
       }
     }
 
@@ -167,6 +200,7 @@ export function useInterviewSocket({
 
     return () => {
       isCancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
       if (ws) {
         ws.close();
       }
@@ -174,6 +208,13 @@ export function useInterviewSocket({
   }, []);
 
   const startInterview = useCallback((track: Track, problemId: string, difficulty: SeniorityLevel, personaId?: string) => {
+    const resolvedPersona = personaId || 'chen';
+    sessionMetaRef.current = {
+      track,
+      problemId,
+      difficulty,
+      personaId: resolvedPersona
+    };
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(
         JSON.stringify({
@@ -181,7 +222,7 @@ export function useInterviewSocket({
           track,
           problem_id: problemId,
           difficulty,
-          persona_id: personaId || 'chen'
+          persona_id: resolvedPersona
         })
       );
     }

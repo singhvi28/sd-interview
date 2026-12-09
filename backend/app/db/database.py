@@ -7,7 +7,15 @@ DEFAULT_DB_PATH = str(Path(__file__).resolve().parent.parent.parent / "sd_interv
 
 
 def get_db_path(override_path: Optional[str] = None) -> str:
-    return override_path or os.getenv("SQLITE_DB_PATH", DEFAULT_DB_PATH)
+    if override_path:
+        return override_path
+    env_path = os.getenv("SQLITE_DB_PATH")
+    if env_path:
+        return env_path
+    # Vercel Functions only allow writes under /tmp
+    if os.getenv("VERCEL"):
+        return "/tmp/sd_interview.db"
+    return DEFAULT_DB_PATH
 
 
 async def init_db(db_path: Optional[str] = None) -> None:
