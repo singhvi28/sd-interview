@@ -1,7 +1,6 @@
 import json
 import re
 from typing import Any, Dict, List, Optional
-from .personas import Persona, get_persona
 
 
 SENIORITY_RUBRICS = """
@@ -10,7 +9,6 @@ LEVEL CALIBRATION ANCHORS (FAANG BENCHMARK):
 - Junior (L3): Relies on interviewer guidance. Builds basic monolithic or CRUD schemas. Basic or absent failure domain coverage.
 - Mid-Level (L4): Independently proposes standard multi-tier design (Gateway, App, DB, Cache). Identifies read/write trade-offs but misses edge-case tail latencies or consensus failures.
 - Senior (L5): Drives technical requirements proactively. Quantifies bottlenecks with back-of-the-envelope math. Explicitly designs for high availability, partition tolerance (CAP/PACELC), replication lag, and backpressure.
-- Staff (L6): System-wide perspective. Multi-region active-active resilience, blast radius containment, cross-datacenter consistency, cost-to-serve economics, and evolutionary migration strategies.
 
 ANTI-GRADE-INFLATION DIRECTIVE:
 Do NOT award 'Strong Hire' unless candidate proactively discovered non-trivial failure modes and calculated quantitative resource boundaries.
@@ -61,10 +59,8 @@ class InterviewReportGenerator:
         final_diagram_summary: str = "",
         final_code: str = "",
         test_results: str = "",
-        persona_id: Optional[str] = None
+        final_diagram_image: Optional[bytes] = None
     ) -> str:
-        persona = get_persona(persona_id)
-
         # Format transcript lines
         transcript_text = "\n".join(
             f"[{t.get('role', 'speaker').upper()} @ {t.get('timestamp', 0)}s]: {t.get('text', '')}"
@@ -78,7 +74,7 @@ class InterviewReportGenerator:
 - Top Filler Words Breakdown: {json.dumps(filler_metrics.get('breakdown', {}), indent=2)}
 - Interview Duration: {filler_metrics.get('duration_minutes', 0)} minutes"""
 
-        prompt = f"""You are {persona.name}, {persona.title} and Hiring Committee Bar-Raiser at a tier-1 technology company.
+        prompt = f"""You are a Principal Software Engineer and Hiring Committee Bar-Raiser at a tier-1 technology company.
 The interview for {problem.get('title', 'System Design')} ({track.upper()}) targeting the {difficulty.upper()} level has just concluded.
 Review the candidate's complete performance dossier below and generate a rigorous, objective, calibrated Technical Interview Evaluation Report in Markdown format.
 
@@ -132,7 +128,7 @@ Generate a detailed markdown report structured with the following exact headers:
 
 ## 1. Executive Summary & Hiring Recommendation
 - **Overall Verdict**: [Strong Hire | Hire | Lean Hire | Lean No Hire | No Hire]
-- **Target Seniority Calibration**: Target was {difficulty.upper()}. Did they meet it? What level was demonstrated (Junior / Mid / Senior / Staff)?
+- **Target Seniority Calibration**: Target was {difficulty.upper()}. Did they meet it? What level was demonstrated (Entry / Junior / Mid / Senior)?
 - **High-Level Takeaway**: 2-3 sentence executive summary.
 
 ## 2. Core Evaluation Rubric (Rating 1-5 Stars ⭐)
@@ -156,12 +152,15 @@ Provide a Markdown table with Category, Rating, and Justification (citing eviden
 - **Verbal Presence Feedback**: Specific coaching on pacing and composure.
 
 ## 6. Ideal Reference Architecture / Code Solution
-Provide a brief reference architecture diagram or Python pattern snippet showing how a Staff Engineer would solve this problem.
+Provide a brief reference architecture diagram or Python pattern snippet showing how a Senior Engineer would solve this problem.
 
 Make the evaluation constructive, objective, rigorous, and actionable!"""
 
         report_chunks = []
-        async for item in self.provider.send_turn(prompt):
+        async for item in self.provider.send_turn(
+            prompt,
+            image_bytes=final_diagram_image if track.upper() == "HLD" else None
+        ):
             if item.get("type") == "delta":
                 report_chunks.append(item.get("text", ""))
             elif item.get("type") == "result":

@@ -126,9 +126,7 @@ def build_hld_interviewer_prompt(problem: Dict[str, Any], difficulty: str) -> st
         "entry": "The candidate is at Entry level. Expect basic clarity on client-server separation, standard HTTP APIs, and relational schemas. Guide gently if they get stuck.",
         "junior": "The candidate is at Junior level. Expect familiarity with load balancers, caching basics, and basic database indexing. Encourage structured thinking.",
         "mid": "The candidate is at Mid-Level. Expect them to proactively identify read/write ratios, single points of failure, database sharding/partitioning, and cache invalidation strategies.",
-        "senior": "The candidate is at Senior level. Scrutinize high availability, CAP/PACELC trade-offs, consensus, replication lag, backpressure, distributed transactions, and failure domain isolation. Expect them to lead the entire design.",
-        "staff": "The candidate is at Staff level. Push hard on multi-region active-active deployments, zero-downtime migrations, disaster recovery, capacity math, cost tradeoffs, and operational SLOs/observability.",
-        "staff+": "The candidate is at Staff+ level. Challenge architectural boundaries, cross-system dependencies, organizational scaling, trade-offs between simplicity vs complexity, and extreme edge-case failure modes."
+        "senior": "The candidate is at Senior level. Scrutinize high availability, CAP/PACELC trade-offs, consensus, replication lag, backpressure, distributed transactions, and failure domain isolation. Expect them to lead the entire design."
     }.get(diff_clean, "The candidate is at Senior level. Expect strong trade-off analysis and clear architectural ownership.")
 
     prompt = f"""You are a Principal Software Engineer / Staff Technical Interviewer at a premier technology company (such as Google or Meta) conducting a live 45-minute High-Level System Design (HLD) interview.
