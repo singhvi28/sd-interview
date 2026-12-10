@@ -19,7 +19,9 @@ class AgyCliProvider(LLMProvider):
     async def send_turn(
         self,
         prompt: str,
-        system_prompt: Optional[str] = None
+        system_prompt: Optional[str] = None,
+        image_bytes: Optional[bytes] = None,
+        image_mime_type: str = "image/png"
     ) -> AsyncIterator[Dict[str, Any]]:
         full_prompt = prompt
         if system_prompt:

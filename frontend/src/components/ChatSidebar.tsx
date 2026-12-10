@@ -11,7 +11,8 @@ import {
   ChevronRight,
   ChevronLeft,
   Activity,
-  Award
+  Award,
+  Send
 } from 'lucide-react';
 import { TranscriptEntry, Problem, FillerMetrics } from '../types';
 
@@ -22,6 +23,7 @@ interface ChatSidebarProps {
   isInterviewerSpeaking: boolean;
   isThinkingMode: boolean;
   fillerMetrics: FillerMetrics | null;
+  onSendText?: (text: string) => void;
 }
 
 export const ChatSidebar: React.FC<ChatSidebarProps> = ({
@@ -30,12 +32,22 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   currentDelta,
   isInterviewerSpeaking,
   isThinkingMode,
-  fillerMetrics
+  fillerMetrics,
+  onSendText
 }) => {
   const [activeTab, setActiveTab] = useState<'chat' | 'requirements' | 'metrics'>('chat');
   const [completedReqs, setCompletedReqs] = useState<Record<string, boolean>>({});
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [draftMessage, setDraftMessage] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const handleSubmitText = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = draftMessage.trim();
+    if (!trimmed || !onSendText) return;
+    onSendText(trimmed);
+    setDraftMessage('');
+  };
 
   useEffect(() => {
     if (activeTab === 'chat' && scrollRef.current) {
@@ -100,7 +112,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
         </div>
       ) : (
         <>
-          {/* Top: Interviewer Persona Card */}
+          {/* Top: Interviewer Status Card */}
           <div className="p-3.5 bg-slate-950/80 border-b border-slate-800 flex items-center justify-between select-none">
             <div className="flex items-center space-x-3">
               <div className="relative">
@@ -123,9 +135,9 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
 
               <div>
                 <div className="font-semibold text-xs text-white flex items-center space-x-1.5">
-                  <span>Alex Rivera</span>
+                  <span>AI Interviewer</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-950 text-indigo-400 border border-indigo-800 font-mono">
-                    Staff Bar-Raiser
+                    Gemini 3 Flash
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5 flex items-center space-x-1">
@@ -243,7 +255,7 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                     <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs bg-slate-800/90 text-slate-100 border border-indigo-500/40 shadow-sm">
                       <div className="text-[10px] text-indigo-400 font-mono mb-1 flex items-center space-x-1.5">
                         <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-ping" />
-                        <span>Alex is speaking...</span>
+                        <span>Interviewer is speaking...</span>
                       </div>
                       <div className="prose prose-invert prose-xs max-w-none text-slate-200">
                         <ReactMarkdown>{currentDelta}</ReactMarkdown>
@@ -252,6 +264,29 @@ export const ChatSidebar: React.FC<ChatSidebarProps> = ({
                   </div>
                 )}
               </div>
+            )}
+
+            {activeTab === 'chat' && onSendText && (
+              <form
+                onSubmit={handleSubmitText}
+                className="p-2.5 border-t border-slate-800 bg-slate-950/70 flex items-center space-x-2"
+              >
+                <input
+                  type="text"
+                  value={draftMessage}
+                  onChange={(e) => setDraftMessage(e.target.value)}
+                  placeholder="Type a response or question..."
+                  className="flex-1 bg-slate-900 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                />
+                <button
+                  type="submit"
+                  disabled={!draftMessage.trim()}
+                  className="p-2 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white transition-colors shrink-0"
+                  title="Send message"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              </form>
             )}
 
             {activeTab === 'requirements' && problem && (

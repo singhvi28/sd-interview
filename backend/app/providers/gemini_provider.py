@@ -14,7 +14,7 @@ class GeminiProvider(LLMProvider):
     def __init__(
         self,
         api_key: Optional[str] = None,
-        model: str = "gemini-2.5-flash"
+        model: str = "gemini-3-flash-preview"
     ):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         self.model = model
@@ -34,10 +34,41 @@ class GeminiProvider(LLMProvider):
             logger.error(f"Failed to initialize google.genai client: {e}")
             raise
 
+    async def transcribe_audio(
+        self,
+        audio_bytes: bytes,
+        mime_type: str = "audio/webm"
+    ) -> str:
+        """
+        Verbatim speech-to-text using Gemini 3 Flash's native audio understanding.
+        Preserves vocalized fillers (um, uh, like) so filler analytics remain accurate.
+        """
+        if not self.client:
+            await self.start()
+
+        from google.genai import types
+
+        prompt = (
+            "Transcribe the candidate's spoken audio verbatim in English. "
+            "Preserve filler words (such as um, uh, like, basically, you know) accurately. "
+            "Output ONLY the spoken transcript text with no commentary, labels, or timestamps. "
+            "If the audio contains only silence or background noise with no speech, output an empty string."
+        )
+        response = await self.client.aio.models.generate_content(
+            model=self.model,
+            contents=[
+                prompt,
+                types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+            ],
+        )
+        return (response.text or "").strip()
+
     async def send_turn(
         self,
         prompt: str,
-        system_prompt: Optional[str] = None
+        system_prompt: Optional[str] = None,
+        image_bytes: Optional[bytes] = None,
+        image_mime_type: str = "image/png"
     ) -> AsyncIterator[Dict[str, Any]]:
         if not self.client:
             await self.start()
@@ -48,11 +79,18 @@ class GeminiProvider(LLMProvider):
         if system_prompt:
             config.system_instruction = system_prompt
 
+        contents: Any = prompt
+        if image_bytes:
+            contents = [
+                prompt,
+                types.Part.from_bytes(data=image_bytes, mime_type=image_mime_type),
+            ]
+
         full_chunks = []
         try:
             stream = await self.client.aio.models.generate_content_stream(
                 model=self.model,
-                contents=prompt,
+                contents=contents,
                 config=config
             )
             async for chunk in stream:
