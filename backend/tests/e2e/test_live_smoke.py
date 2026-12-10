@@ -6,8 +6,8 @@ from app.providers import get_provider
 
 class TestLiveSmokeE2E(unittest.TestCase):
     @unittest.skipUnless(
-        os.path.exists(AGY_BIN) or os.getenv("GEMINI_API_KEY"),
-        "Live LLM credentials / agy CLI binary not available in current environment"
+        os.getenv("GEMINI_API_KEY") or os.getenv("RUN_LIVE_AGY_TESTS") == "1",
+        "Skipped live smoke test (set GEMINI_API_KEY or RUN_LIVE_AGY_TESTS=1 to run)"
     )
     def test_live_turn_generation_smoke(self):
         """

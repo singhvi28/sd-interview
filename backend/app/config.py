@@ -6,10 +6,35 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 WORKSPACE_DIR = BASE_DIR.parent
 
+
+def _load_dotenv_file(path: Path) -> None:
+    """Zero-dependency .env loader (does not override already-set environment variables)."""
+    if not path.is_file():
+        return
+    try:
+        for raw_line in path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+                val = val[1:-1]
+            if key and key not in os.environ:
+                os.environ[key] = val
+    except Exception:
+        pass
+
+
+# Load .env from repo root and backend/ before reading config variables
+_load_dotenv_file(WORKSPACE_DIR / ".env")
+_load_dotenv_file(BASE_DIR / ".env")
+
 # AgY CLI & LLM configuration
 AGY_BIN = os.getenv("AGY_BIN", "/home/singhvi28/.local/bin/agy")
 DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "gemini-3.8-flash-high")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
 DEFAULT_EFFORT = "medium"
 
 # Python execution binary (prefer system /usr/bin/python3 for bwrap compatibility, fall back to active interpreter)

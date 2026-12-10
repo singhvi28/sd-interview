@@ -66,12 +66,20 @@ class RollingContextManager:
             parts.append(f"[CURRENT CODE IMPLEMENTATION]\n{code_context.strip()}\n")
             self.last_code_state = code_context.strip()
 
-        # Recent conversation turns
+        # Recent conversation turns (exclude the current candidate utterance if it was just appended)
         if self.turns:
-            recent_dialogue = "\n".join(
-                f"{t['role'].upper()}: {t['text']}" for t in self.turns[-6:]
-            )
-            parts.append(f"[RECENT TURNS]\n{recent_dialogue}\n")
+            recent_turns = self.turns[-6:]
+            if (
+                recent_turns
+                and recent_turns[-1].get("role") == "candidate"
+                and recent_turns[-1].get("text") == candidate_utterance
+            ):
+                recent_turns = recent_turns[:-1]
+            if recent_turns:
+                recent_dialogue = "\n".join(
+                    f"{t['role'].upper()}: {t['text']}" for t in recent_turns
+                )
+                parts.append(f"[RECENT TURNS]\n{recent_dialogue}\n")
 
         parts.append(f"CANDIDATE: {candidate_utterance}")
         return "\n".join(parts)
