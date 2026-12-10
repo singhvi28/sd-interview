@@ -1,28 +1,10 @@
 import asyncio
 import unittest
-from app.personas import get_persona, build_persona_prompt, PERSONAS
 from app.report_generator import InterviewReportGenerator, validate_report_citations
 from app.providers.fake_provider import FakeProvider
 
 
-class TestEvaluatorAndPersonas(unittest.TestCase):
-    def test_persona_profiles_and_prompting(self):
-        chen = get_persona("chen")
-        self.assertEqual(chen.name, "Dr. Sarah Chen")
-        self.assertIn("Pragmatic Tech Lead", chen.title)
-
-        vance = get_persona("vance")
-        self.assertEqual(vance.name, "Marcus Vance")
-        self.assertIn("Scalability Bar-Raiser", vance.title)
-
-        rostova = get_persona("rostova")
-        self.assertEqual(rostova.name, "Elena Rostova")
-        self.assertIn("Principal Software Architect", rostova.system_instruction)
-
-        # Prompt injection check
-        prompt = build_persona_prompt(vance, "Design a global rate limiter.")
-        self.assertIn("Marcus Vance", prompt)
-        self.assertIn("Design a global rate limiter.", prompt)
+class TestEvaluator(unittest.TestCase):
 
     def test_validate_report_citations(self):
         sample_report = """
@@ -45,7 +27,7 @@ class TestEvaluatorAndPersonas(unittest.TestCase):
         self.assertEqual(len(citations["components"]), 2)
         self.assertEqual(citations["verdict"], "Strong Hire")
 
-    def test_report_generation_with_persona(self):
+    def test_report_generation(self):
         async def run_test():
             canned_report = """
 # 📋 Technical Interview Evaluation Report: Rate Limiter
@@ -66,8 +48,7 @@ class TestEvaluatorAndPersonas(unittest.TestCase):
                     {"role": "interviewer", "text": "Welcome", "timestamp": 0},
                     {"role": "candidate", "text": "What is the peak write QPS?", "timestamp": 5}
                 ],
-                filler_metrics={"total_fillers": 1, "fillers_per_minute": 0.5},
-                persona_id="vance"
+                filler_metrics={"total_fillers": 1, "fillers_per_minute": 0.5}
             )
 
             self.assertIn("Rate Limiter", res)

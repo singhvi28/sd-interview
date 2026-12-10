@@ -1,48 +1,28 @@
 import React, { useState } from 'react';
 import { Track, SeniorityLevel, Problem } from '../types';
-import { Layers, Code2, Sparkles, ChevronRight } from 'lucide-react';
+import { Layers, Code2, Sparkles, ChevronRight, History } from 'lucide-react';
 
 interface SetupModalProps {
   hldProblems: Problem[];
   lldProblems: Problem[];
-  onStart: (track: Track, problemId: string, difficulty: SeniorityLevel, personaId?: string) => void;
+  onStart: (track: Track, problemId: string, difficulty: SeniorityLevel) => void;
+  onOpenPastSessions?: () => void;
 }
 
 export const SetupModal: React.FC<SetupModalProps> = ({
   hldProblems,
   lldProblems,
-  onStart
+  onStart,
+  onOpenPastSessions
 }) => {
   const [track, setTrack] = useState<Track>('hld');
   const [selectedProblemId, setSelectedProblemId] = useState<string>(
     hldProblems[0]?.id || 'rate_limiter'
   );
   const [difficulty, setDifficulty] = useState<SeniorityLevel>('senior');
-  const [personaId, setPersonaId] = useState<string>('chen');
 
   const problems = track === 'hld' ? hldProblems : lldProblems;
   const currentProblem = problems.find((p) => p.id === selectedProblemId) || problems[0];
-
-  const personas = [
-    {
-      id: 'chen',
-      name: 'Dr. Sarah Chen',
-      title: 'Pragmatic Tech Lead',
-      desc: 'Focuses on trade-offs, simplicity, operation & monitoring.'
-    },
-    {
-      id: 'vance',
-      name: 'Marcus Vance',
-      title: 'Scalability Bar-Raiser',
-      desc: 'Drills deep into 1M QPS bottlenecks, tail latency & failover.'
-    },
-    {
-      id: 'rostova',
-      name: 'Elena Rostova',
-      title: 'Principal Architect',
-      desc: 'Focuses on clean API contracts, schemas & consistency models.'
-    }
-  ];
 
   const handleTrackChange = (newTrack: Track) => {
     setTrack(newTrack);
@@ -56,9 +36,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({
     { id: 'entry', label: 'Entry Level', desc: 'Focus on fundamentals, basic schemas & clean APIs' },
     { id: 'junior', label: 'Junior', desc: 'Caching basics, component separation, standard trade-offs' },
     { id: 'mid', label: 'Mid-Level', desc: 'Scalability, read/write ratios, partitioning, SOLID patterns' },
-    { id: 'senior', label: 'Senior', desc: 'High availability, CAP/PACELC, replication, backpressure' },
-    { id: 'staff', label: 'Staff', desc: 'Multi-region failover, cost modeling, zero-downtime, SLOs' },
-    { id: 'staff+', label: 'Staff+', desc: 'Organizational boundaries, cross-system resilience, extreme edge cases' }
+    { id: 'senior', label: 'Senior', desc: 'High availability, CAP/PACELC, replication, backpressure' }
   ];
 
   return (
@@ -72,7 +50,7 @@ export const SetupModal: React.FC<SetupModalProps> = ({
           </div>
           <h2 className="text-2xl font-bold text-white tracking-tight">Configure Your Interview Session</h2>
           <p className="text-slate-400 text-xs mt-1">
-            Simulate a realistic in-person FAANG technical design interview with phase-aware calibrated personas.
+            Simulate a realistic in-person technical design interview calibrated to your target seniority level.
           </p>
         </div>
 
@@ -146,37 +124,12 @@ export const SetupModal: React.FC<SetupModalProps> = ({
             )}
           </div>
 
-          {/* Persona Selection */}
-          <div>
-            <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
-              Interviewer Persona
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {personas.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => setPersonaId(p.id)}
-                  className={`p-3 rounded-xl border text-left transition-all ${
-                    personaId === p.id
-                      ? 'bg-purple-600/20 border-purple-500 text-white shadow-sm shadow-purple-500/20'
-                      : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="font-semibold text-xs text-purple-300">{p.name}</div>
-                  <div className="text-[11px] font-medium text-slate-300 mt-0.5">{p.title}</div>
-                  <div className="text-[11px] text-slate-400 mt-1 line-clamp-2">{p.desc}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Difficulty Level */}
           <div>
             <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
               Target Seniority Level
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
               {seniorityLevels.map((lvl) => (
                 <button
                   key={lvl.id}
@@ -197,9 +150,21 @@ export const SetupModal: React.FC<SetupModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex justify-end">
+        <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between">
+          {onOpenPastSessions ? (
+            <button
+              type="button"
+              onClick={onOpenPastSessions}
+              className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition-colors"
+            >
+              <History className="w-4 h-4 text-slate-400" />
+              <span>Past Sessions</span>
+            </button>
+          ) : (
+            <div />
+          )}
           <button
-            onClick={() => onStart(track, selectedProblemId, difficulty, personaId)}
+            onClick={() => onStart(track, selectedProblemId, difficulty)}
             className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition-all"
           >
             <span>Start Live Interview</span>

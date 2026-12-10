@@ -1,6 +1,6 @@
 export type Track = 'hld' | 'lld';
 
-export type SeniorityLevel = 'entry' | 'junior' | 'mid' | 'senior' | 'staff' | 'staff+';
+export type SeniorityLevel = 'entry' | 'junior' | 'mid' | 'senior';
 
 export interface Problem {
   id: string;

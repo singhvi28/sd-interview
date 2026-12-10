@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Track, SeniorityLevel, Problem } from '../types';
-import { Mic, PhoneOff, Clock, Award, Layers, Code2, Sparkles, UserCheck } from 'lucide-react';
+import { PhoneOff, Clock, Layers, Code2, Sparkles, History } from 'lucide-react';
 
 interface HeaderProps {
   track: Track;
@@ -8,6 +8,7 @@ interface HeaderProps {
   difficulty: SeniorityLevel;
   isConnected: boolean;
   onEndInterview: () => void;
+  onOpenPastSessions?: () => void;
   isThinkingMode: boolean;
   isSpeaking: boolean;
 }
@@ -16,10 +17,8 @@ export const Header: React.FC<HeaderProps> = ({
   track,
   problem,
   difficulty,
-  isConnected,
   onEndInterview,
-  isThinkingMode,
-  isSpeaking
+  onOpenPastSessions
 }) => {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
@@ -40,9 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
     entry: 'bg-emerald-950/80 text-emerald-400 border-emerald-800',
     junior: 'bg-teal-950/80 text-teal-400 border-teal-800',
     mid: 'bg-blue-950/80 text-blue-400 border-blue-800',
-    senior: 'bg-indigo-950/80 text-indigo-400 border-indigo-750',
-    staff: 'bg-purple-950/80 text-purple-400 border-purple-800',
-    'staff+': 'bg-rose-950/80 text-rose-400 border-rose-800'
+    senior: 'bg-indigo-950/80 text-indigo-400 border-indigo-750'
   };
 
   return (
@@ -94,8 +91,18 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       )}
 
-      {/* Right: Timer & Dedicated End Button */}
+      {/* Right: Past Sessions, Timer & Dedicated End Button */}
       <div className="flex items-center space-x-3">
+        {onOpenPastSessions && (
+          <button
+            onClick={onOpenPastSessions}
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+            title="View past interview sessions"
+          >
+            <History className="w-3.5 h-3.5 text-slate-400" />
+            <span className="hidden sm:inline">Past Sessions</span>
+          </button>
+        )}
         {/* Timer */}
         <div className="flex items-center space-x-1.5 font-mono text-xs text-slate-300 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 shadow-sm">
           <Clock className="w-3.5 h-3.5 text-slate-400" />

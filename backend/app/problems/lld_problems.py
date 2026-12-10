@@ -375,9 +375,7 @@ def build_lld_interviewer_prompt(problem: Dict[str, Any], difficulty: str) -> st
         "entry": "The candidate is at Entry level. Expect basic object modeling, reasonable naming, and simple class hierarchies. Give hints if they struggle with design patterns.",
         "junior": "The candidate is at Junior level. Expect clean code, encapsulation, separation of concerns, and basic unit test awareness.",
         "mid": "The candidate is at Mid-Level. Scrutinize adherence to SOLID principles, design pattern choices (Factory, Strategy, Observer), thread-safety, and exception handling.",
-        "senior": "The candidate is at Senior level. Expect robust concurrency control, immutability where appropriate, dependency injection, high testability, and clean abstractions.",
-        "staff": "The candidate is at Staff level. Expect masterclass design: minimal coupling, clear domain boundaries, future-proof extensibility, benchmark performance, and zero-defect concurrency.",
-        "staff+": "The candidate is at Staff+ level. Challenge architectural elegance vs over-engineering, memory safety, and cross-platform extensibility."
+        "senior": "The candidate is at Senior level. Expect robust concurrency control, immutability where appropriate, dependency injection, high testability, and clean abstractions."
     }.get(diff_clean, "The candidate is at Senior level. Expect clean SOLID design and robust concurrency.")
 
     prompt = f"""You are a Principal Software Engineer / Staff Technical Interviewer at a premier technology company conducting a live 45-minute Low-Level Object-Oriented Design (LLD) interview in Python 3.12.
