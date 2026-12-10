@@ -1,19 +1,85 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { Excalidraw } from '@excalidraw/excalidraw';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { Excalidraw, convertToExcalidrawElements, exportToBlob } from '@excalidraw/excalidraw';
 import { SystemDesignPalette } from './SystemDesignPalette';
 
 interface HldCanvasProps {
   onElementsChange?: (summary: string) => void;
+  onSnapshotChange?: (pngBase64: string | null) => void;
 }
 
-export const HldCanvas: React.FC<HldCanvasProps> = ({ onElementsChange }) => {
+const SNAPSHOT_INTERVAL_MS = 5000;
+
+export const HldCanvas: React.FC<HldCanvasProps> = ({ onElementsChange, onSnapshotChange }) => {
   const [excalidrawAPI, setExcalidrawAPI] = useState<any>(null);
   const elementCounterRef = useRef(1);
   const debounceTimerRef = useRef<any>(null);
+  const isDirtyRef = useRef(false);
+  const onSnapshotChangeRef = useRef(onSnapshotChange);
+
+  useEffect(() => {
+    onSnapshotChangeRef.current = onSnapshotChange;
+  }, [onSnapshotChange]);
+
+  const captureSnapshot = useCallback(async () => {
+    if (!excalidrawAPI || !onSnapshotChangeRef.current) return;
+    const elements = excalidrawAPI.getSceneElements() || [];
+    const active = elements.filter((el: any) => !el.isDeleted);
+    if (active.length === 0) {
+      onSnapshotChangeRef.current(null);
+      return;
+    }
+
+    try {
+      const appState = excalidrawAPI.getAppState();
+      const files = excalidrawAPI.getFiles?.() || {};
+      const blob = await exportToBlob({
+        elements: active,
+        appState: {
+          ...appState,
+          exportBackground: true,
+          viewBackgroundColor: '#121212',
+          exportWithDarkMode: true
+        },
+        files,
+        mimeType: 'image/png',
+        maxWidthOrHeight: 1280
+      });
+
+      const base64: string = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = typeof reader.result === 'string' ? reader.result : '';
+          const commaIdx = res.indexOf(',');
+          resolve(commaIdx >= 0 ? res.slice(commaIdx + 1) : res);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+
+      if (base64) {
+        onSnapshotChangeRef.current(base64);
+      }
+    } catch (err) {
+      console.warn('Failed to export whiteboard PNG snapshot:', err);
+    }
+  }, [excalidrawAPI]);
+
+  // Periodically export a PNG snapshot whenever the whiteboard has changed
+  useEffect(() => {
+    if (!excalidrawAPI) return;
+    const timer = setInterval(() => {
+      if (isDirtyRef.current) {
+        isDirtyRef.current = false;
+        captureSnapshot();
+      }
+    }, SNAPSHOT_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [excalidrawAPI, captureSnapshot]);
 
   // Summarize canvas elements and graph topology for AI interviewer context
   const handleSceneChange = useCallback(
     (elements: readonly any[]) => {
+      isDirtyRef.current = true;
       if (!onElementsChange) return;
 
       if (debounceTimerRef.current) {
@@ -75,66 +141,56 @@ export const HldCanvas: React.FC<HldCanvasProps> = ({ onElementsChange }) => {
       if (!excalidrawAPI) return;
 
       const currentElements = excalidrawAPI.getSceneElements();
-      const idBase = `sd_${Date.now()}_${elementCounterRef.current++}`;
+      const idx = elementCounterRef.current++;
 
-      // Place in center view area
+      // Place in the visible center of the current viewport, accounting for zoom
       const appState = excalidrawAPI.getAppState();
-      const viewCenterX = -appState.scrollX + appState.width / 2;
-      const viewCenterY = -appState.scrollY + appState.height / 2;
+      const zoom = appState?.zoom?.value || 1;
+      const viewCenterX = -(appState?.scrollX || 0) + (appState?.width || 800) / (2 * zoom);
+      const viewCenterY = -(appState?.scrollY || 0) + (appState?.height || 600) / (2 * zoom);
 
-      const x = viewCenterX - (stencil.width || 140) / 2 + ((elementCounterRef.current * 20) % 100);
-      const y = viewCenterY - (stencil.height || 70) / 2 + ((elementCounterRef.current * 15) % 80);
+      const width = stencil.width || 150;
+      const height = stencil.height || 75;
+      const offsetX = ((idx % 5) - 2) * 28;
+      const offsetY = ((idx % 4) - 1.5) * 22;
+      const x = viewCenterX - width / 2 + offsetX;
+      const y = viewCenterY - height / 2 + offsetY;
 
-      // 1. Container box
-      const rectElement = {
-        id: `${idBase}_box`,
-        type: 'rectangle',
-        x,
-        y,
-        width: stencil.width || 140,
-        height: stencil.height || 70,
-        angle: 0,
-        strokeColor: stencil.color || '#3b82f6',
-        backgroundColor: stencil.bgColor || '#1e3a8a',
-        fillStyle: 'solid',
-        strokeWidth: 2,
-        strokeStyle: 'solid',
-        roughness: 0,
-        opacity: 100,
-        groupIds: [idBase],
-        roundness: { type: 3 },
-        isDeleted: false
-      };
+      const newElements = convertToExcalidrawElements([
+        {
+          type: 'rectangle',
+          x,
+          y,
+          width,
+          height,
+          strokeColor: stencil.color || '#3b82f6',
+          backgroundColor: stencil.bgColor || '#1e3a8a',
+          fillStyle: 'solid',
+          strokeWidth: 2,
+          strokeStyle: 'solid',
+          roughness: 0,
+          opacity: 100,
+          roundness: { type: 3 },
+          label: {
+            text: stencil.label || stencil.name,
+            fontSize: 14,
+            fontFamily: 1,
+            strokeColor: '#ffffff',
+            textAlign: 'center',
+            verticalAlign: 'middle'
+          }
+        }
+      ]);
 
-      // 2. Centered label text
-      const textElement = {
-        id: `${idBase}_text`,
-        type: 'text',
-        x: x + 10,
-        y: y + 16,
-        width: (stencil.width || 140) - 20,
-        height: 35,
-        angle: 0,
-        strokeColor: '#ffffff',
-        backgroundColor: 'transparent',
-        fillStyle: 'solid',
-        strokeWidth: 1,
-        strokeStyle: 'solid',
-        roughness: 0,
-        opacity: 100,
-        groupIds: [idBase],
-        isDeleted: false,
-        text: stencil.label || stencil.name,
-        fontSize: 14,
-        fontFamily: 1,
-        textAlign: 'center',
-        verticalAlign: 'middle',
-        containerId: `${idBase}_box`,
-        originalText: stencil.label || stencil.name
-      };
+      const containerEl = newElements.find((el: any) => el.type === 'rectangle') || newElements[0];
 
       excalidrawAPI.updateScene({
-        elements: [...currentElements, rectElement, textElement]
+        elements: [...currentElements, ...newElements],
+        appState: containerEl
+          ? {
+              selectedElementIds: { [containerEl.id]: true }
+            }
+          : undefined
       });
     },
     [excalidrawAPI]

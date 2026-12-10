@@ -22,16 +22,32 @@ class FakeProvider(LLMProvider):
         self.delay_seconds = delay_seconds
         self.turn_count = 0
         self.is_started = False
+        self.sent_turns: List[Dict[str, Optional[str]]] = []
 
     async def start(self) -> None:
         self.is_started = True
 
+    async def transcribe_audio(
+        self,
+        audio_bytes: bytes,
+        mime_type: str = "audio/webm"
+    ) -> str:
+        return "Simulated transcribed candidate speech."
+
     async def send_turn(
         self,
         prompt: str,
-        system_prompt: Optional[str] = None
+        system_prompt: Optional[str] = None,
+        image_bytes: Optional[bytes] = None,
+        image_mime_type: str = "image/png"
     ) -> AsyncIterator[Dict[str, Any]]:
         self.turn_count += 1
+        self.sent_turns.append({
+            "prompt": prompt,
+            "system_prompt": system_prompt,
+            "has_image": bool(image_bytes),
+            "image_bytes_len": len(image_bytes) if image_bytes else 0,
+        })
         if self.responses:
             full_text = self.responses.pop(0)
         else:
