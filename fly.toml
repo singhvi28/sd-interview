@@ -1,0 +1,40 @@
+# fly.toml app configuration file generated for sd-interview on 2026-12-10T20:53:18+05:30
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'sd-interview'
+primary_region = 'lhr'
+
+[build]
+
+[env]
+  HOST = '0.0.0.0'
+  PORT = '8080'
+  LLM_PROVIDER = 'gemini'
+  ALLOWED_ORIGINS = 'https://sd-interview.fly.dev'
+  SQLITE_DB_PATH = '/data/sd_interview.db'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+  [[http_service.checks]]
+    grace_period = '10s'
+    interval = '30s'
+    method = 'GET'
+    timeout = '5s'
+    path = '/api/health'
+
+[mounts]
+  source = 'sd_interview_data'
+  destination = '/data'
+
+[[vm]]
+  memory = '1gb'
+  cpu_kind = 'shared'
+  cpus = 1
