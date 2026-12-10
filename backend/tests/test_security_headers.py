@@ -7,13 +7,18 @@ from app.config import ALLOWED_ORIGINS, HOST
 
 import os
 import asyncio
+import shutil
+import tempfile
 from app.db import init_db
 
 class TestSecurityHeaders(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls._prev_fake = os.environ.get("USE_FAKE_LLM")
+        cls._prev_db = os.environ.get("SQLITE_DB_PATH")
+        cls._temp_dir = tempfile.mkdtemp(prefix="sd_test_sec_")
         os.environ["USE_FAKE_LLM"] = "1"
+        os.environ["SQLITE_DB_PATH"] = os.path.join(cls._temp_dir, "test_sec.db")
         asyncio.run(init_db())
 
     @classmethod
@@ -22,6 +27,11 @@ class TestSecurityHeaders(unittest.TestCase):
             os.environ["USE_FAKE_LLM"] = cls._prev_fake
         else:
             os.environ.pop("USE_FAKE_LLM", None)
+        if cls._prev_db is not None:
+            os.environ["SQLITE_DB_PATH"] = cls._prev_db
+        else:
+            os.environ.pop("SQLITE_DB_PATH", None)
+        shutil.rmtree(cls._temp_dir, ignore_errors=True)
 
     def setUp(self):
         self.client = TestClient(app)

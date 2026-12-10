@@ -1,3 +1,6 @@
+import os
+import shutil
+import tempfile
 import unittest
 import asyncio
 import uuid
@@ -13,7 +16,18 @@ from app.db import init_db
 class TestFullDuplexProtocolE2E(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls._prev_db = os.environ.get("SQLITE_DB_PATH")
+        cls._temp_dir = tempfile.mkdtemp(prefix="sd_test_e2e_")
+        os.environ["SQLITE_DB_PATH"] = os.path.join(cls._temp_dir, "test_e2e.db")
         asyncio.run(init_db())
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls._prev_db is not None:
+            os.environ["SQLITE_DB_PATH"] = cls._prev_db
+        else:
+            os.environ.pop("SQLITE_DB_PATH", None)
+        shutil.rmtree(cls._temp_dir, ignore_errors=True)
 
     def setUp(self):
         self.client = TestClient(app)
