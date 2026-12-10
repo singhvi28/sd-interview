@@ -1,7 +1,10 @@
 import os
 import asyncio
+import shutil
+import tempfile
 import unittest
 from unittest.mock import AsyncMock, MagicMock
+from app.db import init_db
 from app.session_actor import SessionActor, ActorState
 from app.providers.fake_provider import FakeProvider
 
@@ -10,7 +13,11 @@ class TestSessionActor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls._prev_fake = os.environ.get("USE_FAKE_LLM")
+        cls._prev_db = os.environ.get("SQLITE_DB_PATH")
+        cls._temp_dir = tempfile.mkdtemp(prefix="sd_test_actor_")
         os.environ["USE_FAKE_LLM"] = "1"
+        os.environ["SQLITE_DB_PATH"] = os.path.join(cls._temp_dir, "test_actor.db")
+        asyncio.run(init_db())
 
     @classmethod
     def tearDownClass(cls):
@@ -18,6 +25,11 @@ class TestSessionActor(unittest.TestCase):
             os.environ["USE_FAKE_LLM"] = cls._prev_fake
         else:
             os.environ.pop("USE_FAKE_LLM", None)
+        if cls._prev_db is not None:
+            os.environ["SQLITE_DB_PATH"] = cls._prev_db
+        else:
+            os.environ.pop("SQLITE_DB_PATH", None)
+        shutil.rmtree(cls._temp_dir, ignore_errors=True)
 
     def test_state_machine_and_ring_buffer(self):
         async def run_test():
@@ -225,6 +237,187 @@ class TestSessionActor(unittest.TestCase):
             # Verify the candidate transcript recorded both utterances
             roles = [t["role"] for t in actor.coordinator.transcript]
             self.assertEqual(roles.count("candidate"), 2)
+
+            await actor.terminate()
+
+        asyncio.run(run_test())
+
+    def test_system_prompt_persisted_across_turns_and_multimodal_png_snapshot(self):
+        """
+        Verifies that stateless providers (like GeminiProvider) receive the full
+        problem system_prompt on Turn 1 and every subsequent turn, that candidate
+        text is not duplicated, and that periodic PNG whiteboard snapshots are
+        forwarded as multimodal image_bytes.
+        """
+        import base64
+
+        async def run_test():
+            fake_llm = FakeProvider(
+                responses=[
+                    "Welcome! Let's design a distributed rate limiter.",
+                    "Good start. How will Redis handle 500k QPS?"
+                ],
+                chunk_size=25,
+                delay_seconds=0.0
+            )
+            actor = SessionActor(
+                session_id="test_sys_prompt_persist",
+                track="hld",
+                problem_id="rate_limiter",
+                difficulty="senior",
+                llm_provider=fake_llm
+            )
+            mock_ws = AsyncMock()
+            actor.attach_websocket(mock_ws)
+            actor.start()
+
+            await actor.inbox.put({
+                "action": "start",
+                "track": "hld",
+                "problem_id": "rate_limiter",
+                "difficulty": "senior"
+            })
+            await asyncio.sleep(0.05)
+
+            # Simulate periodic PNG whiteboard snapshot sent from frontend
+            fake_png = b"\x89PNG\r\n\x1a\nfake-whiteboard-bytes"
+            await actor.inbox.put({
+                "action": "diagram_snapshot",
+                "diagram_summary": "API Gateway -> Redis",
+                "diagram_image_base64": base64.b64encode(fake_png).decode("ascii")
+            })
+            await asyncio.sleep(0.03)
+
+            await actor.inbox.put({
+                "action": "candidate_speech",
+                "text": "I will put a Redis cluster behind the API Gateway.",
+                "is_final": True,
+                "diagram_summary": "API Gateway -> Redis"
+            })
+            await asyncio.sleep(0.05)
+            await actor.wait_current_turn()
+
+            self.assertEqual(len(fake_llm.sent_turns), 2)
+            # Both turns must include the problem system_prompt
+            for turn in fake_llm.sent_turns:
+                self.assertIsNotNone(turn["system_prompt"])
+                self.assertIn("Distributed Rate Limiter", turn["system_prompt"])
+
+            # Turn 2 must include the multimodal PNG snapshot and not duplicate candidate text
+            turn2 = fake_llm.sent_turns[1]
+            self.assertTrue(turn2["has_image"])
+            self.assertEqual(turn2["image_bytes_len"], len(fake_png))
+            self.assertEqual(
+                turn2["prompt"].count("I will put a Redis cluster behind the API Gateway."),
+                1
+            )
+
+            await actor.terminate()
+
+        asyncio.run(run_test())
+
+    def test_provider_error_emits_error_envelope(self):
+        """
+        Verifies that LLM provider exceptions emit an explicit 'error' envelope
+        and return the actor to LISTENING instead of hanging the client.
+        """
+        class FailingProvider(FakeProvider):
+            async def send_turn(self, prompt, system_prompt=None):
+                raise RuntimeError("Invalid GEMINI_API_KEY")
+                yield  # pragma: no cover
+
+        async def run_test():
+            actor = SessionActor(
+                session_id="test_error_envelope",
+                track="hld",
+                problem_id="rate_limiter",
+                llm_provider=FailingProvider()
+            )
+            mock_ws = AsyncMock()
+            actor.attach_websocket(mock_ws)
+            actor.start()
+
+            await actor.inbox.put({
+                "action": "start",
+                "track": "hld",
+                "problem_id": "rate_limiter",
+                "difficulty": "senior"
+            })
+            await asyncio.sleep(0.05)
+
+            sent_events = [call.args[0] for call in mock_ws.send_json.call_args_list]
+            error_events = [e for e in sent_events if e.get("type") == "error"]
+            self.assertEqual(len(error_events), 1)
+            self.assertIn("Invalid GEMINI_API_KEY", error_events[0]["message"])
+            self.assertEqual(actor.state, ActorState.LISTENING)
+
+            await actor.terminate()
+
+        asyncio.run(run_test())
+
+    def test_no_response_emits_suppression_once(self):
+        async def run_test():
+            fake_llm = FakeProvider(responses=["[NO_RESPONSE]"], chunk_size=20, delay_seconds=0.0)
+            actor = SessionActor(
+                session_id="test_single_suppress",
+                track="hld",
+                problem_id="rate_limiter",
+                llm_provider=fake_llm
+            )
+            mock_ws = AsyncMock()
+            actor.attach_websocket(mock_ws)
+            actor.start()
+
+            await actor.inbox.put({
+                "action": "candidate_speech",
+                "text": "Let me calculate the QPS.",
+                "is_final": True
+            })
+            await asyncio.sleep(0.05)
+            await actor.wait_current_turn()
+
+            sent_types = [call.args[0]["type"] for call in mock_ws.send_json.call_args_list]
+            self.assertEqual(sent_types.count("interviewer_speech_suppressed"), 1)
+
+            await actor.terminate()
+
+        asyncio.run(run_test())
+
+    def test_candidate_audio_transcribes_and_bypasses_mute(self):
+        import base64
+
+        async def run_test():
+            fake_llm = FakeProvider(
+                responses=["Great explanation of sharding. How do you handle hot keys?"],
+                chunk_size=30,
+                delay_seconds=0.0
+            )
+            actor = SessionActor(
+                session_id="test_audio_flow",
+                track="hld",
+                problem_id="chat_system",
+                llm_provider=fake_llm
+            )
+            mock_ws = AsyncMock()
+            actor.attach_websocket(mock_ws)
+            actor.is_muted = True  # Even if muted, explicit audio/text should not be dropped
+            actor.start()
+
+            fake_webm = b"\x1a\x45\xdf\xa3fake-webm-audio"
+            await actor.inbox.put({
+                "action": "candidate_audio",
+                "audio_base64": base64.b64encode(fake_webm).decode("ascii"),
+                "audio_mime_type": "audio/webm;codecs=opus",
+                "duration_sec": 3.5,
+                "diagram_summary": "Client -> Gateway"
+            })
+            await asyncio.sleep(0.05)
+            await actor.wait_current_turn()
+
+            candidate_entries = [t for t in actor.coordinator.transcript if t["role"] == "candidate"]
+            self.assertEqual(len(candidate_entries), 1)
+            self.assertEqual(candidate_entries[0]["text"], "Simulated transcribed candidate speech.")
+            self.assertEqual(len(fake_llm.sent_turns), 1)
 
             await actor.terminate()
 
