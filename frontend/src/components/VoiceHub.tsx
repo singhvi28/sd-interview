@@ -7,6 +7,8 @@ interface VoiceHubProps {
   isMuted: boolean;
   isThinkingMode: boolean;
   isSpeaking: boolean;
+  isTranscribing?: boolean;
+  micError?: string | null;
   interimTranscript: string;
   fillerMetrics: FillerMetrics | null;
   onToggleMute: () => void;
@@ -18,7 +20,8 @@ export const VoiceHub: React.FC<VoiceHubProps> = ({
   isListening,
   isMuted,
   isThinkingMode,
-  isSpeaking,
+  isTranscribing = false,
+  micError = null,
   interimTranscript,
   fillerMetrics,
   onToggleMute,
@@ -27,8 +30,19 @@ export const VoiceHub: React.FC<VoiceHubProps> = ({
 }) => {
   return (
     <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center pointer-events-none select-none">
-      {/* Floating Interim Speech Bubble */}
-      {interimTranscript && (
+      {/* Mic Error or Status Pill */}
+      {micError && (
+        <div className="mb-2.5 px-4 py-1.5 rounded-full bg-rose-950/95 backdrop-blur-xl border border-rose-700/60 shadow-2xl flex items-center space-x-2 text-xs text-rose-200 animate-fadeIn pointer-events-auto">
+          <span>Mic error: {micError} (You can still type in the Dialogue box)</span>
+        </div>
+      )}
+      {isTranscribing && (
+        <div className="mb-2.5 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-xl border border-blue-500/50 shadow-2xl flex items-center space-x-2 text-xs text-blue-200 animate-fadeIn pointer-events-auto">
+          <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+          <span>Sending your voice & whiteboard to Gemini...</span>
+        </div>
+      )}
+      {interimTranscript && !isTranscribing && (
         <div className="mb-2.5 px-4 py-1.5 rounded-full bg-slate-900/95 backdrop-blur-xl border border-emerald-500/50 shadow-2xl flex items-center space-x-2 text-xs text-white animate-fadeIn pointer-events-auto">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
           <span className="font-semibold text-emerald-400 text-[11px] uppercase tracking-wider">Listening:</span>
@@ -42,14 +56,14 @@ export const VoiceHub: React.FC<VoiceHubProps> = ({
         <button
           onClick={onToggleMute}
           className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all ${
-            isMuted
+            isMuted || !isListening
               ? 'bg-rose-950/70 border-rose-800 text-rose-400 hover:bg-rose-900/70 shadow-md shadow-rose-950/50'
               : 'bg-emerald-950/70 border-emerald-700/80 text-emerald-400 hover:bg-emerald-900/70 shadow-md shadow-emerald-950/50'
           }`}
-          title="Toggle Microphone"
+          title="Toggle Microphone (Alt+M)"
         >
-          {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 animate-pulse" />}
-          <span>{isMuted ? 'Muted' : 'Mic Live'}</span>
+          {isMuted || !isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4 animate-pulse" />}
+          <span>{isMuted || !isListening ? 'Muted' : 'Recording'}</span>
         </button>
 
         <div className="h-5 w-px bg-slate-700/60" />
@@ -71,11 +85,12 @@ export const VoiceHub: React.FC<VoiceHubProps> = ({
         {/* Check In / Yield Turn Button */}
         <button
           onClick={onManualSend}
-          className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white shadow-md shadow-blue-600/30 transition-all active:scale-95"
-          title="Yield turn to interviewer"
+          disabled={isTranscribing}
+          className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:opacity-50 text-white shadow-md shadow-blue-600/30 transition-all active:scale-95"
+          title="Send your recorded voice & whiteboard to the interviewer"
         >
           <Send className="w-3.5 h-3.5" />
-          <span>Check In</span>
+          <span>{isTranscribing ? 'Sending...' : 'Check In'}</span>
         </button>
 
         <div className="h-5 w-px bg-slate-700/60" />

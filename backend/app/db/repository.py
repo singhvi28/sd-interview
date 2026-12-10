@@ -2,7 +2,7 @@ import json
 import time
 from typing import Any, Dict, List, Optional
 import aiosqlite
-from .database import get_db_path
+from .database import get_db_path, get_db_connection
 from .models import SessionRecord, TurnRecord
 
 
@@ -12,10 +12,14 @@ class SessionRepository:
     """
 
     def __init__(self, db_path: Optional[str] = None):
-        self.db_path = get_db_path(db_path)
+        self._explicit_db_path = db_path
+
+    @property
+    def db_path(self) -> str:
+        return get_db_path(self._explicit_db_path)
 
     async def create_or_update_session(self, session: SessionRecord) -> None:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             await db.execute("""
             INSERT INTO sessions (id, track, problem_id, difficulty, status, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -34,7 +38,7 @@ class SessionRepository:
             await db.commit()
 
     async def get_session(self, session_id: str) -> Optional[SessionRecord]:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             cursor = await db.execute("SELECT * FROM sessions WHERE id = ?", (session_id,))
             row = await cursor.fetchone()
@@ -51,7 +55,7 @@ class SessionRepository:
             )
 
     async def list_sessions(self, limit: int = 50) -> List[SessionRecord]:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             cursor = await db.execute(
                 "SELECT * FROM sessions ORDER BY created_at DESC LIMIT ?",
@@ -71,8 +75,14 @@ class SessionRepository:
                 for r in rows
             ]
 
+    async def delete_session(self, session_id: str) -> bool:
+        async with get_db_connection(self.db_path) as db:
+            cursor = await db.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+            await db.commit()
+            return (cursor.rowcount or 0) > 0
+
     async def add_turn(self, turn: TurnRecord) -> int:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             cursor = await db.execute("""
             INSERT INTO turns (session_id, role, text, timestamp, metadata_json, created_at)
             VALUES (?, ?, ?, ?, ?, ?);
@@ -88,7 +98,7 @@ class SessionRepository:
             return cursor.lastrowid
 
     async def get_turns(self, session_id: str) -> List[TurnRecord]:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             cursor = await db.execute(
                 "SELECT * FROM turns WHERE session_id = ? ORDER BY id ASC",
@@ -114,7 +124,7 @@ class SessionRepository:
         files: Dict[str, str],
         entry_file: str = "solution.py"
     ) -> int:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             cursor = await db.execute("""
             INSERT INTO code_snapshots (session_id, files_json, entry_file, created_at)
             VALUES (?, ?, ?, ?);
@@ -127,15 +137,41 @@ class SessionRepository:
         session_id: str,
         elements: Any,
         summary: str = "",
-        image_png: Optional[bytes] = None
+        image_png: Optional[bytes] = None,
+        max_per_session: int = 3
     ) -> int:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
+            # Skip duplicate consecutive PNG snapshot writes to avoid BLOB bloat
+            if image_png is not None:
+                cur = await db.execute(
+                    "SELECT id, image_png, summary FROM diagram_snapshots WHERE session_id = ? ORDER BY id DESC LIMIT 1",
+                    (session_id,)
+                )
+                latest = await cur.fetchone()
+                if latest and latest[1] == image_png and (latest[2] or "") == (summary or ""):
+                    return latest[0]
+
             cursor = await db.execute("""
             INSERT INTO diagram_snapshots (session_id, elements_json, summary, image_png, created_at)
             VALUES (?, ?, ?, ?, ?);
             """, (session_id, json.dumps(elements), summary, image_png, time.time()))
+            new_id = cursor.lastrowid
+
+            # Retain only the latest `max_per_session` snapshots per session
+            if max_per_session > 0:
+                await db.execute("""
+                DELETE FROM diagram_snapshots
+                WHERE session_id = ?
+                  AND id NOT IN (
+                      SELECT id FROM diagram_snapshots
+                      WHERE session_id = ?
+                      ORDER BY id DESC
+                      LIMIT ?
+                  );
+                """, (session_id, session_id, max_per_session))
+
             await db.commit()
-            return cursor.lastrowid
+            return new_id
 
     async def save_evaluation(
         self,
@@ -145,7 +181,7 @@ class SessionRepository:
         verdict: str = "",
         score: float = 0.0
     ) -> None:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             await db.execute("""
             INSERT INTO evaluations (session_id, verdict, score, report_markdown, metrics_json, created_at)
             VALUES (?, ?, ?, ?, ?, ?)
@@ -161,7 +197,7 @@ class SessionRepository:
             await db.commit()
 
     async def get_evaluation(self, session_id: str) -> Optional[Dict[str, Any]]:
-        async with aiosqlite.connect(self.db_path) as db:
+        async with get_db_connection(self.db_path) as db:
             db.row_factory = aiosqlite.Row
             cursor = await db.execute("SELECT * FROM evaluations WHERE session_id = ?", (session_id,))
             row = await cursor.fetchone()

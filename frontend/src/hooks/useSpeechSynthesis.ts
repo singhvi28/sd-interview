@@ -1,132 +1,201 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
+import { getApiUrl } from '../utils/api';
 
 interface UseSpeechSynthesisProps {
   onBargeInInterrupted?: (spokenChars: number) => void;
 }
 
+interface QueuedSentence {
+  text: string;
+  audioPromise: Promise<string | null>;
+}
+
+/**
+ * Reliable neural TTS playback using the backend /api/tts (edge-tts MP3) endpoint
+ * played through HTML5 Audio, with automatic fallback to browser speechSynthesis.
+ * Works reliably on Linux, Brave, Firefox, and Chrome without OS voice setup.
+ */
 export function useSpeechSynthesis({ onBargeInInterrupted }: UseSpeechSynthesisProps = {}) {
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const selectedVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
-  const sentenceQueueRef = useRef<string[]>([]);
-  const isPlayingRef = useRef<boolean>(false);
-  const spokenCharsRef = useRef<number>(0);
-  const currentUtteranceOffsetRef = useRef<number>(0);
 
-  useEffect(() => {
-    if (!('speechSynthesis' in window)) return;
+  const queueRef = useRef<QueuedSentence[]>([]);
+  const isPlayingRef = useRef(false);
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const spokenCharsRef = useRef(0);
+  const playbackSessionRef = useRef(0);
 
-    const updateVoices = () => {
-      const available = window.speechSynthesis.getVoices();
-      setVoices(available);
-
-      // Prioritize natural sounding English voices
-      const naturalVoice =
-        available.find((v) => v.lang.startsWith('en') && (v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('Premium'))) ||
-        available.find((v) => v.lang.startsWith('en')) ||
-        available[0];
-
-      if (naturalVoice) {
-        selectedVoiceRef.current = naturalVoice;
-      }
-    };
-
-    updateVoices();
-    window.speechSynthesis.onvoiceschanged = updateVoices;
+  const fetchTtsAudioUrl = useCallback(async (text: string, signal: AbortSignal): Promise<string | null> => {
+    try {
+      const res = await fetch(getApiUrl('/api/tts'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+        signal
+      });
+      if (!res.ok || res.status === 204) return null;
+      const blob = await res.blob();
+      if (!blob || blob.size === 0) return null;
+      return URL.createObjectURL(blob);
+    } catch {
+      return null;
+    }
   }, []);
 
-  const cancel = useCallback((notifyBargeIn: boolean = false): number => {
-    if (!('speechSynthesis' in window)) return 0;
-    sentenceQueueRef.current = [];
-    isPlayingRef.current = false;
-    const finalSpokenChars = spokenCharsRef.current;
+  const fallbackBrowserSpeak = useCallback((text: string): Promise<void> => {
+    return new Promise((resolve) => {
+      if (!('speechSynthesis' in window) || window.speechSynthesis.getVoices().length === 0) {
+        resolve();
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.05;
+      utter.onend = () => resolve();
+      utter.onerror = () => resolve();
+      window.speechSynthesis.speak(utter);
+    });
+  }, []);
 
-    window.speechSynthesis.cancel();
-    setIsSpeaking(false);
-    spokenCharsRef.current = 0;
-    currentUtteranceOffsetRef.current = 0;
-
-    if (notifyBargeIn && finalSpokenChars > 0) {
-      onBargeInInterrupted?.(finalSpokenChars);
+  const cleanupActiveAudio = useCallback(() => {
+    if (activeAudioRef.current) {
+      activeAudioRef.current.pause();
+      activeAudioRef.current.src = '';
+      activeAudioRef.current = null;
     }
-    return finalSpokenChars;
-  }, [onBargeInInterrupted]);
+    if (activeObjectUrlRef.current) {
+      URL.revokeObjectURL(activeObjectUrlRef.current);
+      activeObjectUrlRef.current = null;
+    }
+  }, []);
 
-  const playNextInQueue = useCallback(() => {
-    if (!('speechSynthesis' in window)) return;
-    if (sentenceQueueRef.current.length === 0) {
+  const playNextInQueue = useCallback(async (sessionToken: number) => {
+    if (sessionToken !== playbackSessionRef.current) return;
+
+    if (queueRef.current.length === 0) {
       isPlayingRef.current = false;
       setIsSpeaking(false);
-      return;
-    }
-
-    const text = sentenceQueueRef.current.shift()!;
-    const cleanText = text
-      .replace(/[*_#`[\]()]/g, ' ')
-      .replace(/https?:\/\/\S+/g, 'link')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    if (!cleanText) {
-      playNextInQueue();
       return;
     }
 
     isPlayingRef.current = true;
     setIsSpeaking(true);
 
-    const utterance = new SpeechSynthesisUtterance(cleanText);
-    if (selectedVoiceRef.current) {
-      utterance.voice = selectedVoiceRef.current;
+    const item = queueRef.current.shift()!;
+    const audioUrl = await item.audioPromise;
+
+    if (sessionToken !== playbackSessionRef.current) {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      return;
     }
-    utterance.rate = 1.05;
-    utterance.pitch = 1.0;
 
-    utterance.onboundary = (e) => {
-      if (typeof e.charIndex === 'number') {
-        currentUtteranceOffsetRef.current = e.charIndex;
+    if (audioUrl) {
+      activeObjectUrlRef.current = audioUrl;
+      await new Promise<void>((resolve) => {
+        const audio = new Audio(audioUrl);
+        activeAudioRef.current = audio;
+
+        const finish = () => {
+          cleanupActiveAudio();
+          spokenCharsRef.current += item.text.length + 1;
+          resolve();
+        };
+
+        audio.onended = finish;
+        audio.onerror = finish;
+        audio.play().catch((err) => {
+          console.warn('Audio playback blocked or failed:', err);
+          finish();
+        });
+      });
+    } else {
+      await fallbackBrowserSpeak(item.text);
+      spokenCharsRef.current += item.text.length + 1;
+    }
+
+    if (sessionToken === playbackSessionRef.current) {
+      playNextInQueue(sessionToken);
+    }
+  }, [cleanupActiveAudio, fallbackBrowserSpeak]);
+
+  const cancel = useCallback(
+    (notifyBargeIn: boolean = false): number => {
+      playbackSessionRef.current += 1;
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
       }
-    };
 
-    utterance.onend = () => {
-      spokenCharsRef.current += cleanText.length + 1;
-      currentUtteranceOffsetRef.current = 0;
-      playNextInQueue();
-    };
+      // Revoke any pre-fetched URLs in queue
+      const pending = queueRef.current;
+      queueRef.current = [];
+      pending.forEach((p) => {
+        p.audioPromise.then((url) => {
+          if (url) URL.revokeObjectURL(url);
+        });
+      });
 
-    utterance.onerror = () => {
-      currentUtteranceOffsetRef.current = 0;
-      playNextInQueue();
-    };
+      cleanupActiveAudio();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
 
-    window.speechSynthesis.speak(utterance);
-  }, []);
+      isPlayingRef.current = false;
+      setIsSpeaking(false);
+
+      const finalSpokenChars = spokenCharsRef.current;
+      spokenCharsRef.current = 0;
+
+      if (notifyBargeIn && finalSpokenChars > 0) {
+        onBargeInInterrupted?.(finalSpokenChars);
+      }
+      return finalSpokenChars;
+    },
+    [cleanupActiveAudio, onBargeInInterrupted]
+  );
 
   const enqueueSentence = useCallback(
     (sentence: string) => {
-      if (!('speechSynthesis' in window) || !sentence.trim()) return;
-      sentenceQueueRef.current.push(sentence);
+      const clean = sentence
+        .replace(/[*_#`[\]()]/g, ' ')
+        .replace(/https?:\/\/\S+/g, 'link')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return;
+
+      if (!abortControllerRef.current) {
+        abortControllerRef.current = new AbortController();
+      }
+
+      const audioPromise = fetchTtsAudioUrl(clean, abortControllerRef.current.signal);
+      queueRef.current.push({ text: clean, audioPromise });
+
       if (!isPlayingRef.current) {
-        playNextInQueue();
+        playNextInQueue(playbackSessionRef.current);
       }
     },
-    [playNextInQueue]
+    [fetchTtsAudioUrl, playNextInQueue]
   );
 
   const speak = useCallback(
-    (text: string, onEnd?: () => void) => {
-      if (!('speechSynthesis' in window) || !text.trim()) return;
+    (text: string) => {
+      if (!text.trim()) return;
       cancel(false);
       enqueueSentence(text);
     },
     [cancel, enqueueSentence]
   );
 
+  useEffect(() => {
+    return () => {
+      cancel(false);
+    };
+  }, [cancel]);
+
   return {
     isSpeaking,
     speak,
     enqueueSentence,
-    cancel,
-    voices
+    cancel
   };
 }

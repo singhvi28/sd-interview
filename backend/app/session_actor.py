@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import collections
 import logging
 import time
@@ -9,17 +10,40 @@ from fastapi import WebSocket
 from .config import DEFAULT_MODEL
 from .filler_tracker import FillerWordTracker
 from .conversation import InterviewCoordinator
-from .report_generator import InterviewReportGenerator
+from .report_generator import InterviewReportGenerator, validate_report_citations
 from .providers import get_provider, LLMProvider, RollingContextManager
 from .db import SessionRepository, SessionRecord, TurnRecord
 from .sentence_chunker import SentenceChunker
-from .personas import get_persona, build_persona_prompt, Persona
 from .problems import (
     get_hld_problem, build_hld_interviewer_prompt,
     get_lld_problem, build_lld_interviewer_prompt
 )
 
 logger = logging.getLogger("session_actor")
+
+MAX_SNAPSHOT_BYTES = 2 * 1024 * 1024  # 2 MB cap for PNG snapshots
+MAX_AUDIO_BYTES = 10 * 1024 * 1024    # 10 MB cap for candidate audio clips
+
+
+def _decode_base64_blob(raw: Optional[str], max_bytes: int) -> Optional[bytes]:
+    if not raw or not isinstance(raw, str):
+        return None
+    cleaned = raw.strip()
+    if cleaned.startswith("data:"):
+        _, _, cleaned = cleaned.partition(",")
+    if not cleaned:
+        return None
+    try:
+        decoded = base64.b64decode(cleaned, validate=False)
+        if not decoded or len(decoded) > max_bytes:
+            return None
+        return decoded
+    except Exception:
+        return None
+
+
+def _decode_png_base64(raw: Optional[str]) -> Optional[bytes]:
+    return _decode_base64_blob(raw, MAX_SNAPSHOT_BYTES)
 
 
 class ActorState(str, Enum):
@@ -45,7 +69,6 @@ class SessionActor:
         track: str = "hld",
         problem_id: str = "",
         difficulty: str = "senior",
-        persona_id: str = "chen",
         model: str = DEFAULT_MODEL,
         llm_provider: Optional[LLMProvider] = None,
         ring_buffer_capacity: int = 100
@@ -54,7 +77,6 @@ class SessionActor:
         self.track = track.lower()
         self.problem_id = problem_id
         self.difficulty = difficulty
-        self.persona = get_persona(persona_id)
         self.model = model
 
         # Problem metadata
@@ -85,11 +107,21 @@ class SessionActor:
 
         # Domain components & LLM Provider Gateway
         self.provider: LLMProvider = llm_provider or get_provider(model=self.model)
+        self.system_prompt: Optional[str] = None
+        self.latest_diagram_image: Optional[bytes] = None
+        self.latest_diagram_summary: str = ""
         self.context_manager = RollingContextManager(max_turns=20)
         self.filler_tracker = FillerWordTracker()
         self.coordinator = InterviewCoordinator(self.provider, self.filler_tracker)
         self.report_gen = InterviewReportGenerator(self.provider)
         self.repo = SessionRepository()
+
+    def _build_system_prompt(self) -> str:
+        if self.track == "lld":
+            self.problem = get_lld_problem(self.problem_id)
+            return build_lld_interviewer_prompt(self.problem, self.difficulty)
+        self.problem = get_hld_problem(self.problem_id)
+        return build_hld_interviewer_prompt(self.problem, self.difficulty)
 
     @property
     def inbox(self) -> asyncio.Queue[Dict[str, Any]]:
@@ -257,6 +289,26 @@ class SessionActor:
         elif action == "candidate_speech":
             await self._action_candidate_speech(data)
 
+        elif action == "candidate_audio":
+            await self._action_candidate_audio(data)
+
+        elif action == "diagram_snapshot":
+            img_bytes = _decode_png_base64(data.get("diagram_image_base64"))
+            summary = data.get("diagram_summary", "")
+            if summary:
+                self.latest_diagram_summary = summary
+            if img_bytes:
+                self.latest_diagram_image = img_bytes
+                try:
+                    await self.repo.save_diagram_snapshot(
+                        self.session_id,
+                        elements=[],
+                        summary=self.latest_diagram_summary,
+                        image_png=img_bytes
+                    )
+                except Exception as e:
+                    logger.warning(f"Failed to persist periodic diagram snapshot: {e}")
+
         elif action == "tts_interrupted":
             spoken_chars = int(data.get("spoken_chars", 0))
             if spoken_chars > 0:
@@ -285,20 +337,14 @@ class SessionActor:
         self.track = data.get("track", self.track).lower()
         self.problem_id = data.get("problem_id", self.problem_id)
         self.difficulty = data.get("difficulty", self.difficulty)
-        self.persona = get_persona(data.get("persona_id", self.persona.id))
 
-        if self.track == "lld":
-            self.problem = get_lld_problem(self.problem_id)
-            initial_prompt = build_lld_interviewer_prompt(self.problem, self.difficulty)
-        else:
-            self.problem = get_hld_problem(self.problem_id)
-            initial_prompt = build_hld_interviewer_prompt(self.problem, self.difficulty)
-
-        # Inject persona personality and priorities into initial interviewer prompt
-        initial_prompt = build_persona_prompt(self.persona, initial_prompt)
-
-        if self.provider:
-            await self.provider.start()
+        # Build and persist system prompt so stateless API providers (e.g. Gemini)
+        # retain problem, rubric, and [NO_RESPONSE] instructions on every turn.
+        self.system_prompt = self._build_system_prompt()
+        opening_trigger = (
+            "Begin the interview now by welcoming the candidate and presenting the "
+            "problem statement clearly in 2 concise sentences."
+        )
 
         try:
             await self.repo.create_or_update_session(SessionRecord(
@@ -325,43 +371,54 @@ class SessionActor:
         chunker = SentenceChunker()
         sentence_idx = 0
 
-        if self.provider:
-            async for chunk in self.provider.send_turn(initial_prompt):
-                if chunk.get("type") == "delta":
-                    text_delta = chunk.get("text", "")
-                    greeting_chunks.append(text_delta)
-                    completed_sentences = chunker.add_delta(text_delta)
-                    for sent in completed_sentences:
-                        sentence_idx += 1
-                        await self.send_envelope(
-                            "interviewer_sentence",
-                            sentence_index=sentence_idx,
-                            text=sent
-                        )
-                    await self.send_envelope("interviewer_delta", delta=text_delta)
-                elif chunk.get("type") == "result":
-                    flushed = chunker.flush()
-                    if flushed:
-                        sentence_idx += 1
-                        await self.send_envelope(
-                            "interviewer_sentence",
-                            sentence_index=sentence_idx,
-                            text=flushed
-                        )
-                    full_greeting = "".join(greeting_chunks)
-                    entry = self.coordinator.add_transcript_entry("interviewer", full_greeting)
-                    self.context_manager.add_turn("interviewer", full_greeting)
-                    try:
-                        await self.repo.add_turn(TurnRecord(
-                            session_id=self.session_id,
-                            role="interviewer",
-                            text=full_greeting,
-                            timestamp=entry["timestamp"]
-                        ))
-                    except Exception as e:
-                        logger.warning(f"Failed to persist turn: {e}")
-                    await self.transition_to(ActorState.SPEAKING)
-                    await self.send_envelope("interviewer_speech_end", full_text=full_greeting)
+        try:
+            if self.provider:
+                await self.provider.start()
+                async for chunk in self.provider.send_turn(
+                    opening_trigger,
+                    system_prompt=self.system_prompt
+                ):
+                    if chunk.get("type") == "delta":
+                        text_delta = chunk.get("text", "")
+                        greeting_chunks.append(text_delta)
+                        completed_sentences = chunker.add_delta(text_delta)
+                        for sent in completed_sentences:
+                            sentence_idx += 1
+                            await self.send_envelope(
+                                "interviewer_sentence",
+                                sentence_index=sentence_idx,
+                                text=sent
+                            )
+                        await self.send_envelope("interviewer_delta", delta=text_delta)
+                    elif chunk.get("type") == "result":
+                        flushed = chunker.flush()
+                        if flushed:
+                            sentence_idx += 1
+                            await self.send_envelope(
+                                "interviewer_sentence",
+                                sentence_index=sentence_idx,
+                                text=flushed
+                            )
+                        full_greeting = "".join(greeting_chunks) or chunk.get("response", "")
+                        entry = self.coordinator.add_transcript_entry("interviewer", full_greeting)
+                        self.context_manager.add_turn("interviewer", full_greeting)
+                        try:
+                            await self.repo.add_turn(TurnRecord(
+                                session_id=self.session_id,
+                                role="interviewer",
+                                text=full_greeting,
+                                timestamp=entry["timestamp"]
+                            ))
+                        except Exception as e:
+                            logger.warning(f"Failed to persist turn: {e}")
+                        await self.transition_to(ActorState.SPEAKING)
+                        await self.send_envelope("interviewer_speech_end", full_text=full_greeting)
+        except Exception as e:
+            logger.error(f"Failed to start interviewer session [{self.session_id}]: {e}", exc_info=True)
+            await self.send_envelope(
+                "error",
+                message=f"Interviewer failed to start: {e}"
+            )
 
         await self.transition_to(ActorState.LISTENING)
 
@@ -386,14 +443,60 @@ class SessionActor:
             except asyncio.CancelledError:
                 pass
 
+    async def _action_candidate_audio(self, data: Dict[str, Any]):
+        """
+        Receives raw recorded microphone audio (e.g. audio/webm from MediaRecorder),
+        transcribes it verbatim via the LLM provider's native audio capability (Gemini 3 Flash),
+        and routes the transcript through the standard candidate speech pipeline.
+        """
+        audio_bytes = _decode_base64_blob(data.get("audio_base64"), MAX_AUDIO_BYTES)
+        if not audio_bytes:
+            await self.send_envelope("error", message="No audio was captured. Check microphone permissions or type in the chat box.")
+            return
+
+        audio_mime = data.get("audio_mime_type") or "audio/webm"
+        # Strip codec parameters like 'audio/webm;codecs=opus' -> 'audio/webm'
+        if ";" in audio_mime:
+            audio_mime = audio_mime.split(";", 1)[0].strip()
+
+        if self._current_gen_task and not self._current_gen_task.done():
+            await self._cancel_in_flight_generation(reason="candidate_barge_in")
+
+        transcriber = getattr(self.provider, "transcribe_audio", None)
+        if not transcriber:
+            await self.send_envelope("error", message="Active LLM provider does not support native audio transcription.")
+            return
+
+        try:
+            transcript_text = await transcriber(audio_bytes, mime_type=audio_mime)
+        except Exception as e:
+            logger.error(f"Audio transcription failed for [{self.session_id}]: {e}", exc_info=True)
+            await self.send_envelope("error", message=f"Voice transcription failed: {e}")
+            return
+
+        if not transcript_text or not transcript_text.strip():
+            await self.send_envelope("error", message="Could not detect speech in the recording. Try speaking louder or typing in chat.")
+            return
+
+        forwarded = dict(data)
+        forwarded["text"] = transcript_text.strip()
+        forwarded["is_final"] = True
+        forwarded["bypass_mute"] = True
+        await self._action_candidate_speech(forwarded)
+
     async def _action_candidate_speech(self, data: Dict[str, Any]):
-        if self.is_muted:
+        if self.is_muted and not data.get("bypass_mute", False):
             logger.info("Candidate speech ignored because microphone is muted.")
             return
 
         text = data.get("text", "").strip()
         is_final = data.get("is_final", False)
-        diagram_summary = data.get("diagram_summary", "")
+        diagram_summary = data.get("diagram_summary", "") or self.latest_diagram_summary
+        diagram_image_bytes = _decode_png_base64(data.get("diagram_image_base64"))
+        if diagram_summary:
+            self.latest_diagram_summary = diagram_summary
+        if diagram_image_bytes:
+            self.latest_diagram_image = diagram_image_bytes
         code_context = data.get("code_context", "")
         duration_sec = data.get("duration_sec")
 
@@ -404,12 +507,12 @@ class SessionActor:
         if self._current_gen_task and not self._current_gen_task.done():
             await self._cancel_in_flight_generation(reason="candidate_barge_in")
 
+        if not is_final:
+            return
+
         self.filler_tracker.process_utterance(text, duration_sec=duration_sec)
         metrics = self.filler_tracker.get_metrics()
         await self.send_envelope("filler_update", metrics=metrics)
-
-        if not is_final:
-            return
 
         entry = self.coordinator.add_transcript_entry("candidate", text)
         self.context_manager.add_turn("candidate", text)
@@ -422,8 +525,13 @@ class SessionActor:
             ))
             if code_context:
                 await self.repo.save_code_snapshot(self.session_id, {"solution.py": code_context})
-            if diagram_summary:
-                await self.repo.save_diagram_snapshot(self.session_id, elements=[], summary=diagram_summary)
+            if diagram_summary or self.latest_diagram_image:
+                await self.repo.save_diagram_snapshot(
+                    self.session_id,
+                    elements=[],
+                    summary=diagram_summary,
+                    image_png=self.latest_diagram_image
+                )
         except Exception as e:
             logger.warning(f"Failed to persist candidate turn: {e}")
 
@@ -443,16 +551,20 @@ class SessionActor:
         )
 
         self._current_gen_task = asyncio.create_task(
-            self._generate_interviewer_turn(prompt_to_llm)
+            self._generate_interviewer_turn(
+                prompt_to_llm,
+                image_bytes=self.latest_diagram_image if self.track == "hld" else None
+            )
         )
 
-    async def _generate_interviewer_turn(self, prompt_to_llm: str):
+    async def _generate_interviewer_turn(self, prompt_to_llm: str, image_bytes: Optional[bytes] = None):
         try:
             await self.transition_to(ActorState.GENERATING)
             await self.send_envelope("interviewer_speech_start")
 
             chunks = []
             suppressed = False
+            suppression_emitted = False
             chunker = SentenceChunker()
             sentence_idx = 0
             buffered_prefix = ""
@@ -460,7 +572,13 @@ class SessionActor:
             no_resp_tag = "[NO_RESPONSE]"
 
             if self.provider:
-                async for chunk in self.provider.send_turn(prompt_to_llm):
+                if not self.system_prompt:
+                    self.system_prompt = self._build_system_prompt()
+                async for chunk in self.provider.send_turn(
+                    prompt_to_llm,
+                    system_prompt=self.system_prompt,
+                    image_bytes=image_bytes
+                ):
                     if chunk.get("type") == "delta":
                         delta = chunk.get("text", "")
                         chunks.append(delta)
@@ -527,9 +645,10 @@ class SessionActor:
                                 sentence_index=sentence_idx,
                                 text=flushed
                             )
-                        full_response = "".join(chunks).strip()
+                        full_response = ("".join(chunks) or chunk.get("response", "")).strip()
                         if suppressed or full_response == no_resp_tag:
                             logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
+                            suppression_emitted = True
                             await self.send_envelope("interviewer_speech_suppressed")
                             await self.transition_to(ActorState.LISTENING)
                         else:
@@ -548,7 +667,7 @@ class SessionActor:
                             await self.send_envelope("interviewer_speech_end", full_text=full_response)
                             await self.transition_to(ActorState.LISTENING)
 
-                if suppressed:
+                if suppressed and not suppression_emitted:
                     logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
                     await self.send_envelope("interviewer_speech_suppressed")
                     await self.transition_to(ActorState.LISTENING)
@@ -559,11 +678,16 @@ class SessionActor:
             raise
         except Exception as e:
             logger.error(f"Error during interviewer turn generation: {e}", exc_info=True)
+            await self.send_envelope(
+                "error",
+                message=f"Interviewer response failed: {e}"
+            )
             await self.transition_to(ActorState.LISTENING)
 
     async def _action_end_interview(self, data: Dict[str, Any]):
         await self.transition_to(ActorState.GENERATING)
-        final_diagram = data.get("final_diagram", "")
+        final_diagram = data.get("final_diagram", "") or self.latest_diagram_summary
+        final_diagram_image = _decode_png_base64(data.get("final_diagram_image_base64")) or self.latest_diagram_image
         final_code = data.get("final_code", "")
         test_results = data.get("test_results", "")
 
@@ -572,23 +696,31 @@ class SessionActor:
             message="Analyzing performance against rubric and generating evaluation report..."
         )
 
-        report_md = await self.report_gen.generate_report(
-            track=self.track,
-            problem=self.problem,
-            difficulty=self.difficulty,
-            transcript=self.coordinator.transcript,
-            filler_metrics=self.filler_tracker.get_metrics(),
-            final_diagram_summary=final_diagram,
-            final_code=final_code,
-            test_results=test_results,
-            persona_id=self.persona.id
-        )
+        try:
+            report_md = await self.report_gen.generate_report(
+                track=self.track,
+                problem=self.problem,
+                difficulty=self.difficulty,
+                transcript=self.coordinator.transcript,
+                filler_metrics=self.filler_tracker.get_metrics(),
+                final_diagram_summary=final_diagram,
+                final_code=final_code,
+                test_results=test_results,
+                final_diagram_image=final_diagram_image
+            )
+        except Exception as e:
+            logger.error(f"Report generation failed for [{self.session_id}]: {e}", exc_info=True)
+            await self.send_envelope("error", message=f"Failed to generate report: {e}")
+            await self.transition_to(ActorState.LISTENING)
+            return
 
+        citations = validate_report_citations(report_md)
         try:
             await self.repo.save_evaluation(
                 session_id=self.session_id,
                 report_markdown=report_md,
-                metrics=self.filler_tracker.get_metrics()
+                metrics=self.filler_tracker.get_metrics(),
+                verdict=citations.get("verdict", "")
             )
         except Exception as e:
             logger.warning(f"Failed to persist evaluation: {e}")
