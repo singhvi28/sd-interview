@@ -6,16 +6,30 @@ cd "$DIR"
 
 echo "=========================================================="
 echo "   🎙️  SD Interview Studio - HLD & LLD Practice Suite"
-echo "        Powered by agy CLI & Google Gemini 3.8 Flash"
+echo "        Powered by Google Gemini 3 Flash"
 echo "=========================================================="
 echo ""
 
-# Check agy CLI
-if ! command -v agy &> /dev/null; then
-    echo "⚠️ Warning: 'agy' command not found in PATH. Using /home/singhvi28/.local/bin/agy"
-    export AGY_BIN="/home/singhvi28/.local/bin/agy"
-else
+# Load .env if present
+if [ -f "$DIR/.env" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    source "$DIR/.env"
+    set +a
+elif [ -f "$DIR/backend/.env" ]; then
+    set -a
+    # shellcheck disable=SC1091
+    source "$DIR/backend/.env"
+    set +a
+fi
+
+if [ -n "${GEMINI_API_KEY:-}" ]; then
+    echo "✅ GEMINI_API_KEY detected (using Gemini API: ${GEMINI_MODEL:-gemini-3-flash-preview})"
+elif command -v agy &> /dev/null; then
     export AGY_BIN="$(which agy)"
+    echo "ℹ️  No GEMINI_API_KEY set; falling back to agy CLI ($AGY_BIN)"
+else
+    echo "⚠️  No GEMINI_API_KEY set and 'agy' not found in PATH. Add GEMINI_API_KEY to .env before starting an interview."
 fi
 
 export PYTHON_BIN="/usr/bin/python3"

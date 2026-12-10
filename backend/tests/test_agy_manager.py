@@ -1,7 +1,13 @@
+import os
 import unittest
 import asyncio
 from app.agy_manager import AgySession
 
+
+@unittest.skipUnless(
+    os.getenv("RUN_LIVE_AGY_TESTS") == "1",
+    "Skipped live agy CLI subprocess test (set RUN_LIVE_AGY_TESTS=1 to run)"
+)
 class TestAgySession(unittest.TestCase):
     def test_session_lifecycle(self):
         async def run():
