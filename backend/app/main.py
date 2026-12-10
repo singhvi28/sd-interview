@@ -1,28 +1,25 @@
-import asyncio
 import json
 import logging
-from typing import Dict, Any, Optional
+import os
+import re
+import uuid
+from contextlib import asynccontextmanager
+from typing import Dict, Optional
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .config import DEFAULT_MODEL, CORS_ORIGINS, ALLOWED_ORIGINS, ALLOWED_ORIGIN_REGEX
+from .config import DEFAULT_MODEL, GEMINI_MODEL, CORS_ORIGINS, ALLOWED_ORIGINS, ALLOWED_ORIGIN_REGEX
 from .auth import issue_ws_token, verify_and_consume_ws_token, is_allowed_origin
-from .agy_manager import AgySession
-from .filler_tracker import FillerWordTracker
 from .code_runner import PythonCodeRunner
-from .conversation import InterviewCoordinator
-from .report_generator import InterviewReportGenerator
-from .problems import (
-    HLD_PROBLEMS, get_hld_problem, build_hld_interviewer_prompt,
-    LLD_PROBLEMS, get_lld_problem, build_lld_interviewer_prompt
-)
+from .problems import HLD_PROBLEMS, LLD_PROBLEMS
+from .db import init_db, checkpoint_wal, SessionRepository
+from .session_actor import SessionActor, ActorState
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("server")
-
-from contextlib import asynccontextmanager
-from .db import init_db, SessionRepository
 
 session_repo = SessionRepository()
 
@@ -36,6 +33,10 @@ async def lifespan(app: FastAPI):
         except Exception:
             pass
     active_sessions.clear()
+    try:
+        await checkpoint_wal()
+    except Exception as e:
+        logger.warning(f"Failed to checkpoint SQLite WAL on shutdown: {e}")
 
 app = FastAPI(title="SD Interview Simulator API", version="1.0.0", lifespan=lifespan)
 
@@ -53,7 +54,19 @@ code_runner = PythonCodeRunner()
 # REST Endpoints
 @app.get("/api/health")
 async def health():
-    return {"status": "ok", "model": DEFAULT_MODEL}
+    selected = os.getenv("LLM_PROVIDER", "").lower()
+    if selected == "fake" or os.getenv("USE_FAKE_LLM") in ("1", "true"):
+        provider, model = "fake", "fake"
+    elif selected == "gemini" or (os.getenv("GEMINI_API_KEY") and selected != "agy"):
+        provider, model = "gemini", GEMINI_MODEL
+    else:
+        provider, model = "agy", DEFAULT_MODEL
+    return {
+        "status": "ok",
+        "provider": provider,
+        "model": model,
+        "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
+    }
 
 @app.get("/api/problems")
 async def get_problems():
@@ -110,8 +123,38 @@ async def get_ws_token_endpoint():
     token = issue_ws_token()
     return {"token": token}
 
-import uuid
-from .session_actor import SessionActor, ActorState
+
+class TtsRequest(BaseModel):
+    text: str
+    voice: str = "en-US-AndrewNeural"
+
+
+@app.post("/api/tts")
+async def synthesize_tts_endpoint(req: TtsRequest):
+    """
+    Synthesizes interviewer speech to MP3 audio via edge-tts so audio playback
+    works reliably across Brave, Firefox, Chrome, and Linux without OS voice dependencies.
+    """
+    clean_text = re.sub(r"[*_#`\[\]()]", " ", req.text or "")
+    clean_text = re.sub(r"https?://\S+", "link", clean_text)
+    clean_text = re.sub(r"\s+", " ", clean_text).strip()
+    if not clean_text:
+        return Response(status_code=204)
+
+    try:
+        import edge_tts
+        communicate = edge_tts.Communicate(clean_text, voice=req.voice, rate="+5%")
+        audio_chunks = []
+        async for chunk in communicate.stream():
+            if chunk.get("type") == "audio" and chunk.get("data"):
+                audio_chunks.append(chunk["data"])
+        audio_bytes = b"".join(audio_chunks)
+        if not audio_bytes:
+            return Response(status_code=503)
+        return Response(content=audio_bytes, media_type="audio/mpeg")
+    except Exception as e:
+        logger.warning(f"TTS synthesis failed: {e}")
+        return Response(status_code=503)
 
 # Active interview actors keyed by session_id
 active_sessions: Dict[str, SessionActor] = {}
@@ -151,7 +194,6 @@ async def interview_websocket(websocket: WebSocket):
                     track = data.get("track", "hld")
                     problem_id = data.get("problem_id", "")
                     difficulty = data.get("difficulty", "senior")
-                    persona_id = data.get("persona_id", "chen")
 
                     restored_session = None
                     restored_turns = []
@@ -171,7 +213,6 @@ async def interview_websocket(websocket: WebSocket):
                         track=track,
                         problem_id=problem_id,
                         difficulty=difficulty,
-                        persona_id=persona_id,
                     )
                     if data.get("action") == "client_resume":
                         actor.current_seq = int(data.get("last_seq", 0))
@@ -194,16 +235,15 @@ async def interview_websocket(websocket: WebSocket):
         logger.info(f"WebSocket disconnected for actor {actor.session_id if actor else 'unknown'}")
         if actor:
             actor.detach_websocket()
+            if actor.state == ActorState.ENDED:
+                active_sessions.pop(actor.session_id, None)
+                await actor.terminate()
     except Exception as e:
         logger.error(f"WebSocket error: {e}", exc_info=True)
         if actor:
             actor.detach_websocket()
 
 # Mount frontend dist if built
-import os
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
-
 frontend_dist = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "frontend", "dist")
 if os.path.exists(frontend_dist):
     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="static")

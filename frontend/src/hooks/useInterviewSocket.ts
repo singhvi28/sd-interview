@@ -12,6 +12,7 @@ interface UseInterviewSocketProps {
   onTranscriptEntry?: (entry: TranscriptEntry) => void;
   onReportReady?: (markdown: string, metrics: FillerMetrics) => void;
   onReportGenerating?: (msg: string) => void;
+  onError?: (message: string) => void;
 }
 
 export function useInterviewSocket({
@@ -23,7 +24,8 @@ export function useInterviewSocket({
   onFillerUpdate,
   onTranscriptEntry,
   onReportReady,
-  onReportGenerating
+  onReportGenerating,
+  onError
 }: UseInterviewSocketProps = {}) {
   const [isConnected, setIsConnected] = useState(false);
   const [isThinkingMode, setIsThinkingMode] = useState(false);
@@ -34,13 +36,13 @@ export function useInterviewSocket({
   const [currentDifficulty, setCurrentDifficulty] = useState<SeniorityLevel>('senior');
   const [currentTrack, setCurrentTrack] = useState<Track>('hld');
   const socketRef = useRef<WebSocket | null>(null);
+  const pendingMessagesRef = useRef<string[]>([]);
   const lastSeqRef = useRef<number>(0);
   const sessionIdRef = useRef<string>('');
   const sessionMetaRef = useRef<{
     track: Track;
     problemId: string;
     difficulty: SeniorityLevel;
-    personaId: string;
   } | null>(null);
 
   const callbacksRef = useRef({
@@ -52,7 +54,8 @@ export function useInterviewSocket({
     onFillerUpdate,
     onTranscriptEntry,
     onReportReady,
-    onReportGenerating
+    onReportGenerating,
+    onError
   });
 
   useEffect(() => {
@@ -65,7 +68,8 @@ export function useInterviewSocket({
       onFillerUpdate,
       onTranscriptEntry,
       onReportReady,
-      onReportGenerating
+      onReportGenerating,
+      onError
     };
   });
 
@@ -107,6 +111,11 @@ export function useInterviewSocket({
           console.log('WebSocket connected to interview server');
           retryAttempt = 0;
           setIsConnected(true);
+          // Flush any messages queued while connecting (e.g. initial 'start' action)
+          while (pendingMessagesRef.current.length > 0 && ws?.readyState === WebSocket.OPEN) {
+            const queued = pendingMessagesRef.current.shift();
+            if (queued) ws.send(queued);
+          }
           // If we have an existing session and sequence number, trigger protocol v2 resume
           if (sessionIdRef.current && lastSeqRef.current > 0) {
             ws?.send(
@@ -118,8 +127,7 @@ export function useInterviewSocket({
                   ? {
                       track: sessionMetaRef.current.track,
                       problem_id: sessionMetaRef.current.problemId,
-                      difficulty: sessionMetaRef.current.difficulty,
-                      persona_id: sessionMetaRef.current.personaId
+                      difficulty: sessionMetaRef.current.difficulty
                     }
                   : {})
               })
@@ -185,6 +193,8 @@ export function useInterviewSocket({
               callbacksRef.current.onReportGenerating?.(data.message);
             } else if (type === 'interview_report') {
               callbacksRef.current.onReportReady?.(data.report_markdown, data.metrics);
+            } else if (type === 'error') {
+              callbacksRef.current.onError?.(data.message || 'An unexpected server error occurred.');
             }
           } catch (e) {
             console.error('Failed to parse WS message:', e);
@@ -207,29 +217,39 @@ export function useInterviewSocket({
     };
   }, []);
 
-  const startInterview = useCallback((track: Track, problemId: string, difficulty: SeniorityLevel, personaId?: string) => {
-    const resolvedPersona = personaId || 'chen';
-    sessionMetaRef.current = {
-      track,
-      problemId,
-      difficulty,
-      personaId: resolvedPersona
-    };
+  const sendOrQueue = useCallback((payload: Record<string, unknown>) => {
+    const serialized = JSON.stringify(payload);
     if (socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(
-        JSON.stringify({
-          action: 'start',
-          track,
-          problem_id: problemId,
-          difficulty,
-          persona_id: resolvedPersona
-        })
-      );
+      socketRef.current.send(serialized);
+    } else {
+      pendingMessagesRef.current.push(serialized);
     }
   }, []);
 
+  const startInterview = useCallback((track: Track, problemId: string, difficulty: SeniorityLevel) => {
+    sessionMetaRef.current = {
+      track,
+      problemId,
+      difficulty
+    };
+    sendOrQueue({
+      action: 'start',
+      track,
+      problem_id: problemId,
+      difficulty
+    });
+  }, [sendOrQueue]);
+
   const sendCandidateSpeech = useCallback(
-    (text: string, isFinal: boolean, diagramSummary: string = '', codeContext: string = '', durationSec?: number) => {
+    (
+      text: string,
+      isFinal: boolean,
+      diagramSummary: string = '',
+      codeContext: string = '',
+      durationSec?: number,
+      diagramImageBase64?: string | null,
+      bypassMute: boolean = false
+    ) => {
       if (socketRef.current?.readyState === WebSocket.OPEN && text.trim()) {
         socketRef.current.send(
           JSON.stringify({
@@ -237,8 +257,51 @@ export function useInterviewSocket({
             text,
             is_final: isFinal,
             diagram_summary: diagramSummary,
+            diagram_image_base64: diagramImageBase64 || undefined,
+            code_context: codeContext,
+            duration_sec: durationSec,
+            bypass_mute: bypassMute
+          })
+        );
+      }
+    },
+    []
+  );
+
+  const sendCandidateAudio = useCallback(
+    (
+      audioBase64: string,
+      audioMimeType: string,
+      diagramSummary: string = '',
+      codeContext: string = '',
+      durationSec?: number,
+      diagramImageBase64?: string | null
+    ) => {
+      if (socketRef.current?.readyState === WebSocket.OPEN && audioBase64) {
+        socketRef.current.send(
+          JSON.stringify({
+            action: 'candidate_audio',
+            audio_base64: audioBase64,
+            audio_mime_type: audioMimeType,
+            diagram_summary: diagramSummary,
+            diagram_image_base64: diagramImageBase64 || undefined,
             code_context: codeContext,
             duration_sec: durationSec
+          })
+        );
+      }
+    },
+    []
+  );
+
+  const sendDiagramSnapshot = useCallback(
+    (diagramSummary: string, diagramImageBase64: string | null) => {
+      if (socketRef.current?.readyState === WebSocket.OPEN && diagramImageBase64) {
+        socketRef.current.send(
+          JSON.stringify({
+            action: 'diagram_snapshot',
+            diagram_summary: diagramSummary,
+            diagram_image_base64: diagramImageBase64
           })
         );
       }
@@ -271,12 +334,18 @@ export function useInterviewSocket({
   }, []);
 
   const endInterview = useCallback(
-    (finalDiagram: string = '', finalCode: string = '', testResults: string = '') => {
+    (
+      finalDiagram: string = '',
+      finalCode: string = '',
+      testResults: string = '',
+      finalDiagramImageBase64?: string | null
+    ) => {
       if (socketRef.current?.readyState === WebSocket.OPEN) {
         socketRef.current.send(
           JSON.stringify({
             action: 'end_interview',
             final_diagram: finalDiagram,
+            final_diagram_image_base64: finalDiagramImageBase64 || undefined,
             final_code: finalCode,
             test_results: testResults
           })
@@ -308,6 +377,8 @@ export function useInterviewSocket({
     currentTrack,
     startInterview,
     sendCandidateSpeech,
+    sendCandidateAudio,
+    sendDiagramSnapshot,
     toggleThinkingMode,
     toggleMute,
     endInterview,
