@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
+import { LandingPage } from './components/LandingPage';
 import { SetupModal } from './components/SetupModal';
+import { ConfirmEndModal } from './components/ConfirmEndModal';
 import { VoiceHub } from './components/VoiceHub';
 import { HldCanvas } from './components/HldCanvas';
 import { LldEditor } from './components/LldEditor';
@@ -17,7 +19,11 @@ import { BrainCircuit, AlertTriangle, X } from 'lucide-react';
 export const App: React.FC = () => {
   const [hldProblems, setHldProblems] = useState<Problem[]>([]);
   const [lldProblems, setLldProblems] = useState<Problem[]>([]);
-  const [isConfiguring, setIsConfiguring] = useState(true);
+  const [isLoadingProblems, setIsLoadingProblems] = useState<boolean>(true);
+  const [view, setView] = useState<'landing' | 'studio'>('landing');
+  const [showSetupModal, setShowSetupModal] = useState<boolean>(false);
+  const [setupInitialTrack, setSetupInitialTrack] = useState<Track>('hld');
+  const [showConfirmEnd, setShowConfirmEnd] = useState<boolean>(false);
   const [showPastSessions, setShowPastSessions] = useState(false);
 
   const [track, setTrack] = useState<Track>('hld');
@@ -56,6 +62,7 @@ export const App: React.FC = () => {
         if (!isCancelled) {
           setHldProblems(data.hld || []);
           setLldProblems(data.lld || []);
+          setIsLoadingProblems(false);
         }
       } catch (err) {
         console.error('Failed to load problems:', err);
@@ -165,11 +172,11 @@ export const App: React.FC = () => {
   const handleSnapshotChange = useCallback(
     (pngBase64: string | null) => {
       diagramSnapshotRef.current = pngBase64;
-      if (pngBase64 && !isConfiguring) {
+      if (pngBase64 && view === 'studio' && !showSetupModal) {
         sendDiagramSnapshot(diagramSummary, pngBase64);
       }
     },
-    [diagramSummary, isConfiguring, sendDiagramSnapshot]
+    [diagramSummary, view, showSetupModal, sendDiagramSnapshot]
   );
 
   // Browser-agnostic MediaRecorder hook (works in Brave, Firefox, Chrome, Linux)
@@ -228,9 +235,25 @@ export const App: React.FC = () => {
       setLldFiles(prob.starter_files);
     }
 
-    setIsConfiguring(false);
+    setShowSetupModal(false);
+    setView('studio');
     startInterview(selTrack, problemId, selDifficulty);
     startListening();
+  };
+
+  const openSetupForTrack = (initialTrack?: Track) => {
+    if (initialTrack) {
+      setSetupInitialTrack(initialTrack);
+    }
+    setShowSetupModal(true);
+  };
+
+  const handleReturnHome = () => {
+    stopListening();
+    cancelTTS();
+    setShowConfirmEnd(false);
+    setShowSetupModal(false);
+    setView('landing');
   };
 
   const handleManualCheckIn = async () => {
@@ -270,14 +293,53 @@ export const App: React.FC = () => {
   };
 
   const handleEndInterviewClick = () => {
-    if (window.confirm('Are you ready to conclude this interview and generate your performance report?')) {
-      stopListening();
-      cancelTTS();
-      const codeContext = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';
-      const pngSnapshot = track === 'hld' ? diagramSnapshotRef.current : null;
-      endInterview(diagramSummary, codeContext, lastTestResult, pngSnapshot);
-    }
+    setShowConfirmEnd(true);
   };
+
+  const handleConfirmEndInterview = () => {
+    setShowConfirmEnd(false);
+    stopListening();
+    cancelTTS();
+    const codeContext = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';
+    const pngSnapshot = track === 'hld' ? diagramSnapshotRef.current : null;
+    endInterview(diagramSummary, codeContext, lastTestResult, pngSnapshot);
+  };
+
+  if (view === 'landing') {
+    return (
+      <>
+        <LandingPage
+          hldCount={hldProblems.length}
+          lldCount={lldProblems.length}
+          isLoadingProblems={isLoadingProblems}
+          onStartInterview={openSetupForTrack}
+          onOpenPastSessions={() => setShowPastSessions(true)}
+        />
+
+        {showSetupModal && (
+          <SetupModal
+            hldProblems={hldProblems}
+            lldProblems={lldProblems}
+            initialTrack={setupInitialTrack}
+            isLoadingProblems={isLoadingProblems}
+            onStart={handleStartInterview}
+            onClose={() => setShowSetupModal(false)}
+            onOpenPastSessions={() => {
+              setShowSetupModal(false);
+              setShowPastSessions(true);
+            }}
+          />
+        )}
+
+        {showPastSessions && (
+          <PastSessionsModal
+            problems={[...hldProblems, ...lldProblems]}
+            onClose={() => setShowPastSessions(false)}
+          />
+        )}
+      </>
+    );
+  }
 
   return (
     <div className="w-screen h-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden font-sans select-none">
@@ -289,6 +351,7 @@ export const App: React.FC = () => {
         isConnected={isConnected}
         onEndInterview={handleEndInterviewClick}
         onOpenPastSessions={() => setShowPastSessions(true)}
+        onReturnHome={handleReturnHome}
         isThinkingMode={isThinkingMode}
         isSpeaking={isSpeaking || isInterviewerActive}
       />
@@ -369,13 +432,27 @@ export const App: React.FC = () => {
         />
       </div>
 
-      {/* Setup Modal on Initial Load */}
-      {isConfiguring && (
+      {/* Setup Modal (when reopened from ReportModal) */}
+      {showSetupModal && (
         <SetupModal
           hldProblems={hldProblems}
           lldProblems={lldProblems}
+          initialTrack={setupInitialTrack}
+          isLoadingProblems={isLoadingProblems}
           onStart={handleStartInterview}
+          onClose={() => {
+            setShowSetupModal(false);
+            setView('landing');
+          }}
           onOpenPastSessions={() => setShowPastSessions(true)}
+        />
+      )}
+
+      {/* Confirm End Interview Modal */}
+      {showConfirmEnd && (
+        <ConfirmEndModal
+          onConfirm={handleConfirmEndInterview}
+          onCancel={() => setShowConfirmEnd(false)}
         />
       )}
 
@@ -403,9 +480,9 @@ export const App: React.FC = () => {
           metrics={fillerMetrics}
           onRestart={() => {
             setReportMarkdown(null);
-            setIsConfiguring(true);
             setTranscript([]);
             setFillerMetrics(null);
+            setShowSetupModal(true);
           }}
         />
       )}
