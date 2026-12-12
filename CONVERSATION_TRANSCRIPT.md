@@ -28979,16 +28979,14 @@ Open `https://sd-interview-frontend.vercel.app` and check:
   - Migrate the DB layer to **Postgres** (Neon / Supabase).
 - **LLD Sandbox**: `/usr/bin/bwrap` isn't available on Vercel, so [sandbox.py](file:///home/singhvi28/Desktop/sd-interview-hp/sd-interview-hp/backend/app/sandbox.py) automatically falls back to `sys.executable` + `sys.addaudithook` + POSIX `resource` limits in `/tmp`.
 
-
-
 ---
 
-# Detailed Conversation Transcript 03: SD Interview Studio (GitHub Publish, Fly.io Deployment & README Update)
+# Detailed Conversation Transcript 03: SD Interview Studio (GitHub Publish, Fly.io Deployment, CI/CD, Interview Notes & Minimal UX)
 
 - **Conversation ID**: `1b5539c4-aeee-4395-86b4-0d6d4d30ecd8`
 - **Source Log**: `/home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/logs/transcript_full.jsonl`
-- **Total Events**: 105 (8 User Prompts, 41 Planner Responses, 50 Tool Outputs, 6 System Messages, 0 Checkpoints)
-- **Token Totals**: Input `130,165` | Cache Read `1,850,732` | Output `16,274`
+- **Total Events**: 230 (16 User Prompts, 86 Planner Responses, 117 Tool Outputs, 11 System Messages, 0 Checkpoints)
+- **Token Totals**: Input `824,738` | Cache Read `7,646,671` | Output `77,217`
 
 ## Table of Contents (User Prompts)
 
@@ -29000,6 +28998,14 @@ Open `https://sd-interview-frontend.vercel.app` and check:
 6. [Prompt #6 (Step 79, `2026-12-10T15:45:40Z`)](#s3-user-prompt-6-step-79) — <USER_REQUEST> do it but remove the part ▲ Deploying Frontend & Backend Separately on Vercel </US...
 7. [Prompt #7 (Step 86, `2026-12-10T15:49:37Z`)](#s3-user-prompt-7-step-86) — <USER_REQUEST> why am I seeing this? </USER_REQUEST> <ADDITIONAL_METADATA> The current local time...
 8. [Prompt #8 (Step 92, `2026-12-10T15:58:22Z`)](#s3-user-prompt-8-step-92) — <USER_REQUEST> append the transcipt of this coversation to @[CONVERSATION_TRANSCRIPT.md] </USER_R...
+9. [Prompt #9 (Step 109, `2026-12-10T16:00:26Z`)](#s3-user-prompt-9-step-109) — <USER_REQUEST> yes </USER_REQUEST> <ADDITIONAL_METADATA> The current local time is: 2026-12-10T21...
+10. [Prompt #10 (Step 113, `2026-12-11T05:56:59Z`)](#s3-user-prompt-10-step-113) — <USER_REQUEST> setup a github actions ci/cd pipeline </USER_REQUEST> <ADDITIONAL_METADATA> The cu...
+11. [Prompt #11 (Step 142, `2026-12-11T06:10:32Z`)](#s3-user-prompt-11-step-142) — <USER_REQUEST> /interview-notes uipdate the @[ARCH.md] and NOTES.md files </USER_REQUEST> <ADDITI...
+12. [Prompt #12 (Step 174, `2026-12-12T14:05:47Z`)](#s3-user-prompt-12-step-174) — <USER_REQUEST> /plan plan to improve the UX flow of the project but still keep it minimal with a ...
+13. [Prompt #13 (Step 188, `2026-12-12T14:17:05Z`)](#s3-user-prompt-13-step-188) — <USER_REQUEST> /plan 1. reopen the setup modal 2. also add why I built this project by going thru...
+14. [Prompt #14 (Step 194, `2026-12-12T14:18:55Z`)](#s3-user-prompt-14-step-194) — <USER_REQUEST> /plan explain the plan to me here in chat itself in short </USER_REQUEST> <ADDITIO...
+15. [Prompt #15 (Step 196, `2026-12-12T14:19:29Z`)](#s3-user-prompt-15-step-196) — <USER_REQUEST> gp ahead </USER_REQUEST> <ADDITIONAL_METADATA> The current local time is: 2026-12-...
+16. [Prompt #16 (Step 224, `2026-12-12T14:24:20Z`)](#s3-user-prompt-16-step-224) — <USER_REQUEST> do it and then update the current conversation's transcript to @[CONVERSATION_TRAN...
 
 ---
 
@@ -32414,6 +32420,5778 @@ Initial thought was to write a script for formatting the transcript directly int
   "CommandLine": "python3 - <<'PY'\nimport json\nimport re\n\nlog_path = \"/home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/logs/transcript_full.jsonl\"\nout_path = \"/home/singhvi28/Desktop/sd-interview/CONVERSATION_TRANSCRIPT.md\"\n\nevents = []\nwith open(log_path, \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        line = line.strip()\n        if line:\n            events.append(json.loads(line))\n\ndef sanitize(text: str) -> str:\n    if not text:\n        return \"\"\n    text = re.sub(r\"(set-cookie:\\s*_gh_sess=)[^\\s;]+\", r\"\\1<redacted>\", text, flags=re.IGNORECASE)\n    return text\n\nuser_count = sum(1 for e in events if e.get(\"type\") == \"USER_INPUT\")\nplanner_count = sum(1 for e in events if e.get(\"type\") == \"PLANNER_RESPONSE\")\ntool_count = sum(1 for e in events if e.get(\"type\") == \"GENERIC\")\nsys_count = sum(1 for e in events if e.get(\"type\") == \"SYSTEM_MESSAGE\")\ntotal_in = sum(e.get(\"input_tokens\", 0) or 0 for e in events)\ntotal_cache = sum(e.get(\"cache_read_tokens\", 0) or 0 for e in events)\ntotal_out = sum(e.get(\"output_tokens\", 0) or 0 for e in events)\n\nlines = []\nlines.append(\"\\n\\n---\\n\")\nlines.append(\"# Detailed Conversation Transcript 03: SD Interview Studio (GitHub Publish, Fly.io Deployment & README Update)\\n\")\nlines.append(\"- **Conversation ID**: `1b5539c4-aeee-4395-86b4-0d6d4d30ecd8`\")\nlines.append(f\"- **Source Log**: `{log_path}`\")\nlines.append(f\"- **Total Events**: {len(events)} ({user_count} User Prompts, {planner_count} Planner Responses, {tool_count} Tool Outputs, {sys_count} System Messages, 0 Checkpoints)\")\nlines.append(f\"- **Token Totals**: Input `{total_in:,}` | Cache Read `{total_cache:,}` | Output `{total_out:,}`\\n\")\nlines.append(\"## Table of Contents (User Prompts)\\n\")\n\nprompt_idx = 0\nfor e in events:\n    if e.get(\"type\") == \"USER_INPUT\":\n        prompt_idx += 1\n        step = e.get(\"step_index\", 0)\n        ts = e.get(\"created_at\", \"\")\n        preview = \" \".join((e.get(\"content\") or \"\").split())\n        if len(preview) > 100:\n            preview = preview[:97] + \"...\"\n        lines.append(f\"{prompt_idx}. [Prompt #{prompt_idx} (Step {step}, `{ts}`)](#s3-user-prompt-{prompt_idx}-step-{step}) — {preview}\")\n\nlines.append(\"\\n---\\n\")\n\nprompt_idx = 0\nfor e in events:\n    etype = e.get(\"type\")\n    step = e.get(\"step_index\", 0)\n    ts = e.get(\"created_at\", \"\")\n\n    if etype == \"USER_INPUT\":\n        prompt_idx += 1\n        lines.append(f'<a id=\"s3-user-prompt-{prompt_idx}-step-{step}\"></a>')\n        lines.append(f\"## 👤 User Prompt #{prompt_idx} (Step {step} — `{ts}`)\\n\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"\\n---\\n\")\n\n    elif etype == \"PLANNER_RESPONSE\":\n        inp = e.get(\"input_tokens\", 0) or 0\n        cr = e.get(\"cache_read_tokens\", 0) or 0\n        out = e.get(\"output_tokens\", 0) or 0\n        lines.append(f\"### 🤖 Agent Turn (Step {step} — `{ts}`)\")\n        lines.append(f\"*Tokens: input={inp:,}, cache_read={cr:,}, output={out:,}*\\n\")\n        thinking = sanitize(e.get(\"thinking\") or \"\").strip()\n        if thinking:\n            lines.append(\"<details>\\n<summary>💭 Thinking</summary>\\n\")\n            lines.append(thinking)\n            lines.append(\"\\n</details>\\n\")\n        content = sanitize(e.get(\"content\") or \"\").strip()\n        if content:\n            lines.append(content)\n            lines.append(\"\")\n        for tc in e.get(\"tool_calls\") or []:\n            tname = tc.get(\"name\", \"unknown\")\n            targs = tc.get(\"args\", {})\n            lines.append(f\"#### 🛠️ Tool Call: `{tname}`\\n\")\n            lines.append(\"```json\")\n            lines.append(sanitize(json.dumps(targs, indent=2, ensure_ascii=False)))\n            lines.append(\"```\\n\")\n\n    elif etype == \"GENERIC\":\n        lines.append(f\"#### 🔧 Tool Output (Step {step} — `{ts}`)\\n\")\n        lines.append(\"```text\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"```\\n\")\n\n    elif etype == \"SYSTEM_MESSAGE\":\n        lines.append(f\"#### ⚙️ System Message (Step {step} — `{ts}`)\\n\")\n        lines.append(\"```text\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"```\\n\")\n\nappendix = \"\\n\".join(lines) + \"\\n\"\nwith open(out_path, \"a\", encoding=\"utf-8\") as f:\n    f.write(appendix)\n\nprint(f\"Appended {len(lines)} lines ({len(appendix):,} bytes) for {len(events)} events ({prompt_idx} user prompts).\")\nPY",
   "WaitMsBeforeAsync": 10000,
   "toolSummary": "Append Session 3 transcript to CONVERSATION_TRANSCRIPT.md"
+}
+```
+
+#### 🔧 Tool Output (Step 105 — `2026-12-10T15:59:48Z`)
+
+```text
+Created At: 2026-12-10T21:29:48+05:30
+Completed At: 2026-12-10T21:29:48+05:30
+Command exited with code 0.
+
+Command output:
+Appended 635 lines (173,863 bytes) for 105 events (8 user prompts).
+```
+
+### 🤖 Agent Turn (Step 106 — `2026-12-10T15:59:48Z`)
+*Tokens: input=2,454, cache_read=72,707, output=128*
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "git diff --stat CONVERSATION_TRANSCRIPT.md && echo \"---TAIL---\" && tail -n 15 /home/singhvi28/Desktop/sd-interview/CONVERSATION_TRANSCRIPT.md",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Verify appended transcript"
+}
+```
+
+#### 🔧 Tool Output (Step 107 — `2026-12-10T15:59:58Z`)
+
+```text
+Created At: 2026-12-10T21:29:58+05:30
+Completed At: 2026-12-10T21:29:59+05:30
+Command exited with code 0.
+
+Command output:
+ CONVERSATION_TRANSCRIPT.md | 3438 ++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 3438 insertions(+)
+---TAIL---
+
+Initial thought was to write a script for formatting the transcript directly into the target markdown structure. Realized that unmasked session headers in the tool outputs risk leaking temporary cookies, requiring explicit sanitization during the string processing step.
+
+</details>
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "python3 - <<'PY'\nimport json\nimport re\n\nlog_path = \"/home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/logs/transcript_full.jsonl\"\nout_path = \"/home/singhvi28/Desktop/sd-interview/CONVERSATION_TRANSCRIPT.md\"\n\nevents = []\nwith open(log_path, \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        line = line.strip()\n        if line:\n            events.append(json.loads(line))\n\ndef sanitize(text: str) -> str:\n    if not text:\n        return \"\"\n    text = re.sub(r\"(set-cookie:\\s*_gh_sess=)[^\\s;]+\", r\"\\1<redacted>\", text, flags=re.IGNORECASE)\n    return text\n\nuser_count = sum(1 for e in events if e.get(\"type\") == \"USER_INPUT\")\nplanner_count = sum(1 for e in events if e.get(\"type\") == \"PLANNER_RESPONSE\")\ntool_count = sum(1 for e in events if e.get(\"type\") == \"GENERIC\")\nsys_count = sum(1 for e in events if e.get(\"type\") == \"SYSTEM_MESSAGE\")\ntotal_in = sum(e.get(\"input_tokens\", 0) or 0 for e in events)\ntotal_cache = sum(e.get(\"cache_read_tokens\", 0) or 0 for e in events)\ntotal_out = sum(e.get(\"output_tokens\", 0) or 0 for e in events)\n\nlines = []\nlines.append(\"\\n\\n---\\n\")\nlines.append(\"# Detailed Conversation Transcript 03: SD Interview Studio (GitHub Publish, Fly.io Deployment & README Update)\\n\")\nlines.append(\"- **Conversation ID**: `1b5539c4-aeee-4395-86b4-0d6d4d30ecd8`\")\nlines.append(f\"- **Source Log**: `{log_path}`\")\nlines.append(f\"- **Total Events**: {len(events)} ({user_count} User Prompts, {planner_count} Planner Responses, {tool_count} Tool Outputs, {sys_count} System Messages, 0 Checkpoints)\")\nlines.append(f\"- **Token Totals**: Input `{total_in:,}` | Cache Read `{total_cache:,}` | Output `{total_out:,}`\\n\")\nlines.append(\"## Table of Contents (User Prompts)\\n\")\n\nprompt_idx = 0\nfor e in events:\n    if e.get(\"type\") == \"USER_INPUT\":\n        prompt_idx += 1\n        step = e.get(\"step_index\", 0)\n        ts = e.get(\"created_at\", \"\")\n        preview = \" \".join((e.get(\"content\") or \"\").split())\n        if len(preview) > 100:\n            preview = preview[:97] + \"...\"\n        lines.append(f\"{prompt_idx}. [Prompt #{prompt_idx} (Step {step}, `{ts}`)](#s3-user-prompt-{prompt_idx}-step-{step}) — {preview}\")\n\nlines.append(\"\\n---\\n\")\n\nprompt_idx = 0\nfor e in events:\n    etype = e.get(\"type\")\n    step = e.get(\"step_index\", 0)\n    ts = e.get(\"created_at\", \"\")\n\n    if etype == \"USER_INPUT\":\n        prompt_idx += 1\n        lines.append(f'<a id=\"s3-user-prompt-{prompt_idx}-step-{step}\"></a>')\n        lines.append(f\"## 👤 User Prompt #{prompt_idx} (Step {step} — `{ts}`)\\n\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"\\n---\\n\")\n\n    elif etype == \"PLANNER_RESPONSE\":\n        inp = e.get(\"input_tokens\", 0) or 0\n        cr = e.get(\"cache_read_tokens\", 0) or 0\n        out = e.get(\"output_tokens\", 0) or 0\n        lines.append(f\"### 🤖 Agent Turn (Step {step} — `{ts}`)\")\n        lines.append(f\"*Tokens: input={inp:,}, cache_read={cr:,}, output={out:,}*\\n\")\n        thinking = sanitize(e.get(\"thinking\") or \"\").strip()\n        if thinking:\n            lines.append(\"<details>\\n<summary>💭 Thinking</summary>\\n\")\n            lines.append(thinking)\n            lines.append(\"\\n</details>\\n\")\n        content = sanitize(e.get(\"content\") or \"\").strip()\n        if content:\n            lines.append(content)\n            lines.append(\"\")\n        for tc in e.get(\"tool_calls\") or []:\n            tname = tc.get(\"name\", \"unknown\")\n            targs = tc.get(\"args\", {})\n            lines.append(f\"#### 🛠️ Tool Call: `{tname}`\\n\")\n            lines.append(\"```json\")\n            lines.append(sanitize(json.dumps(targs, indent=2, ensure_ascii=False)))\n            lines.append(\"```\\n\")\n\n    elif etype == \"GENERIC\":\n        lines.append(f\"#### 🔧 Tool Output (Step {step} — `{ts}`)\\n\")\n        lines.append(\"```text\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"```\\n\")\n\n    elif etype == \"SYSTEM_MESSAGE\":\n        lines.append(f\"#### ⚙️ System Message (Step {step} — `{ts}`)\\n\")\n        lines.append(\"```text\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"```\\n\")\n\nappendix = \"\\n\".join(lines) + \"\\n\"\nwith open(out_path, \"a\", encoding=\"utf-8\") as f:\n    f.write(appendix)\n\nprint(f\"Appended {len(lines)} lines ({len(appendix):,} bytes) for {len(events)} events ({prompt_idx} user prompts).\")\nPY",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Append Session 3 transcript to CONVERSATION_TRANSCRIPT.md"
+}
+```
+```
+
+### 🤖 Agent Turn (Step 108 — `2026-12-10T15:59:59Z`)
+*Tokens: input=3,615, cache_read=73,463, output=142*
+
+Appended this session's transcript (**Detailed Conversation Transcript 03**, 105 events / 8 user prompts, +3,438 lines) to [CONVERSATION_TRANSCRIPT.md](file:///home/singhvi28/Desktop/sd-interview/CONVERSATION_TRANSCRIPT.md) matching the Session 2 format (with session cookies redacted).
+
+Let me know if you'd like me to commit and push this update to `main`.
+
+<a id="s3-user-prompt-9-step-109"></a>
+## 👤 User Prompt #9 (Step 109 — `2026-12-10T16:00:26Z`)
+
+<USER_REQUEST>
+yes
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-10T21:30:26+05:30.
+</ADDITIONAL_METADATA>
+
+---
+
+### 🤖 Agent Turn (Step 110 — `2026-12-10T16:00:27Z`)
+*Tokens: input=77,634, cache_read=0, output=107*
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "git add CONVERSATION_TRANSCRIPT.md && git commit -m \"docs: Append session 3 transcript to CONVERSATION_TRANSCRIPT.md\" && git push origin main",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Commit and push CONVERSATION_TRANSCRIPT.md"
+}
+```
+
+#### 🔧 Tool Output (Step 111 — `2026-12-10T16:00:54Z`)
+
+```text
+Created At: 2026-12-10T21:30:54+05:30
+Completed At: 2026-12-10T21:31:03+05:30
+Command exited with code 0.
+
+Command output:
+[main 7f8c746] docs: Append session 3 transcript to CONVERSATION_TRANSCRIPT.md
+ 1 file changed, 3438 insertions(+)
+Enumerating objects: 5, done.
+Counting objects:  20% (1/5)Counting objects:  40% (2/5)Counting objects:  60% (3/5)Counting objects:  80% (4/5)Counting objects: 100% (5/5)Counting objects: 100% (5/5), done.
+Delta compression using up to 16 threads
+Compressing objects:  33% (1/3)Compressing objects:  66% (2/3)Compressing objects: 100% (3/3)Compressing objects: 100% (3/3), done.
+Writing objects:  33% (1/3)Writing objects:  66% (2/3)Writing objects: 100% (3/3)Writing objects: 100% (3/3), 39.97 KiB | 1.90 MiB/s, done.
+Total 3 (delta 2), reused 0 (delta 0), pack-reused 0
+remote: Resolving deltas:   0% (0/2)        remote: Resolving deltas:  50% (1/2)        remote: Resolving deltas: 100% (2/2)        remote: Resolving deltas: 100% (2/2), completed with 2 local objects.        
+To https://github.com/singhvi28/sd-interview.git
+   7b85f02..7f8c746  main -> main
+```
+
+### 🤖 Agent Turn (Step 112 — `2026-12-10T16:01:03Z`)
+*Tokens: input=2,605, cache_read=75,243, output=86*
+
+Committed and pushed [CONVERSATION_TRANSCRIPT.md](file:///home/singhvi28/Desktop/sd-interview/CONVERSATION_TRANSCRIPT.md) to `main` (`7f8c746`): https://github.com/singhvi28/sd-interview
+
+<a id="s3-user-prompt-10-step-113"></a>
+## 👤 User Prompt #10 (Step 113 — `2026-12-11T05:56:59Z`)
+
+<USER_REQUEST>
+setup a github actions ci/cd pipeline
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-11T11:26:59+05:30.
+</ADDITIONAL_METADATA>
+
+---
+
+### 🤖 Agent Turn (Step 114 — `2026-12-11T05:56:59Z`)
+*Tokens: input=78,013, cache_read=0, output=223*
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/.github/workflows/fly-deploy.yml"
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "ls -la backend/tests/ backend/tests/e2e/ && gh secret list --repo singhvi28/sd-interview 2>&1",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Check test suite and GitHub repo secrets"
+}
+```
+
+#### 🔧 Tool Output (Step 115 — `2026-12-11T05:57:06Z`)
+
+```text
+Created At: 2026-12-11T11:27:06+05:30
+Completed At: 2026-12-11T11:27:08+05:30
+Showing lines 1-19 of 19
+1: # See https://docs.fly.io/launch/continuous-deployment-with-github-actions
+2: 
+3: name: Fly Deploy
+4: on:
+5:   push:
+6:     branches:
+7:       - main
+8:       - master
+9: jobs:
+10:   deploy:
+11:     name: Deploy app
+12:     runs-on: ubuntu-latest
+13:     concurrency: deploy-group    # optional: ensure only one action runs at a time
+14:     steps:
+15:       - uses: actions/checkout@v4
+16:       - uses: superfly/flyctl-actions/setup-flyctl@master
+17:       - run: flyctl deploy --remote-only
+18:         env:
+19:           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+```
+
+#### 🔧 Tool Output (Step 116 — `2026-12-11T05:57:07Z`)
+
+```text
+Created At: 2026-12-11T11:27:07+05:30
+Completed At: 2026-12-11T11:27:10+05:30
+Command exited with code 0.
+
+Command output:
+backend/tests/:
+total 104
+drwxrwxr-x 4 singhvi28 singhvi28  4096 Dec 10 20:14 .
+drwxrwxr-x 4 singhvi28 singhvi28  4096 Dec 10 20:14 ..
+drwxr-xr-x 3 singhvi28 singhvi28  4096 Oct 21 10:39 e2e
+drwxrwxr-x 2 singhvi28 singhvi28  4096 Dec 10 20:28 __pycache__
+-rw-r--r-- 1 singhvi28 singhvi28  1056 Dec 10 20:28 test_agy_manager.py
+-rw-rw-r-- 1 singhvi28 singhvi28  2045 Dec 10 20:14 test_auth.py
+-rw-r--r-- 1 singhvi28 singhvi28  1853 Oct 20 15:58 test_code_runner.py
+-rw-r--r-- 1 singhvi28 singhvi28  4341 Oct 21 10:24 test_e2e_interview.py
+-rw-r--r-- 1 singhvi28 singhvi28  2475 Dec 10 20:28 test_evaluator.py
+-rw-r--r-- 1 singhvi28 singhvi28  5623 Oct 21 10:16 test_filler_tracker.py
+-rw-r--r-- 1 singhvi28 singhvi28  4391 Oct 21 10:06 test_graph_extractor.py
+-rw-r--r-- 1 singhvi28 singhvi28  7799 Dec 10 20:28 test_persistence.py
+-rw-r--r-- 1 singhvi28 singhvi28  4319 Dec 10 20:14 test_providers.py
+-rw-r--r-- 1 singhvi28 singhvi28  2418 Oct 21 09:55 test_sandbox.py
+-rw-r--r-- 1 singhvi28 singhvi28  4688 Dec 10 20:28 test_security_headers.py
+-rw-r--r-- 1 singhvi28 singhvi28  2110 Oct 21 09:59 test_sentence_chunker.py
+-rw-r--r-- 1 singhvi28 singhvi28 16009 Dec 10 20:28 test_session_actor.py
+
+backend/tests/e2e/:
+total 36
+drwxr-xr-x 3 singhvi28 singhvi28 4096 Oct 21 10:39 .
+drwxrwxr-x 4 singhvi28 singhvi28 4096 Dec 10 20:14 ..
+-rw-r--r-- 1 singhvi28 singhvi28   36 Oct 21 10:24 __init__.py
+drwxrwxr-x 2 singhvi28 singhvi28 4096 Dec 10 20:28 __pycache__
+-rw-r--r-- 1 singhvi28 singhvi28 7988 Dec 10 20:28 test_chaos_concurrency.py
+-rw-r--r-- 1 singhvi28 singhvi28 7804 Dec 10 20:28 test_full_duplex_protocol.py
+-rw-r--r-- 1 singhvi28 singhvi28 1579 Dec 10 20:28 test_live_smoke.py
+NAME           UPDATED           
+FLY_API_TOKEN  about 14 hours ago
+```
+
+### 🤖 Agent Turn (Step 117 — `2026-12-11T05:57:10Z`)
+*Tokens: input=3,523, cache_read=75,964, output=251*
+
+<details>
+<summary>💭 Thinking</summary>
+
+`FLY_API_TOKEN` is already configured as a repository secret, yet workflows deploy blindly on every push without verifying test status. Examining past pipeline executions and executing tests locally to isolate required dependencies and failure points.
+
+</details>
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "gh run list --repo singhvi28/sd-interview --limit 5 2>&1; echo \"---LOCAL TESTS---\"; PYTHONPATH=backend USE_FAKE_LLM=1 python3 -m unittest discover -s backend/tests -v 2>&1 | tail -n 40",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Check recent GH Actions runs and run local tests"
+}
+```
+
+#### 🔧 Tool Output (Step 118 — `2026-12-11T05:57:16Z`)
+
+```text
+Created At: 2026-12-11T11:27:16+05:30
+Completed At: 2026-12-11T11:27:24+05:30
+Command exited with code 0.
+
+Command output:
+⣾⣽⣻⢿⡿⣟⣯⣷⣾⣽⣻⢿⡿⣟⣯⣷STATUS  TITLE         WORKFLOW    BRANCH  EVENT  ID          ELAPSED  AGE       
+✓       docs: App...  Fly Deploy  main    push   4858736...  48s      about 1...
+✓       chore(dep...  Fly Deploy  main    push   4858448...  1m48s    about 1...
+---LOCAL TESTS---
+INFO:session_actor:SessionActor [test_no_flicker] loop cancelled.
+ok
+test_provider_error_emits_error_envelope (test_session_actor.TestSessionActor.test_provider_error_emits_error_envelope)
+Verifies that LLM provider exceptions emit an explicit 'error' envelope ... INFO:session_actor:SessionActor [test_error_envelope] loop started.
+INFO:session_actor:Actor [test_error_envelope] transition: idle -> generating
+ERROR:session_actor:Failed to start interviewer session [test_error_envelope]: Invalid GEMINI_API_KEY
+Traceback (most recent call last):
+  File "/home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py", line 377, in _action_start
+    async for chunk in self.provider.send_turn(
+  File "/home/singhvi28/Desktop/sd-interview/backend/tests/test_session_actor.py", line 326, in send_turn
+    raise RuntimeError("Invalid GEMINI_API_KEY")
+RuntimeError: Invalid GEMINI_API_KEY
+INFO:session_actor:Actor [test_error_envelope] transition: generating -> listening
+INFO:session_actor:SessionActor [test_error_envelope] loop cancelled.
+ok
+test_state_machine_and_ring_buffer (test_session_actor.TestSessionActor.test_state_machine_and_ring_buffer) ... INFO:session_actor:Actor [test_sess_01] transition: idle -> listening
+ok
+test_system_prompt_persisted_across_turns_and_multimodal_png_snapshot (test_session_actor.TestSessionActor.test_system_prompt_persisted_across_turns_and_multimodal_png_snapshot)
+Verifies that stateless providers (like GeminiProvider) receive the full ... INFO:session_actor:SessionActor [test_sys_prompt_persist] loop started.
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: idle -> generating
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: generating -> speaking
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: speaking -> listening
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: listening -> generating
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: generating -> speaking
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: speaking -> listening
+INFO:session_actor:SessionActor [test_sys_prompt_persist] loop cancelled.
+ok
+
+======================================================================
+FAIL: test_gemini_provider_maps_default_model_alias (test_providers.TestProviders.test_gemini_provider_maps_default_model_alias)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/singhvi28/Desktop/sd-interview/backend/tests/test_providers.py", line 91, in test_gemini_provider_maps_default_model_alias
+    self.assertIsInstance(gemini, GeminiProvider)
+AssertionError: <app.providers.fake_provider.FakeProvider object at 0x7d1ccfaf2c60> is not an instance of <class 'app.providers.gemini_provider.GeminiProvider'>
+
+----------------------------------------------------------------------
+Ran 57 tests in 4.154s
+
+FAILED (failures=1, skipped=2)
+```
+
+### 🤖 Agent Turn (Step 119 — `2026-12-11T05:57:24Z`)
+*Tokens: input=3,272, cache_read=77,438, output=212*
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "PYTHONPATH=backend python3 -m unittest discover -s backend/tests 2>&1 | tail -n 25; echo \"---TEST IMPORTS---\"; grep -rhE '^(import |from )' backend/tests/ | sort -u",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Run backend tests cleanly and check test imports"
+}
+```
+
+#### 🔧 Tool Output (Step 120 — `2026-12-11T05:57:30Z`)
+
+```text
+Created At: 2026-12-11T11:27:30+05:30
+Completed At: 2026-12-11T11:27:35+05:30
+Command exited with code 0.
+
+Command output:
+.INFO:session_actor:SessionActor [test_error_envelope] loop started.
+INFO:session_actor:Actor [test_error_envelope] transition: idle -> generating
+ERROR:session_actor:Failed to start interviewer session [test_error_envelope]: Invalid GEMINI_API_KEY
+Traceback (most recent call last):
+  File "/home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py", line 377, in _action_start
+    async for chunk in self.provider.send_turn(
+  File "/home/singhvi28/Desktop/sd-interview/backend/tests/test_session_actor.py", line 326, in send_turn
+    raise RuntimeError("Invalid GEMINI_API_KEY")
+RuntimeError: Invalid GEMINI_API_KEY
+INFO:session_actor:Actor [test_error_envelope] transition: generating -> listening
+INFO:session_actor:SessionActor [test_error_envelope] loop cancelled.
+.INFO:session_actor:Actor [test_sess_01] transition: idle -> listening
+.INFO:session_actor:SessionActor [test_sys_prompt_persist] loop started.
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: idle -> generating
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: generating -> speaking
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: speaking -> listening
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: listening -> generating
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: generating -> speaking
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: speaking -> listening
+INFO:session_actor:SessionActor [test_sys_prompt_persist] loop cancelled.
+.
+----------------------------------------------------------------------
+Ran 57 tests in 4.135s
+
+OK (skipped=2)
+---TEST IMPORTS---
+grep: backend/tests/__pycache__/test_sandbox.cpython-312.pyc: binary file matches
+grep: backend/tests/__pycache__/test_code_runner.cpython-312.pyc: binary file matches
+from app.agy_manager import AgySession
+from app.analysis.arch_lint import lint_architecture
+from app.analysis.graph_extractor import extract_graph
+from app.auth import issue_ws_token
+from app.auth import issue_ws_token, verify_and_consume_ws_token, is_allowed_origin
+from app.code_runner import PythonCodeRunner
+from app.config import AGY_BIN, DEFAULT_MODEL
+from app.config import ALLOWED_ORIGINS, HOST
+from app.config import DEFAULT_MODEL, GEMINI_MODEL
+from app.conversation import InterviewCoordinator
+from app.db.database import init_db, get_db_connection, checkpoint_wal, SCHEMA_VERSION
+from app.db import init_db
+from app.db.models import SessionRecord, TurnRecord
+from app.db.repository import SessionRepository
+from app.filler_tracker import FillerWordTracker
+from app import auth
+from app.main import app
+from app.main import app, active_sessions
+from app.problems import get_hld_problem, build_hld_interviewer_prompt
+from app.providers.base import LLMProvider
+from app.providers.context_manager import RollingContextManager
+from app.providers.fake_provider import FakeProvider
+from app.providers.gemini_provider import GeminiProvider
+from app.providers import get_provider
+from app.report_generator import InterviewReportGenerator
+from app.report_generator import InterviewReportGenerator, validate_report_citations
+from app.sandbox import SandboxRunner
+from app.sentence_chunker import SentenceChunker
+from app.session_actor import SessionActor, ActorState
+from fastapi.testclient import TestClient
+from solution import add
+from starlette.websockets import WebSocketDisconnect
+from unittest.mock import AsyncMock, MagicMock
+import asyncio
+import os
+import os, time
+import shutil
+import tempfile
+import time
+import unittest
+import urllib.request
+import uuid
+```
+
+### 🤖 Agent Turn (Step 121 — `2026-12-11T05:57:36Z`)
+*Tokens: input=3,235, cache_read=78,661, output=1,931*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Initial assumption was that test failures stemmed from missing dependencies, specifically `httpx` required by the framework test client. However, dependency trees include `httpx` transitively via client libraries, making explicit installation redundant. Discovery mechanisms point toward executing tests explicitly through standard runners rather than manual path specifications.
+
+Discovery routines reveal test suites execute completely through standard test runners. Designing a unified workflow configuration requires structuring separate jobs for backend verification and frontend compilation, with path filters omitting documentation changes from triggering unnecessary deployments.
+
+</details>
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "in_progress",
+      "title": "Create CI/CD GitHub Actions workflow"
+    },
+    {
+      "status": "pending",
+      "title": "Verify backend tests and frontend build"
+    },
+    {
+      "status": "pending",
+      "title": "Commit, push, and verify pipeline run"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "Content": "name: CI/CD\n\non:\n  push:\n    branches:\n      - main\n    paths-ignore:\n      - '**.md'\n  pull_request:\n    branches:\n      - main\n    paths-ignore:\n      - '**.md'\n  workflow_dispatch:\n\npermissions:\n  contents: read\n\njobs:\n  backend-test:\n    name: Backend Tests (Python 3.12)\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v4\n\n      - name: Set up Python 3.12\n        uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n          cache: 'pip'\n          cache-dependency-path: backend/requirements.txt\n\n      - name: Install backend dependencies\n        run: |\n          python -m pip install --upgrade pip\n          pip install -r backend/requirements.txt httpx\n\n      - name: Run backend & E2E test suite\n        env:\n          PYTHONPATH: backend\n        run: python -m unittest discover -s backend/tests -v\n\n  frontend-build:\n    name: Frontend Typecheck & Build (Node 20)\n    runs-on: ubuntu-latest\n    defaults:\n      run:\n        working-directory: frontend\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v4\n\n      - name: Set up Node.js 20\n        uses: actions/setup-node@v4\n        with:\n          node-version: '20'\n          cache: 'npm'\n          cache-dependency-path: frontend/package-lock.json\n\n      - name: Install frontend dependencies\n        run: npm ci\n\n      - name: Typecheck & build production bundle\n        run: npm run build\n\n  deploy:\n    name: Deploy to Fly.io\n    needs: [backend-test, frontend-build]\n    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')\n    runs-on: ubuntu-latest\n    concurrency:\n      group: deploy-production\n      cancel-in-progress: false\n    environment:\n      name: production\n      url: https://sd-interview.fly.dev\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v4\n\n      - name: Set up flyctl\n        uses: superfly/flyctl-actions/setup-flyctl@master\n\n      - name: Deploy to Fly.io\n        run: flyctl deploy --remote-only --ha=false\n        env:\n          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}\n\n      - name: Verify live health endpoint\n        run: |\n          for i in 1 2 3 4 5; do\n            RESP=$(curl -fsSL https://sd-interview.fly.dev/api/health || true)\n            echo \"Attempt $i: $RESP\"\n            if echo \"$RESP\" | grep -q '\"status\":\"ok\"'; then\n              echo \"Health check passed!\"\n              exit 0\n            fi\n            sleep 5\n          done\n          echo \"Health check failed after 5 attempts\"\n          exit 1\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/Desktop/sd-interview/.github/workflows/ci-cd.yml"
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "rm -f /home/singhvi28/Desktop/sd-interview/.github/workflows/fly-deploy.yml",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Remove old fly-deploy.yml workflow"
+}
+```
+
+#### 🔧 Tool Output (Step 122 — `2026-12-11T05:57:46Z`)
+
+```text
+Created At: 2026-12-11T11:27:46+05:30
+Completed At: 2026-12-11T11:27:52+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 123 — `2026-12-11T05:57:51Z`)
+
+```text
+Created At: 2026-12-11T11:27:51+05:30
+Completed At: 2026-12-11T11:27:52+05:30
+Created file.
+```
+
+#### 🔧 Tool Output (Step 124 — `2026-12-11T05:57:51Z`)
+
+```text
+Created At: 2026-12-11T11:27:51+05:30
+Completed At: 2026-12-11T11:27:52+05:30
+Command exited with code 0.
+
+No output from the command.
+```
+
+### 🤖 Agent Turn (Step 125 — `2026-12-11T05:57:52Z`)
+*Tokens: input=4,052, cache_read=79,847, output=302*
+
+Created [.github/workflows/ci-cd.yml](file:///home/singhvi28/Desktop/sd-interview/.github/workflows/ci-cd.yml) replacing the basic `fly-deploy.yml` with parallel backend tests, frontend typecheck/build, gated Fly.io deployment, and post-deploy health checks. Next, validating the workflow and verifying the frontend build locally.
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Create CI/CD GitHub Actions workflow"
+    },
+    {
+      "status": "in_progress",
+      "title": "Verify backend tests and frontend build"
+    },
+    {
+      "status": "pending",
+      "title": "Commit, push, and verify pipeline run"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "python3 -c \"import yaml; yaml.safe_load(open('.github/workflows/ci-cd.yml')); print('YAML valid')\" 2>&1 || true; cd frontend && npm run build",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Validate YAML and run frontend build"
+}
+```
+
+#### 🔧 Tool Output (Step 126 — `2026-12-11T05:57:59Z`)
+
+```text
+Created At: 2026-12-11T11:27:59+05:30
+Completed At: 2026-12-11T11:28:00+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 127 — `2026-12-11T05:57:59Z`)
+
+```text
+Created At: 2026-12-11T11:27:59+05:30
+Tool is running as a background task with task id: 1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-127
+Task Description: python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci-cd.yml')); print('YAML valid')" 2>&1 || true; cd frontend && npm run build
+Task logs are available at: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-127.log
+Log output:
+<truncated 7 lines>
+-react/dist/esm/shared/src/utils/toKebabtransforming (2016) node_modules/@excalidraw/excalidraw/dist/prod/locales/mr-INtransforming (2052) node_modules/lucide-react/dist/esm/shared/src/build/defaulttransforming (2118) node_modules/mdast-util-from-markdown/index.jstransforming (2202) node_modules/hast-util-whitespace/lib/index.jstransforming (2327) node_modules/micromark-util-decode-string/index.jstransforming (2722) node_modules/uuid/dist/index.jstransforming (2742) node_modules/katex/dist/katex.mjstransforming (2760) node_modules/mermaid/node_modules/@braintree/sanitize-url/dtransforming (3347) node_modules/use-callback-ref/dist/es2015/assignRef.jstransforming (3372) node_modules/hachure-fill/bin/hachure.jstransforming (3634) node_modules/micromark-core-commonmark/index.jstransforming (3645) node_modules/d3-format/src/formatDecimal.jstransforming (4088) node_modules/micromark-core-commonmark/lib/block-quote.jstransforming (4339) node_modules/d3-sankey/node_modules/d3-shape/src/noop.js
+```
+
+### 🤖 Agent Turn (Step 128 — `2026-12-11T05:58:10Z`)
+*Tokens: input=2,899, cache_read=81,850, output=28*
+
+Waiting for the frontend typecheck and production build to finish...
+
+#### ⚙️ System Message (Step 129 — `2026-12-11T05:58:16Z`)
+
+```text
+The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.
+
+<SYSTEM_MESSAGE>
+[Message] timestamp=2026-12-11T05:58:15Z sender=1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-127 priority=MESSAGE_PRIORITY_HIGH content=Task id "1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-127" finished with result:
+The tool's output was truncated due to being too long. You can find the full output in a file at file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/steps/127/output.txt.
+
+Here is a preview with the middle of the output truncated:
+Duration: 15s
+Command exited with code 0.
+
+Command output:
+YAML valid
+
+> sd-interview-studio-frontend@1.0.0 build
+> tsc && vite build
+
+vite v6.4.4 building for production...
+transforming (1) src/main.tsxtransforming (10)  commonjsHelpers.jstransforming (17) src/index.csstransforming (701) node_modules/lucide-react/dist/esm/icons/clover.mjstransforming (1031) node_modules/lucide-react/dist/esm/icons/heater.mjstransforming (1940) node_modules/lucide-react/dist/esm/shared/src/utils/toLucidtransforming (1952) node_modules/lucide-react/dist/esm/shared/src/utils/toKebabtransforming (2016) node_modules/@excalidraw/excalidraw/dist/prod/locales/mr-INtransforming (2052) node_modules/lucide-react/dist/esm/shared/src/build/defaulttransforming (2118) node_modules/mdast-util-from-markdown/index.jstransforming (2202) node_modules/hast-util-whitespace/lib/index.jstransforming (2327) node_modules/micromark-util-decode-string/index.jstransforming (2722) node_modules/uuid/dist/index.jstransforming (2742) node_modules/katex/dist/katex.mjstransforming (2760) node_modules/mermaid/node_modules/@braintree/sanitize-url/dtransforming (3347) node_modules/use-callback-ref/dist/es2015/assignRef.jstransforming (3372) node_modules/hachure-fill/bin/hachure.jstransforming (3634) node_modules/micromark-core-commonmark/index.jstransforming (3645) node_modules/d3-format/src/formatDecimal.jstransforming (4088) node_modules/micromark-core-commonmark/lib/block-quote.jstransforming (4339) node_modules/d3-sankey/node_modules/d3-shape/src/noop.js✓ 4487 modules transformed.
+rendering chunks (1)...rendering chunks (2)...rendering chunks (3)...rendering chunks (4)...rendering chunks (5)...rendering chunks (6)...rendering chunks (7)...rendering chunks (8)...rendering chunks (9)...rendering chunks (10)...rendering chunks (11)...rendering chunks (12)...rendering chunks (13)...rendering chunks (14)...rendering chunks (15)...rendering chunks (16)...rendering chunks (17)...rendering chunks (18)...rendering chunks (19)...rendering chunks (20)...rendering chunks (21)...rendering chunks (22)...rendering chunks (23)...rendering chunks (24)...rendering chunks (25)...rendering chunks (26)...rendering chunks (27)...rendering chunks (28)...rendering chunks (29)...rendering chunks (30)...rendering chunks (31)...rendering chunks (32)...rendering chunks (33)...rendering chunks (34)...rendering chunks (35)...rendering chunks (36)...rendering chunks (37)...rendering chunks (38)...rendering chunks (39)...rendering chunks (40)...rendering chunks (41)...rendering chunks (42)...rendering chunks (43)...rendering chunks (44)...rendering chunks (45)...rendering chunks (46)...rendering chunks (47)...rendering chunks (48)...rendering chunks (49)...rendering chunks (50)...rendering chunks (51)...rendering chunks (52)...rendering chunks (53)...rendering chunks (54)...rendering chunks (55)...rendering chunks (56)...rendering chunks (57)...rendering chunks (58)...rendering chunks (59)...rendering chunks (60)...rendering chunks (61)...rendering chunks (62)...rendering chunks (63)...rendering chunks (64)...rendering chunks (65)...rendering chunks (66)...rendering chunks (67)...rendering chunks (68)...rendering chunks (69)...rendering chunks (70)...rendering chunks (71)...rendering chunks (72)...rendering chunks (73)...rendering chunks (74)...rendering chunks (75)...rendering chunks (76)...rendering chunks (77)...rendering chunks (78)...rendering chunks (79)...rendering chunks (80)...rendering chunks (81)...rendering chunks (82)...rendering chunks (83)...rendering chunks (84)...rendering chunks (85)...rendering chunks (86)...rendering chunks (87)...rendering chunks (88)...rendering chunks (89)...rendering chunks (90)...rendering chunks (91)...rendering chunks (92)...rendering chunks (93)...rendering chunks (94)...rendering chunks (95)...rendering chunks (96)...rendering chunks (97)...rendering chunks (98)...rendering chunks (99)...rendering chunks (100)...rendering chunks (101)...rendering chunks (102)...rendering chunks (103)...rendering chunks (104)...rendering chunks (105)...rendering chunks (106)...rendering chunks (107)...rendering chunks (108)...rendering chunks (109)...rendering chunks (110)...rendering chunks (111)...rendering chunks (112)...rendering chunks (113)...rendering chunks (114)...rendering chunks (115)...rendering chunks (116)...rendering chunks (117)...rendering chunks (118)...rendering chunks (119)...rendering chunks (120)...rendering chunks (121)...rendering chunks (122)...rendering chunks (123)...rendering chunks (124)...rendering chunks (125)...computing gzip size (0)...computing gzip size (1)...computing gzip size (2)...computing gzip size (3)...computing gzip size (4)...computing gzip size (5)...computing gzip size (6)...computing gzip size (7)...computing gzip size (8)...computing gzip size (9)...computing gzip size (10)...computing gzip size (11)...computing gzip size (12)...computing gzip size
+<truncated 9845 of 19733 bytes from the middle of the output>
+T-phseGDnc.js                   21.35 kB │ gzip:   8.44 kB
+dist/assets/sl-SI-NN7IZMDC-DdOQ_vOX.js                   21.36 kB │ gzip:   8.53 kB
+dist/assets/sv-SE-XGPEYMSR-Cjr39nan.js                   21.51 kB │ gzip:   8.53 kB
+dist/assets/it-IT-JPQ66NNP-CYzRHAMY.js                   22.06 kB │ gzip:   8.55 kB
+dist/assets/sk-SK-C5VTKIMK-DLSMmf3l.js                   22.31 kB │ gzip:   9.06 kB
+dist/assets/pl-PL-T2D74RX3-T5y_2DXL.js                   22.47 kB │ gzip:   9.19 kB
+dist/assets/ro-RO-JPDTUUEW-Bc9B0hS_.js                   23.14 kB │ gzip:   8.91 kB
+dist/assets/de-DE-XR44H4JA-Bei_PtTW.js                   23.34 kB │ gzip:   8.95 kB
+dist/assets/mindmap-definition-YA3MSWOX-CSgCGe3X.js      23.36 kB │ gzip:   7.88 kB
+dist/assets/sankeyDiagram-P5KCCOFB-js2ld-Y0.js           23.38 kB │ gzip:   8.57 kB
+dist/assets/ja-JP-DBVTYXUO-BGOAw8ae.js                   23.40 kB │ gzip:   8.79 kB
+dist/assets/fr-FR-RHASNOE6-Bd2HYfLA.js                   23.44 kB │ gzip:   8.85 kB
+dist/assets/journeyDiagram-3NMN7TZE-fD44PBWT.js          23.56 kB │ gzip:   8.34 kB
+dist/assets/bn-BD-2XOGV67Q-DI7R_zct.js                   23.60 kB │ gzip:   6.68 kB
+dist/assets/ko-KR-MTYHY66A-pt4i4hGf.js                   23.88 kB │ gzip:   9.15 kB
+dist/assets/fa-IR-HGAKTJCU-wy875NZp.js                   24.24 kB │ gzip:   8.44 kB
+dist/assets/ar-SA-G6X2FPQ2-kLOhXURm.js                   25.66 kB │ gzip:   9.11 kB
+dist/assets/wardleyDiagram-VM6X3IG4-B_g0FsCK.js          26.09 kB │ gzip:   6.93 kB
+dist/assets/pa-IN-N4M65BXN-Ds3Ce1Dp.js                   27.97 kB │ gzip:   7.96 kB
+dist/assets/ku-TR-6OUDTVRD-C4kF6GXq.js                   29.32 kB │ gzip:   9.25 kB
+dist/assets/el-GR-BZB4AONW-BDBj1de8.js                   29.67 kB │ gzip:   9.59 kB
+dist/assets/gitGraphDiagram-WWUBYQGX-BzJ0jHCT.js         29.93 kB │ gzip:   8.87 kB
+dist/assets/ru-RU-B4JR7IUQ-dbIJikOO.js                   30.74 kB │ gzip:   9.88 kB
+dist/assets/erDiagram-RLTQ6QDP-Du4_vczm.js               30.92 kB │ gzip:  10.62 kB
+dist/assets/requirementDiagram-BXWQKSXE-r8NJdEKh.js      31.20 kB │ gzip:   9.81 kB
+dist/assets/timeline-definition-24CTP7MA-DhryxNGN.js     31.34 kB │ gzip:  10.42 kB
+dist/assets/uk-UA-QMV73CPH-C7nKBOjF.js                   31.64 kB │ gzip:  10.10 kB
+dist/assets/hi-IN-IWLTKZ5I-tnijC2qO.js                   32.35 kB │ gzip:   9.14 kB
+dist/assets/pica-CSqa2cPh.js                             32.64 kB │ gzip:  13.00 kB
+dist/assets/quadrantDiagram-AXDQQJYC-CE33eGJE.js         34.49 kB │ gzip:  10.12 kB
+dist/assets/ta-IN-2NMHFXQM-BGaa82cO.js                   35.26 kB │ gzip:   8.54 kB
+dist/assets/layout-_fI3mJdk.js                           35.43 kB │ gzip:  12.74 kB
+dist/assets/km-KH-HSX4SM5Z-nr6LjQ3I.js                   36.64 kB │ gzip:   9.28 kB
+dist/assets/chunk-IMKFNOWR-Dlf57Xnb.js                   38.57 kB │ gzip:  12.65 kB
+dist/assets/mr-IN-CRQNXWMA-CD-Ln6Au.js                   42.24 kB │ gzip:  10.68 kB
+dist/assets/vennDiagram-4TSXK5OY-CiekTuWu.js             42.37 kB │ gzip:  15.79 kB
+dist/assets/blockDiagram-I7D4REHJ-D09KpcfI.js            43.15 kB │ gzip:  13.90 kB
+dist/assets/xychartDiagram-S5SC5T6Z-CHI7F1ED.js          44.50 kB │ gzip:  12.60 kB
+dist/assets/image-blob-reduce.esm-HwCm7IZ0.js            45.93 kB │ gzip:  16.78 kB
+dist/assets/chunk-TICWLB2K-CgR4PMeJ.js                   49.30 kB │ gzip:  15.78 kB
+dist/assets/flowDiagram-HODETNUW-DPWm4FHj.js             62.61 kB │ gzip:  20.04 kB
+dist/assets/c4Diagram-7LVT6UL2-IQifKA_-.js               65.55 kB │ gzip:  18.82 kB
+dist/assets/ganttDiagram-EL5Y4UJY-e_baRTvJ.js            69.69 kB │ gzip:  23.55 kB
+dist/assets/cose-bilkent-JH36ORCC-B5f9i-2b.js            81.71 kB │ gzip:  22.47 kB
+dist/assets/swimlanes-42K2YHIH-DW8x87ec.js              117.11 kB │ gzip:  42.82 kB
+dist/assets/sequenceDiagram-WJ2MYXX4-_n4ViYyb.js        117.45 kB │ gzip:  31.27 kB
+dist/assets/architectureDiagram-5GKGNRK7-bKFY-L4X.js    152.01 kB │ gzip:  43.21 kB
+dist/assets/katex-C5jXJg4s.js                           261.33 kB │ gzip:  77.57 kB
+dist/assets/cytoscape.esm-BLAcgzS2.js                   443.96 kB │ gzip: 142.42 kB
+dist/assets/cynefin-OW5HDTMX-Bk4XNtSc.js                690.86 kB │ gzip: 155.11 kB
+dist/assets/index-Deuo55FX.js                           753.32 kB │ gzip: 190.78 kB
+dist/assets/index-CqA3qdF6.js                         1,529.72 kB │ gzip: 492.24 kB
+dist/assets/subset-shared.chunk-CtGl9lbu.js           1,823.50 kB │ gzip: 736.83 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 12.34s
+
+Log: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-127.log
+</SYSTEM_MESSAGE>
+```
+
+### 🤖 Agent Turn (Step 130 — `2026-12-11T05:58:16Z`)
+*Tokens: input=4,059, cache_read=84,747, output=304*
+
+YAML validation and the frontend `tsc && vite build` both succeeded. Next, committing and pushing the workflow to `main` and watching the live GitHub Actions run.
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Create CI/CD GitHub Actions workflow"
+    },
+    {
+      "status": "done",
+      "title": "Verify backend tests and frontend build"
+    },
+    {
+      "status": "in_progress",
+      "title": "Commit, push, and verify pipeline run"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "git add -A .github/workflows && git commit -m \"ci: Add GitHub Actions CI/CD pipeline (tests, build, gated Fly.io deploy)\" && git push origin main && sleep 5 && gh run list --repo singhvi28/sd-interview --limit 3",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Commit, push, and check triggered GH Actions run"
+}
+```
+
+#### 🔧 Tool Output (Step 131 — `2026-12-11T05:58:22Z`)
+
+```text
+Created At: 2026-12-11T11:28:22+05:30
+Completed At: 2026-12-11T11:28:26+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 132 — `2026-12-11T05:58:23Z`)
+
+```text
+Created At: 2026-12-11T11:28:23+05:30
+Tool is running as a background task with task id: 1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-132
+Task Description: git add -A .github/workflows && git commit -m "ci: Add GitHub Actions CI/CD pipeline (tests, build, gated Fly.io deploy)" && git push origin main && sleep 5 && gh run list --repo singhvi28/sd-interview --limit 3
+Task logs are available at: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-132.log
+Log output:
+<truncated 6 lines>
+objects:  25% (2/8)Counting objects:  37% (3/8)Counting objects:  50% (4/8)Counting objects:  62% (5/8)Counting objects:  75% (6/8)Counting objects:  87% (7/8)Counting objects: 100% (8/8)Counting objects: 100% (8/8), done.
+Delta compression using up to 16 threads
+Compressing objects:  33% (1/3)Compressing objects:  66% (2/3)Compressing objects: 100% (3/3)Compressing objects: 100% (3/3), done.
+Writing objects:  20% (1/5)Writing objects:  40% (2/5)Writing objects:  60% (3/5)Writing objects:  80% (4/5)Writing objects: 100% (5/5)Writing objects: 100% (5/5), 1.34 KiB | 1.34 MiB/s, done.
+Total 5 (delta 1), reused 0 (delta 0), pack-reused 0
+remote: Resolving deltas:   0% (0/1)        remote: Resolving deltas: 100% (1/1)        remote: Resolving deltas: 100% (1/1), completed with 1 local object.        
+To https://github.com/singhvi28/sd-interview.git
+   7f8c746..9101bbf  main -> main
+⣾⣽⣻⢿⡿⣟⣯⣷⣾⣽⣻⢿⡿⣟⣯⣷⣾
+```
+
+### 🤖 Agent Turn (Step 133 — `2026-12-11T05:58:37Z`)
+*Tokens: input=2,974, cache_read=86,757, output=45*
+
+Pushed `9101bbf` to `main`; waiting for the GitHub Actions run to appear...
+
+#### ⚙️ System Message (Step 134 — `2026-12-11T05:58:43Z`)
+
+```text
+The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.
+
+<SYSTEM_MESSAGE>
+[Message] timestamp=2026-12-11T05:58:37Z sender=1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-132 priority=MESSAGE_PRIORITY_HIGH content=Task id "1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-132" finished with result:
+Duration: 10s
+Command exited with code 0.
+
+Command output:
+[main 9101bbf] ci: Add GitHub Actions CI/CD pipeline (tests, build, gated Fly.io deploy)
+ 2 files changed, 102 insertions(+), 19 deletions(-)
+ create mode 100644 .github/workflows/ci-cd.yml
+ delete mode 100644 .github/workflows/fly-deploy.yml
+Enumerating objects: 8, done.
+Counting objects:  12% (1/8)Counting objects:  25% (2/8)Counting objects:  37% (3/8)Counting objects:  50% (4/8)Counting objects:  62% (5/8)Counting objects:  75% (6/8)Counting objects:  87% (7/8)Counting objects: 100% (8/8)Counting objects: 100% (8/8), done.
+Delta compression using up to 16 threads
+Compressing objects:  33% (1/3)Compressing objects:  66% (2/3)Compressing objects: 100% (3/3)Compressing objects: 100% (3/3), done.
+Writing objects:  20% (1/5)Writing objects:  40% (2/5)Writing objects:  60% (3/5)Writing objects:  80% (4/5)Writing objects: 100% (5/5)Writing objects: 100% (5/5), 1.34 KiB | 1.34 MiB/s, done.
+Total 5 (delta 1), reused 0 (delta 0), pack-reused 0
+remote: Resolving deltas:   0% (0/1)        remote: Resolving deltas: 100% (1/1)        remote: Resolving deltas: 100% (1/1), completed with 1 local object.        
+To https://github.com/singhvi28/sd-interview.git
+   7f8c746..9101bbf  main -> main
+⣾⣽⣻⢿⡿⣟⣯⣷⣾⣽⣻⢿⡿⣟⣯⣷⣾⣽⣻STATUS  TITLE         WORKFLOW    BRANCH  EVENT  ID          ELAPSED  AGE       
+*       ci: Add G...  CI/CD       main    push   4872468...  3s       less th...
+✓       docs: App...  Fly Deploy  main    push   4858736...  48s      about 1...
+✓       chore(dep...  Fly Deploy  main    push   4858448...  1m48s    about 1...
+
+Log: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-132.log
+</SYSTEM_MESSAGE>
+```
+
+### 🤖 Agent Turn (Step 135 — `2026-12-11T05:58:43Z`)
+*Tokens: input=3,044, cache_read=87,682, output=192*
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "RUN_ID=$(gh run list --repo singhvi28/sd-interview --workflow \"CI/CD\" --limit 1 --json databaseId -q '.[0].databaseId') && echo \"Watching run $RUN_ID\" && gh run watch \"$RUN_ID\" --repo singhvi28/sd-interview --exit-status && gh run view \"$RUN_ID\" --repo singhvi28/sd-interview",
+  "NotificationTimeoutSeconds": 300,
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Watch CI/CD workflow run to completion"
+}
+```
+
+#### 🔧 Tool Output (Step 136 — `2026-12-11T05:58:48Z`)
+
+```text
+Created At: 2026-12-11T11:28:48+05:30
+Tool is running as a background task with task id: 1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-136
+Task Description: RUN_ID=$(gh run list --repo singhvi28/sd-interview --workflow "CI/CD" --limit 1 --json databaseId -q '.[0].databaseId') && echo "Watching run $RUN_ID" && gh run watch "$RUN_ID" --repo singhvi28/sd-interview --exit-status && gh run view "$RUN_ID" --repo singhvi28/sd-interview
+Task logs are available at: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-136.log
+Log output:
+<truncated 2 lines>
+status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI/CD · 48724681992
+Triggered via push less than a minute ago
+
+JOBS
+* Frontend Typecheck & Build (Node 20) (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  * Typecheck & build production bundle
+  * Post Set up Node.js 20
+  * Post Checkout repository
+* Backend Tests (Python 3.12) (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+```
+
+### 🤖 Agent Turn (Step 137 — `2026-12-11T05:58:59Z`)
+*Tokens: input=2,725, cache_read=88,677, output=81*
+
+`Backend Tests (Python 3.12)` already passed on GitHub Actions; waiting for `Frontend Typecheck & Build` and `Deploy to Fly.io` to finish...
+
+#### ⚙️ System Message (Step 138 — `2026-12-11T06:00:21Z`)
+
+```text
+The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.
+
+<SYSTEM_MESSAGE>
+[Message] timestamp=2026-12-11T06:00:21Z sender=1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-136 priority=MESSAGE_PRIORITY_HIGH content=Task id "1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-136" finished with result:
+The tool's output was truncated due to being too long. You can find the full output in a file at file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/steps/136/output.txt.
+
+Here is a preview with the middle of the output truncated:
+Duration: 1m32s
+Command exited with code 0.
+
+Command output:
+Watching run 48724681992
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI/CD · 48724681992
+Triggered via push less than a minute ago
+
+JOBS
+* Frontend Typecheck & Build (Node 20) (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  * Typecheck & build production bundle
+  * Post Set up Node.js 20
+  * Post Checkout repository
+* Backend Tests (Python 3.12) (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI/CD · 48724681992
+Triggered via push less than a minute ago
+
+JOBS
+* Frontend Typecheck & Build (Node 20) (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  * Typecheck & build production bundle
+  * Post Set up Node.js 20
+  * Post Checkout repository
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI/CD · 48724681992
+Triggered via push less than a minute ago
+
+JOBS
+* Frontend Typecheck & Build (Node 20) (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  * Typecheck & build production bundle
+  * Post Set up Node.js 20
+  * Post Checkout repository
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI/CD · 48724681992
+Triggered via push less than a minute ago
+
+JOBS
+✓ Frontend Typecheck & Build (Node 20) in 36s (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  ✓ Typecheck & build production bundle
+  ✓ Post Set up Node.js 20
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+* Deploy to Fly.io (ID 149779475900)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI/CD · 48724681992
+Triggered via push less than a minute ago
+
+JOBS
+✓ Frontend Typecheck & Build (Node 20) in 36s (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  ✓ Typecheck & build production bundle
+  ✓ Post Set up Node.js 20
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout re
+<truncated 10878 of 20766 bytes from the middle of the output>
+ up Node.js 20
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+* Deploy to Fly.io (ID 149779475900)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up flyctl
+  * Deploy to Fly.io
+  * Verify live health endpoint
+  * Post Checkout repository
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+Refreshing run status every 3 seconds. Press Ctrl+C to quit.
+
+* main CI/CD · 48724681992
+Triggered via push about 1 minute ago
+
+JOBS
+✓ Frontend Typecheck & Build (Node 20) in 36s (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  ✓ Typecheck & build production bundle
+  ✓ Post Set up Node.js 20
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+* Deploy to Fly.io (ID 149779475900)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up flyctl
+  ✓ Deploy to Fly.io
+  ✓ Verify live health endpoint
+  ✓ Post Checkout repository
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+✓ main CI/CD · 48724681992
+Triggered via push about 1 minute ago
+
+JOBS
+✓ Frontend Typecheck & Build (Node 20) in 36s (ID 149779228977)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Node.js 20
+  ✓ Install frontend dependencies
+  ✓ Typecheck & build production bundle
+  ✓ Post Set up Node.js 20
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up Python 3.12
+  ✓ Install backend dependencies
+  ✓ Run backend & E2E test suite
+  ✓ Post Set up Python 3.12
+  ✓ Post Checkout repository
+  ✓ Complete job
+✓ Deploy to Fly.io in 53s (ID 149779475900)
+  ✓ Set up job
+  ✓ Checkout repository
+  ✓ Set up flyctl
+  ✓ Deploy to Fly.io
+  ✓ Verify live health endpoint
+  ✓ Post Checkout repository
+  ✓ Complete job
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+
+✓ Run CI/CD (48724681992) completed with 'success'
+⣾⣽⣻⢿⡿⣟⣯⣷⣾⣽⣻⢿⡿⣟⣯⣷⣾⣽⣻⢿⡿⣟⣯⣷⣾⣽⣻⣾⣽⣻⢿⡿⣟⣯⣷
+✓ main CI/CD · 48724681992
+Triggered via push about 1 minute ago
+
+JOBS
+✓ Frontend Typecheck & Build (Node 20) in 36s (ID 149779228977)
+✓ Backend Tests (Python 3.12) in 21s (ID 149779229362)
+✓ Deploy to Fly.io in 53s (ID 149779475900)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Frontend Typecheck & Build (Node 20): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Backend Tests (Python 3.12): .github#2
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+Deploy to Fly.io: .github#4
+
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/singhvi28/sd-interview/actions/runs/48724681992
+
+Log: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-136.log
+</SYSTEM_MESSAGE>
+```
+
+### 🤖 Agent Turn (Step 139 — `2026-12-11T06:00:21Z`)
+*Tokens: input=3,826, cache_read=91,400, output=198*
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Create CI/CD GitHub Actions workflow"
+    },
+    {
+      "status": "done",
+      "title": "Verify backend tests and frontend build"
+    },
+    {
+      "status": "done",
+      "title": "Commit, push, and verify pipeline run"
+    }
+  ]
+}
+```
+
+#### 🔧 Tool Output (Step 140 — `2026-12-11T06:00:34Z`)
+
+```text
+Created At: 2026-12-11T11:30:34+05:30
+Completed At: 2026-12-11T11:30:35+05:30
+OK
+```
+
+### 🤖 Agent Turn (Step 141 — `2026-12-11T06:00:35Z`)
+*Tokens: input=2,268, cache_read=93,177, output=440*
+
+Set up the GitHub Actions CI/CD pipeline in [.github/workflows/ci-cd.yml](file:///home/singhvi28/Desktop/sd-interview/.github/workflows/ci-cd.yml) (replacing the bare `fly-deploy.yml`) and verified a full passing run on `main` (`9101bbf`).
+
+### Pipeline Stages
+1. **`backend-test`** (Python 3.12, pip-cached): Installs `backend/requirements.txt` + `httpx` and runs the full unit + E2E test suite (`PYTHONPATH=backend python -m unittest discover -s backend/tests -v`).
+2. **`frontend-build`** (Node 20, npm-cached): Runs `npm ci` and `npm run build` (`tsc && vite build`) in `frontend/`.
+3. **`deploy`** (only on `push` to `main` or manual `workflow_dispatch`, gated on both CI jobs passing): Deploys via `flyctl deploy --remote-only --ha=false` using `secrets.FLY_API_TOKEN`, with non-cancelling `deploy-production` concurrency, `production` environment metadata, and a post-deploy retry check against `https://sd-interview.fly.dev/api/health`.
+- **Triggers**: `push` and `pull_request` to `main` (ignoring `**.md` docs-only edits so README/transcript updates don't trigger unnecessary redeploys), plus `workflow_dispatch` for manual runs.
+
+### Verified Run
+- **Run**: https://github.com/singhvi28/sd-interview/actions/runs/48724681992
+  - ✓ `Backend Tests (Python 3.12)` — 21s
+  - ✓ `Frontend Typecheck & Build (Node 20)` — 36s
+  - ✓ `Deploy to Fly.io` (including `/api/health` verification) — 53s
+
+<a id="s3-user-prompt-11-step-142"></a>
+## 👤 User Prompt #11 (Step 142 — `2026-12-11T06:10:32Z`)
+
+<USER_REQUEST>
+/interview-notes uipdate the @[ARCH.md] and NOTES.md files
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-11T11:40:32+05:30.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+/interview-notes is a [Slash Command]:
+<SKILL>The user has explicitly invoked the (interview-notes) skill. You must strictly follow the instructions in this skill to process their request. The path to the skill file is:
+/home/singhvi28/.gemini/config/skills/interview-notes/SKILL.md
+Here are its contents:
+# Interview Notes Generator
+
+Act as a Staff Software Engineer preparing a candidate to defend THIS codebase in a senior system design / backend interview. Produce three grounded markdown files at the repository root (unless the user specifies another location):
+
+- **`NOTES.md`** — Architecture reference ("what & how")
+- **`NOTES1.md`** — CS & distributed-systems concepts deep-dive ("why it works")
+- **`NOTES2.md`** — Adversarial interviewer Q&A, scaling math & observability
+
+**REQUIRED REFERENCE:** Before drafting, read `references/section-blueprints.md` in this skill directory for the exact per-file section templates, table schemas, concept taxonomy, scaling-math ladder, and observability checklist.
+
+## Inputs to Check First
+
+Note any user-supplied options (ask only if genuinely ambiguous):
+- **Focus area**: specific directories/components to emphasize.
+- **Benchmarks**: paths to stress/benchmark results to cite.
+- **Versions/rewrites**: multiple implementations to compare.
+- **Target level**: new grad / senior / staff (controls Q&A depth; default: senior).
+- **Output location**: default repo root. If files already exist, run **Sync-Update Mode** (below) rather than overwriting user-written content; ask if unsure.
+
+## Sync-Update Mode (when `NOTES*.md` already exist)
+
+When updating existing notes after code changes, refactors, or new benchmarks:
+1. Run `git log --stat -n 15` (and `git diff` if uncommitted) to capture every added, renamed, or deleted file, config default, test, and benchmark.
+2. Grep all existing `NOTES*.md` for every deleted/renamed path, symbol, or old test count so **zero stale references** remain.
+3. Propagate every architectural change across **all cross-cutting surfaces**:
+   - `NOTES.md`: affected section + Config table + Mermaid/ASCII diagram + Testing count/table + File Map + Glossary + One-Page Cheat Sheet + Bottlenecks table & card.
+   - `NOTES1.md`: update moved code citations, add any new systems concept (5-part anatomy), update TOC and Interview Closer.
+   - `NOTES2.md`: add grounded Q&As defending each new design choice, ordering invariant (e.g. subscribe-before-snapshot), and empirically tuned constant.
+
+## Step 1 — Discovery (mandatory, before writing)
+
+Inventory the codebase by actually reading the code (for large repos, fan out survey work to a research subagent):
+
+1. Entry points, dependency manifests (`pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`, …), config/env vars with defaults, `README.md`, and companion docs.
+2. Data models, schemas/migrations, storage layers (DB, cache/KV, queues, files), and exact key/table patterns.
+3. Interfaces & wire contracts: HTTP routes (note ordering/auth), RPC, WebSocket/WebTransport frames & close codes, SSE, CLI, scheduled jobs.
+4. Core domain flow end-to-end: client → server → store/bus → cross-instance fan-out → persistence → client reconciliation.
+5. Concurrency model, background workers, locks, leases/heartbeats, batching, CPU offload, error handling, shutdown.
+6. Tests (unit/integration fakes vs live deps), benchmarks, stress scripts, and recorded metrics.
+7. Git history (`git log --oneline -n 50`, notable diffs) and comments revealing bugs fixed, design changes, or bottlenecks.
+
+Only document what exists. Omit sections that don't apply — never pad.
+
+## Step 2 — Write the Three Files
+
+Follow the exact blueprints in `references/section-blueprints.md`:
+
+### `NOTES.md` — Architecture Reference
+Include a Table of Contents, `startLine:endLine:filepath` citation convention, and companion doc links, then cover applicable sections:
+1. **API / Interface & Wire-Contract Design**: design principles, surface ASCII tree, endpoint & bidirectional wire-protocol tables, close/error codes, auth matrix, and an interview one-liner.
+2. **System Architecture & Entry Point**: component diagram (ASCII/Mermaid), key design decisions table, entry-point wiring & lifespan snippet.
+3. **Tech Stack, Core Module Deep-Dives & Config**: stack table; deep-dives on 1–3 load-bearing libraries/protocols (fundamentals, primitives table, code usage, talking points); full settings table with defaults.
+4. **Data Model & Auth / Trust Boundaries**: entities/constraints/indexes, token claims/storage/delivery nuances, server-side vs UI enforcement, moderation/approval flows.
+5. **Core Flow, Store Architecture & Concurrency**: step-by-step lifecycle snippets, cache/store key schema, write-vs-read paths, compaction, dual durability paths (periodic persist vs final flush), horizontal Pub/Sub, async/CPU offload.
+6. **Testing & Performance**: coverage table naming real tests, measured stress/benchmark numbers, explicit **"Not covered"** list.
+7. **Theoretical Comparisons & Walk-Through Scripts**: theory tables + rehearsable numbered answers ("What happens when a user...", "How do you persist...", "How would you deploy...", "What next?").
+8. **File Map, Glossary & One-Page Cheat Sheet**: rapid day-of monospace summary block.
+9. **Architectural Trade-offs ("Why This, Not That?")**: pairwise comparisons + summary matrix + 4-part framing (`Context → A vs B → Chosen → What changes our mind`).
+10. **Bottlenecks We Hit** (when real fixes exist in history/docs): post-fix Mermaid diagram, `Bottleneck | Trigger | Impact | Fix | Proof` table, `Before → After → Analogy` cards.
+
+### `NOTES1.md` — Concepts Deep-Dive
+Include a Table of Contents and cover every applicable CS/distributed-systems concept using the **5-part anatomy**:
+1. General explanation.
+2. How this project uses it (mapping table and/or ASCII/Mermaid flow).
+3. Code path (`startLine:endLine:filepath` covering both write/producer and read/recovery/cleanup sides).
+4. Why it matters / trade-off & breaking point.
+5. One-sentence summary (`> **...**`).
+
+Close with a **Store / Key Catalog** (`Key/Table | Type/TTL | Purpose | Concept §`), **"Concepts Not Present"** (`Concept | Status here` honest boundaries table), and a 1-paragraph **Interview Closer**.
+
+### `NOTES2.md` — Interviewer Q&A Gauntlet
+Start with the practice note (*don't memorize verbatim — trace each answer to the exact line of code*). Write **25–40 themed Q&As** (`**Q:**` / `**A:**`) where technical/failure/concurrency answers explicitly separate:
+- **Current Implementation** (exact files, functions, constants, client↔server recovery flow)
+- **Race / Failure / Security Analysis** (TOCTOU windows, SPoF, token/XSS risks)
+- **Production Hardening** (atomic Lua/transactions, exponential backoff + full jitter, HA vs sharding)
+
+Include candid meta-critique questions (what to cut/change; whether complex tech choices paid off) and close with two required synthesis sections:
+- **Architectural Scaling, Bottlenecks & Message Queues**: tiered quantitative math (e.g. 10×/100×/1000× or 10k/100k/1M) decomposing **App (RAM/FD/event loop) → Relay/Broker (single-thread CPU/bandwidth) → Persistence (disk IOPS/WAL/locks)**, plus when to add a streaming log vs task queue.
+- **Observability, Monitoring & Cost Strategy**: layer-by-layer telemetry (event-loop lag, active sockets, sampled traces, broker single-thread CPU, WAL I/O, lock waits) plus build-vs-managed trade-offs (**cardinality explosions** from unbounded IDs and **APM span volume** solved via head-based sampling).
+
+## Quality Rules (all files)
+
+- **Grounded**: cite real files, line ranges (`startLine:endLine:filepath`), functions, types, and config defaults. Never invent components, metrics, or history.
+- **Empirical evidence**: whenever a benchmark or stress test exists, cite the exact reproduce command, a baseline-vs-optimized table, and why tuned constants sit at the diminishing-returns knee.
+- Every major decision gets a **"why this, not that"** and states **what would change your mind**.
+- Explicitly separate **implemented** vs **inferred** vs **suggested improvement**.
+- Prefer tables, ASCII/Mermaid diagrams, and short code snippets over walls of prose.
+- Use clickable file links where the environment supports them.
+
+## Step 3 — Self-Verification (before finishing)
+
+1. **Zero-stale-reference check**: grep `NOTES*.md` for any deleted/renamed files, old module names, or outdated test counts — confirm 0 stale hits.
+2. **Citation spot-check**: verify a sample of `startLine:endLine:filepath` citations, functions, tests, and config keys exist at the cited locations.
+3. **Cross-file alignment**: confirm every major bottleneck or new component added to `NOTES.md` is reflected in its File Map + One-Page Cheat Sheet, in `NOTES1.md` (if a distinct systems pattern), and in `NOTES2.md` (at least one adversarial Q&A).
+4. **No filler**: confirm every quoted number comes from code defaults, test output, or benchmarks (or is explicitly labeled as first-principles rough math), and delete generic prose that could describe any project.
+5. Report to the user: files written/updated, sections omitted (and why), and any areas where the code was ambiguous.</SKILL>
+@[ARCH.md] is a [File]:
+/home/singhvi28/Desktop/sd-interview/ARCH.md
+</ADDITIONAL_METADATA>
+
+---
+
+### 🤖 Agent Turn (Step 143 — `2026-12-11T06:10:32Z`)
+*Tokens: input=2,820, cache_read=95,443, output=592*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Explicit command targets documentation updates across multiple repository notes and architecture files. Pre-existing file detection confirms sync-update mode requires reading the blueprint references to structure modifications correctly.
+
+</details>
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "in_progress",
+      "title": "Read blueprints and audit git history"
+    },
+    {
+      "status": "pending",
+      "title": "Inspect current ARCH.md and NOTES*.md"
+    },
+    {
+      "status": "pending",
+      "title": "Update ARCH.md to match codebase"
+    },
+    {
+      "status": "pending",
+      "title": "Sync-update NOTES.md, NOTES1.md, NOTES2.md"
+    },
+    {
+      "status": "pending",
+      "title": "Verify zero stale references and citations"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/.gemini/config/skills/interview-notes/references/section-blueprints.md"
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "git log --stat -n 15 --no-merges",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Inspect recent git history and file changes"
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "ls -la ARCH.md NOTES.md NOTES1.md NOTES2.md && git status -s && grep -nE 'personas|Staff\\+|gemini-3\\.8|2\\.5-flash|Vercel|Fly\\.io|edge-tts|image_png|bwrap|57 tests|40 tests' ARCH.md NOTES.md NOTES1.md NOTES2.md | head -n 60",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Check stale references in ARCH.md and NOTES*.md"
+}
+```
+
+#### 🔧 Tool Output (Step 144 — `2026-12-11T06:10:41Z`)
+
+```text
+Created At: 2026-12-11T11:40:41+05:30
+Completed At: 2026-12-11T11:40:42+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 145 — `2026-12-11T06:10:41Z`)
+
+```text
+Created At: 2026-12-11T11:40:41+05:30
+Completed At: 2026-12-11T11:40:42+05:30
+Showing lines 1-154 of 154
+1: # Section Blueprints for Interview Notes
+2: 
+3: Reusable structural blueprints for `NOTES.md`, `NOTES1.md`, and `NOTES2.md`. Include only sections that apply to the codebase; omit irrelevant ones without padding.
+4: 
+5: ---
+6: 
+7: ## 1. `NOTES.md` — Architecture Reference Blueprint
+8: 
+9: ### Header & Navigation
+10: - Title + 1-sentence scope note.
+11: - Citation convention callout: state the `startLine:endLine:filepath` format used for snippets and link any companion docs (`README.md`, test README, stress/benchmark README).
+12: - **Table of Contents** with anchor links to every numbered section.
+13: 
+14: ### Core Sections (in order)
+15: 
+16: 1. **API / Interface & Wire-Contract Design**
+17:    - **Design principles table**: `Principle | How it shows up`.
+18:    - **Surface tree**: compact ASCII diagram of all client-facing entrypoints, protocols, ports, and auth modes.
+19:    - **Per-surface tables**:
+20:      - HTTP/REST: `Method | Path | Auth | Purpose`, request/response shapes, static-vs-dynamic route ordering notes.
+21:      - Bidirectional realtime (WS / RPC / streams): `Client → server` (`type | Payload | Effect`), `Server → client` (`type | When`), close/error codes, and channel splits (e.g. streams vs datagrams).
+22:      - Read-only / event streams (SSE / webhooks): connection steps, event filter rules, caching/buffering headers.
+23:    - **Auth matrix**: `Surface | Auth`.
+24:    - **Interview one-liner** blockquote summarizing the API split.
+25: 
+26: 2. **System Architecture & Entry Point**
+27:    - **Component diagram** (ASCII or Mermaid) showing clients, runtime processes, ports/protocols, internal modules, stores (with key/table names), and persistence paths.
+28:    - **Key design decisions table**: `Decision | Why`.
+29:    - **Entry point & lifecycle snippet** (`startLine:endLine:filepath`): router/command wiring, middleware, startup initialization, background task spawn, graceful shutdown.
+30: 
+31: 3. **Tech Stack, Core Module Deep-Dives & Configuration**
+32:    - **Tech stack table**: `Layer | Technology | Role in this project`.
+33:    - **Module Deep-Dives** (pick the 1–3 load-bearing libraries/protocols interviewers probe most):
+34:      1. Core fundamentals & guarantees (protocol semantics, algorithm/wire format, mathematical invariants).
+35:      2. Key primitives table: `Primitive / Class | Role & Responsibilities`.
+36:      3. Exact project usage: numbered flow + short code snippet (`startLine:endLine:filepath`).
+37:      4. Interview talking points (comparisons, encoding choices, fast-path optimizations).
+38:    - **All settings table**: `Setting | Default | Purpose` + loader pattern snippet (e.g. `@lru_cache`, env precedence).
+39: 
+40: 4. **Data Model & Auth / Trust Boundaries**
+41:    - **Schema**: tables/collections, columns, constraints, indexes, FKs/cascades, nullability rationale, and secure key/ID generation snippet.
+42:    - **Auth & authz flow**: numbered login/token flow, token claims/algorithm/expiry, client storage & transport nuance (header vs query param vs cookie), server-side enforcement layers, and any moderation/approval workflow.
+43: 
+44: 5. **Core Flow, State/Storage & Concurrency**
+45:    - **Lifecycle walkthrough**: numbered steps + grounded snippets for admission control/caps, session registration & heartbeats, echo/loop prevention, join handshake, hot path, and disconnect cleanup.
+46:    - **Store / Cache Architecture**: key/schema table (`Key pattern | Type | TTL | Purpose`), append/write path vs replay/read path, compaction/checkpointing, **all durability paths** (e.g. periodic background persist vs final flush with `Operation | When | Cache state after | DB state`), and batching/coalescing.
+47:    - **Horizontal scaling**: how stateless workers coordinate across processes/containers and caveats of the chosen bus.
+48:    - **Async & background workers**: connection pools, CPU offload (`to_thread`/worker pools), lifespan loops, cancellation on shutdown.
+49: 
+50: 6. **Testing & Performance**
+51:    - Test pyramid summary (fakes/mocks vs live deps, test count, runner), coverage table (`Area | Key tests` naming real test functions), **measured stress/benchmark numbers** (if present), and an explicit **"Not covered"** boundary list.
+52: 
+53: 7. **Theoretical Concepts & Common "Walk Me Through..." Scripts**
+54:    - Quick comparison tables for core theory touched by the project (e.g. CRDT vs OT, CAP applied, transport comparisons, JWT trade-offs, scaling-beyond-this-design table).
+55:    - **Rehearsable walkthrough answers** (4–6 numbered steps each) for canonical prompts:
+56:      - "What happens when [primary user action occurs]?"
+57:      - "How do you persist / ensure durability?"
+58:      - "How would you deploy this?"
+59:      - "What would you improve next?"
+60: 
+61: 8. **File Map, Glossary & One-Page Day-Of Cheat Sheet**
+62:    - **File map**: `File | Responsibility`.
+63:    - **Glossary**: `Term | Meaning`.
+64:    - **One-page cheat sheet**: single compact monospace block (`Auth:`, `Write:`, `Read:`, `Storage:`, `Persist:`, `Broadcast:`, `Scale:`, `Limits:`, `Caveats:`) for 60-second pre-interview review.
+65: 
+66: 9. **Architectural Trade-offs ("Why This, Not That?")**
+67:    - Pairwise comparisons for every major choice (transport, primary DB, broker/bus, sync/consistency strategy, framework, auth, access control).
+68:    - **Summary matrix**: `Decision | Chosen | Main reason`.
+69:    - **Verbal framing pattern**: `Context → Option A vs B → What we chose (tie to code) → What would change our mind`.
+70: 
+71: 10. **Bottlenecks We Hit — Deep Dive** (when git history, docs, or tests document real issues fixed)
+72:     - **Post-fix architecture diagram** (Mermaid).
+73:     - **Summary table**: `# | Bottleneck | Trigger | Impact | Fix | Proof (test or metric)`.
+74:     - Per-bottleneck card: **Before → After → One-liner / analogy**. When reproducible benchmarks exist, include a **baseline-vs-optimized table** (multi-profile if available), the exact reproduce command, and why any tuned threshold/interval sits at the diminishing-returns knee. Close with a 1-sentence interview summary.
+75: 
+76: ---
+77: 
+78: ## 2. `NOTES1.md` — Concepts Deep-Dive Blueprint
+79: 
+80: ### Header & Navigation
+81: - Title + 1-line framing ("Focused deep-dives into systems concepts this codebase actually implements") + link to `NOTES.md` + **Table of Contents**.
+82: 
+83: ### Per-Concept 5-Part Structure
+84: Apply this exact shape to every concept actually present in the codebase:
+85: 1. **General explanation**: 1–2 sentences defining the concept cleanly.
+86: 2. **How this project uses it**: mapping table (`Layer/Piece | Role`) and/or compact ASCII/Mermaid flow diagram showing the exact path.
+87: 3. **Code path**: `startLine:endLine:filepath` snippets covering **both** sides of the mechanism (e.g. write path + read/recovery path, producer + consumer, lease + sweeper).
+88: 4. **Why it matters / tradeoff**: comparison table or explicit failure/durability gap and when it stops being sufficient.
+89: 5. **One-sentence summary**: bold blockquote (`> **...**`) for instant recall.
+90: 
+91: ### Concept Taxonomy (scan the codebase; include only what exists)
+92: - **Write-ahead log (hot append log vs cold checkpoint)** & dual durability paths (periodic persist vs final flush).
+93: - **Conflict resolution / replication** (CRDT, OT, LWW, CAS/optimistic locking).
+94: - **Stateless workers + Pub/Sub or broker fan-out** (avoiding sticky sessions).
+95: - **Log compaction / snapshotting + distributed locks** (`SET NX EX`, fencing/TTL caveats).
+96: - **Dirty-bit / write-behind / eventual consistency window**.
+97: - **Soft state: TTL leases + heartbeats + background sweeper** (vs brittle `INCR`/`DECR` counters).
+98: - **Fan-out amplification mitigation** (micro-batching, coalescing, debouncing).
+99: - **Connection multiplexing & lock-free $O(1)$ fan-out** (shared broker socket per worker + bounded ring buffer + `Event`/condition swap vs. per-client queues that risk silent `QueueFull` data loss).
+100: - **Subscribe-before-snapshot ordering** (capturing stream watermark before reading cold/merged state to prevent join-time missed events, relying on idempotent replay).
+101: - **Echo / loop filtering** (sender/connection IDs, origin tags).
+102: - **Capability-based access vs RBAC** (unauthenticated capability tokens vs identity-bound permissions).
+103: - **Transport separation** (reliable streams vs unreliable datagrams, bidirectional write vs unidirectional read).
+104: - **Admission control / room caps / backpressure**.
+105: - **CPU offload from async event loops** (`asyncio.to_thread`, worker processes).
+106: 
+107: ### Closing Sections
+108: - **Store / Key / Resource Catalog**: `Key or Table pattern | Type / TTL | Purpose | Related concept (§)`.
+109: - **Concepts Not Present (Honest Boundaries)**: `Concept | Status here` table listing patterns an interviewer might assume exist (e.g. CAS/version columns, formal rate limiting, strong consistency, durable replay, key rotation, sharding/multi-region) so the candidate never bluffs.
+110: - **Interview closer**: 1 concise blockquote tying all implemented concepts into a single cohesive pitch.
+111: 
+112: ---
+113: 
+114: ## 3. `NOTES2.md` — Interviewer Q&A Gauntlet Blueprint
+115: 
+116: ### Header
+117: - Title + **Practice instruction**: *"Don't memorize answers word-for-word. Read each one, then locate the exact line of code in the repo. Any line you can't find is what to study next."*
+118: 
+119: ### Q&A Themes (25–40 questions total)
+120: Group `**Q:**` / `**A:**` pairs under clear themed sections:
+121: 1. **Core Domain & Algorithm** (e.g. CRDT/consistency/data model internals, snapshot vs diff, compaction).
+122: 2. **Transport / Protocol Layer** (why dual or chosen protocols, handshake & timeout fallback, reliability matching, TLS/infra operational downsides).
+123: 3. **Broker / Cache / Horizontal Scaling** (stateless workers vs in-memory state, sticky sessions, dependency outage behavior + HA vs sharding path, missed-message recovery).
+124: 4. **Primary Database / Persistence** (storage format choice, flush timing & data-loss window, write amplification vs write-behind).
+125: 5. **Auth & Access Control** (server-side vs UI enforcement, transport-level isolation, token storage/XSS/CORS trade-offs).
+126: 6. **Concurrency, Limits & Failure Modes** (non-atomic check-then-act races, subscribe-before-snapshot ordering races, slow-consumer eviction vs. silent data loss, mid-operation drops & reconciliation, reconnect/backoff + thundering-herd jitter).
+127: 7. **Testing, Benchmarks & Scale Limits** (measured baseline vs. optimized numbers, how tuned intervals/thresholds were chosen via diminishing-returns sweeps, 10× load failure point, untested production gaps).
+128: 8. **Big-Picture Design Critique** ("If rebuilding tomorrow, what would you cut/change?", "Was [complex tech X] actually worth it?").
+129: 
+130: ### 3-Part Depth Inside Technical / Failure / Race Answers
+131: Structure concrete engineering answers with three explicit layers:
+132: 1. **Current Implementation**: exact file, function, line/constant, and cross-layer flow (client → server → store/DB → client reconciliation).
+133: 2. **Race / Failure / Security Analysis**: name the exact bug, TOCTOU window, SPoF, or leakage vector honestly.
+134: 3. **Production Hardening**: specific fix (e.g. atomic Lua script `SADD`+`SCARD`, exponential backoff with full jitter, Redis Sentinel for HA vs sharded Cluster by entity ID, short-lived scoped tokens).
+135: 
+136: ### Required Deep-Dive Closing Sections
+137: Include two dedicated synthesis sections at the end of `NOTES2.md` tailored to THIS codebase:
+138: 
+139: 1. **Architectural Scaling, Bottlenecks & Async Offload**
+140:    - **Scaling Pattern**: name the core pattern (e.g. *Stateless Relay with Pub/Sub Backing*).
+141:    - **Tiered Bottleneck Ladder with First-Principles Math** (e.g. ~10× / ~100× / ~1000× or 10k → 100k → 1M users), decomposing **each layer**:
+142:      - *Application Layer*: per-connection memory/FD math (e.g. `~50 KB/conn × N`), event-loop context-switch CPU ceiling.
+143:      - *Relay / Broker Layer*: single-thread ops/sec ceiling vs message rate (`N` users × msgs/sec), network egress saturation.
+144:      - *Persistence Layer*: disk IOPS, WAL fsync latency, index updates, row-level lock contention.
+145:    - **Message Queues — When and Which One?**: contrast current fire-and-forget bus vs **durable streaming log** (e.g. Kafka for replay/audit/event-sourcing) vs **task queue** (e.g. RabbitMQ/Celery for heavy non-realtime exports/jobs).
+146: 
+147: 2. **Real-Time Observability, Monitoring & Cost Strategy**
+148:    - **Layer-by-layer telemetry** mapped directly to the bottlenecks above:
+149:      - *Application*: event-loop lag / thread-pool queue histogram, active connection gauge, sampled distributed trace propagation across transport → bus → receiver.
+150:      - *Relay / Broker*: pinned single-thread CPU utilization (not aggregate host CPU), active channels/topics (detecting leaks), network bits/sec.
+151:      - *Persistence*: WAL disk queue length & write latency, row-level lock wait count.
+152:    - **Build vs. Managed Trade-off & Pricing Traps**:
+153:      - Self-hosted (OTel → Prometheus + Grafana) vs managed APM (e.g. Datadog): explain **time-to-ship vs. operational cost**.
+154:      - Call out **cardinality explosions** (never tag metrics with unbounded IDs like `doc_id` or `user_id` — use finite dimensions like `instance`, `region`, `error_type`) and **high-frequency span volume** (mitigate with head-based sampling, e.g. `0.1%–1%`, on realtime messages).
+```
+
+#### 🔧 Tool Output (Step 146 — `2026-12-11T06:10:41Z`)
+
+```text
+Created At: 2026-12-11T11:40:41+05:30
+Completed At: 2026-12-11T11:40:43+05:30
+Command exited with code 0.
+
+Command output:
+commit 9101bbfe25d7d8696012dee1ce24eae868f72317 (HEAD -> main, origin/main)
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Fri Dec 11 11:28:26 2026 +0530
+
+    ci: Add GitHub Actions CI/CD pipeline (tests, build, gated Fly.io deploy)
+
+ .github/workflows/ci-cd.yml      | 102 +++++++++++++++++++++++++++++++++++++++
+ .github/workflows/fly-deploy.yml |  19 --------
+ 2 files changed, 102 insertions(+), 19 deletions(-)
+
+commit 7f8c74619a431ddaa09efcc6f3316bc773a89711
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 21:30:56 2026 +0530
+
+    docs: Append session 3 transcript to CONVERSATION_TRANSCRIPT.md
+
+ CONVERSATION_TRANSCRIPT.md | 3438 ++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 3438 insertions(+)
+
+commit 7b85f022c3f9c85902dc70e458544c6e3bed51ee
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 21:16:02 2026 +0530
+
+    chore(deploy): Add Fly.io deployment config and update README
+
+ .dockerignore                    |  15 +++++
+ .github/workflows/fly-deploy.yml |  19 ++++++
+ Dockerfile                       |  32 +++++++++++
+ README.md                        | 121 ++++++++++++++++++++-------------------
+ fly.toml                         |  40 +++++++++++++
+ 5 files changed, 168 insertions(+), 59 deletions(-)
+
+commit ef0503e5d00b1da65b55ae65b53cdb638f6c850a
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 19:58:27 2026 +0530
+
+    docs: Append session 2 transcript to CONVERSATION_TRANSCRIPT.md
+
+ CONVERSATION_TRANSCRIPT.md | 12390 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 12390 insertions(+)
+
+commit 349e239fc00e846b77ad92e3046994c6c8a7c413
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 19:26:14 2026 +0530
+
+    test(suite): Expand SQLite persistence, session actor, security & E2E test suites
+
+ backend/tests/e2e/test_chaos_concurrency.py    |  14 ++
+ backend/tests/e2e/test_full_duplex_protocol.py |  14 ++
+ backend/tests/test_persistence.py              |  68 ++++++++-
+ backend/tests/test_security_headers.py         |  10 ++
+ backend/tests/test_session_actor.py            | 193 +++++++++++++++++++++++++
+ 5 files changed, 298 insertions(+), 1 deletion(-)
+
+commit 9132670e4d1c7358b5e9cd2809849e81a5ee485d
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 17:12:05 2026 +0530
+
+    refactor(rubric): Remove multi-persona selector and trim seniority levels to Entry-Senior
+
+ backend/app/personas.py                | 75 --------------------------------
+ backend/app/problems/hld_problems.py   |  4 +-
+ backend/app/problems/lld_problems.py   |  4 +-
+ backend/app/report_generator.py        | 17 ++++----
+ backend/tests/test_evaluator.py        | 25 ++---------
+ frontend/src/components/Header.tsx     | 23 ++++++----
+ frontend/src/components/SetupModal.tsx | 79 ++++++++++------------------------
+ frontend/src/types/index.ts            |  2 +-
+ 8 files changed, 51 insertions(+), 178 deletions(-)
+
+commit a21d0793ff2c34f91d7f666d652c956579e62364
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 16:11:34 2026 +0530
+
+    feat(voice): Add native Gemini audio STT, Edge-TTS endpoint & hardened SQLite persistence
+
+ backend/app/db/__init__.py                 |   4 +-
+ backend/app/db/database.py                 |  43 ++++-
+ backend/app/db/repository.py               |  62 ++++--
+ backend/app/main.py                        |  86 ++++++---
+ backend/app/session_actor.py               | 290 +++++++++++++++++++++--------
+ backend/requirements.txt                   |   1 +
+ frontend/src/App.tsx                       | 178 ++++++++++++------
+ frontend/src/components/VoiceHub.tsx       |  35 +++-
+ frontend/src/hooks/useInterviewSocket.ts   | 119 +++++++++---
+ frontend/src/hooks/useSpeechRecognition.ts | 261 ++++++++++++++++----------
+ frontend/src/hooks/useSpeechSynthesis.ts   | 231 +++++++++++++++--------
+ 11 files changed, 921 insertions(+), 389 deletions(-)
+
+commit 3ede8c797ed82acfa2cf90c1893c0eddce45803a
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 15:31:18 2026 +0530
+
+    feat(multimodal): Add HLD PNG whiteboard snapshots, Past Sessions UI & chat text input
+
+ backend/app/providers/agy_cli_provider.py     |   4 +-
+ backend/app/providers/base.py                 |   4 +-
+ backend/app/providers/fake_provider.py        |  18 +-
+ backend/app/providers/gemini_provider.py      |  44 +++-
+ frontend/src/components/ChatSidebar.tsx       |  47 +++-
+ frontend/src/components/HldCanvas.tsx         | 174 ++++++++++-----
+ frontend/src/components/PastSessionsModal.tsx | 304 ++++++++++++++++++++++++++
+ 7 files changed, 524 insertions(+), 71 deletions(-)
+
+commit 06a89d87428027a5d31f07a81b24b7232f0184ce
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 15:17:42 2026 +0530
+
+    feat(config): Switch default LLM to Gemini 3 Flash, add .env loader & update start.sh
+
+ backend/app/config.py                    | 27 ++++++++++++++++++++++++++-
+ backend/app/providers/context_manager.py | 18 +++++++++++++-----
+ backend/tests/e2e/test_live_smoke.py     |  4 ++--
+ backend/tests/test_agy_manager.py        |  6 ++++++
+ start.sh                                 | 26 ++++++++++++++++++++------
+ 5 files changed, 67 insertions(+), 14 deletions(-)
+
+commit f8a1d0545e27b49b363508c6bf49c407223bb6a3
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Thu Dec 10 01:17:43 2026 +0530
+
+    feat(deploy): Add Vercel split deployment support, stateless WS auth & reconnect resilience
+
+ .env.example                             | 16 ++++++
+ README.md                                | 29 ++++++++++
+ backend/.python-version                  |  1 +
+ backend/app/auth.py                      | 98 +++++++++++++++++++++++++-------
+ backend/app/config.py                    | 15 +++--
+ backend/app/db/database.py               | 10 +++-
+ backend/app/main.py                      | 45 +++++++++++++--
+ backend/app/providers/__init__.py        |  9 ++-
+ backend/requirements.txt                 |  4 ++
+ backend/tests/test_auth.py               | 51 +++++++++++++++++
+ backend/tests/test_providers.py          | 28 +++++++++
+ backend/vercel.json                      |  9 +++
+ frontend/src/App.tsx                     | 38 ++++++++++---
+ frontend/src/components/LldEditor.tsx    | 40 +++++--------
+ frontend/src/hooks/useInterviewSocket.ts | 51 +++++++++++++++--
+ frontend/src/utils/api.ts                | 29 ++++++++++
+ frontend/src/vite-env.d.ts               |  1 +
+ frontend/vercel.json                     | 12 ++++
+ 18 files changed, 410 insertions(+), 76 deletions(-)
+
+commit 0fb2ffa7849ce0d1b436c202d38ed959bf4f25ca
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Wed Dec 9 20:04:19 2026 +0530
+
+    docs: CONVERSATION_TRANSCRIPT.md
+
+ CONVERSATION_TRANSCRIPT.md | 16591 +++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 16591 insertions(+)
+
+commit 9ad4d7f3ce671b71bbe8b24be2d36bc56ae6cd74
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Wed Dec 9 19:03:00 2026 +0530
+
+    test(e2e): Complete End-to-End Protocol v2, Chaos Concurrency & Smoke Test Suite
+
+ ARCH.md                                        |  57 +++---
+ backend/app/agy_manager.py                     |  14 +-
+ backend/app/main.py                            |   8 +
+ backend/app/sandbox.py                         |  64 +++---
+ backend/app/session_actor.py                   | 257 +++++++++++++++++++------
+ backend/tests/e2e/__init__.py                  |   1 +
+ backend/tests/e2e/test_chaos_concurrency.py    | 205 ++++++++++++++++++++
+ backend/tests/e2e/test_full_duplex_protocol.py | 185 ++++++++++++++++++
+ backend/tests/e2e/test_live_smoke.py           |  42 ++++
+ backend/tests/test_e2e_interview.py            |  36 ++--
+ backend/tests/test_security_headers.py         |  19 ++
+ backend/tests/test_session_actor.py            | 105 ++++++++++
+ frontend/src/App.tsx                           |  14 +-
+ frontend/src/hooks/useInterviewSocket.ts       |  55 ++++--
+ 14 files changed, 902 insertions(+), 160 deletions(-)
+
+commit 723a268b871822d823340f39c348aef07cf11078
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Wed Dec 9 17:51:58 2026 +0530
+
+    docs(arch): Architectural Realism, Threat Model, Latency Budget & Failure Modes
+
+ ARCH.md | 287 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 287 insertions(+)
+
+commit a9c487b497848e69fc819cd86258f6d986bedf81
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Wed Dec 9 16:42:15 2026 +0530
+
+    feat(security): WebSocket Origin Validation, Localhost Binding & Ephemeral Tokens
+
+ backend/app/auth.py                      |  62 +++++++++++
+ backend/app/config.py                    |  21 +++-
+ backend/app/main.py                      |  20 +++-
+ backend/tests/test_security_headers.py   |  91 ++++++++++++++++
+ frontend/src/hooks/useInterviewSocket.ts | 173 +++++++++++++++++--------------
+ 5 files changed, 289 insertions(+), 78 deletions(-)
+
+commit bb580304f6064e3555df2fcf486f9c417bd7ec32
+Author: singhvi28 <akkisinghvi28@gmail.com>
+Date:   Wed Dec 9 15:39:27 2026 +0530
+
+    feat(metrics): Filler Word Metric Precision & Spoken-Time Normalization
+
+ backend/app/filler_tracker.py              | 217 +++++++++++++++++++++++------
+ backend/app/session_actor.py               |   3 +-
+ backend/tests/test_filler_tracker.py       |  92 +++++++++++-
+ frontend/src/App.tsx                       |  13 +-
+ frontend/src/hooks/useInterviewSocket.ts   |   5 +-
+ frontend/src/hooks/useSpeechRecognition.ts |  18 ++-
+ 6 files changed, 292 insertions(+), 56 deletions(-)
+```
+
+#### 🔧 Tool Output (Step 147 — `2026-12-11T06:10:42Z`)
+
+```text
+Created At: 2026-12-11T11:40:42+05:30
+Completed At: 2026-12-11T11:40:43+05:30
+Command exited with code 0.
+
+Command output:
+-rw-r--r-- 1 singhvi28 singhvi28 20665 Oct 21 10:58 ARCH.md
+-rw-r--r-- 1 singhvi28 singhvi28 13502 Oct 21 11:09 NOTES1.md
+-rw-r--r-- 1 singhvi28 singhvi28 20843 Oct 21 11:10 NOTES2.md
+-rw-r--r-- 1 singhvi28 singhvi28 22024 Oct 21 11:08 NOTES.md
+?? WHY_SD_INTERVIEW_STUDIO.docx
+ARCH.md:108:1. **Bubblewrap Linux Container Isolation (`bwrap`)**:
+ARCH.md:273: │   │   ├── sandbox.py           # Defense-in-depth sandbox runner (bwrap + audit hooks)
+ARCH.md:275: │   │   ├── personas.py          # Calibrated FAANG interviewer personas (Chen, Vance, Rostova)
+NOTES.md:95:| **Bubblewrap (`bwrap`)** | Linux kernel code sandboxing | `CLONE_NEWNET`, read-only bind mounts, 64MB tmpfs |
+NOTES.md:142:4. `SandboxRunner` executes Python under `/usr/bin/bwrap`:
+NOTES.md:163:3. [`InterviewReportGenerator`](file:///home/singhvi28/Desktop/sd-interview/backend/app/report_generator.py#L42) loads the chosen interviewer persona ([personas.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/personas.py#L22)):
+NOTES.md:240:    subgraph L2 ["Layer 2: Kernel Sandboxing (bwrap)"]
+NOTES.md:326:| **Code Sandboxing** | Linux Bubblewrap (`bwrap`) + `setrlimit` | Docker / Containers | Bubblewrap starts in **< 15ms** without daemon dependencies or root privileges; Docker startup overhead is ~1.5s per run. |
+NOTES.md:346:│   │   ├── personas.py              # Dr. Sarah Chen, Marcus Vance, Elena Rostova definitions
+NOTES1.md:74:      "/usr/bin/bwrap",
+NOTES1.md:97:- **Limitation**: Requires a Linux host with user namespaces enabled (`kernel.unprivileged_userns_clone=1`). On environments where `bwrap` is blocked, our system falls back to Python audit hooks + `setrlimit`.
+NOTES1.md:249:| **Docker-in-Docker Sandboxing** | 1.5–3.0 second cold-start latency per code execution run ruins the interactive interview experience; requires privileged daemon access. | Linux Bubblewrap (`bwrap`) with kernel namespaces (**< 15ms** execution overhead). |
+NOTES2.md:111:### Q11: How does your Bubblewrap (`bwrap`) sandbox work? `[Core / Must Know]`
+NOTES2.md:113:*"We execute user code via `/usr/bin/bwrap`, which uses unprivileged Linux user namespaces to construct an ephemeral, isolated container in **< 15 milliseconds**:*
+```
+
+### 🤖 Agent Turn (Step 148 — `2026-12-11T06:10:43Z`)
+*Tokens: input=8,587, cache_read=98,264, output=1,223*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Outdated documentation indicates significant architectural drift occurred after the last update. The codebase reveals the implementation of stateless HMAC-SHA256 WebSocket authentication alongside regex-based origin filtering. Furthermore, the default language model has shifted to Google.
+
+Multimodal architecture integrates Gemini-3-Flash with raw PNG whiteboard snapshots and native audio speech-to-text alongside server-side edge-tts. SQLite persistence hardens data layers through WAL mode, custom PRAGMAs, and dedicated indexing. Redundant persona definitions require removal to streamline seniority management.
+
+</details>
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Read blueprints and audit git history"
+    },
+    {
+      "status": "in_progress",
+      "title": "Inspect current ARCH.md and NOTES*.md"
+    },
+    {
+      "status": "pending",
+      "title": "Update ARCH.md to match codebase"
+    },
+    {
+      "status": "pending",
+      "title": "Sync-update NOTES.md, NOTES1.md, NOTES2.md"
+    },
+    {
+      "status": "pending",
+      "title": "Verify zero stale references and citations"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/ARCH.md"
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/NOTES.md"
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/backend/app/auth.py"
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/backend/app/providers/gemini_provider.py"
+}
+```
+
+#### 🔧 Tool Output (Step 149 — `2026-12-11T06:10:54Z`)
+
+```text
+Created At: 2026-12-11T11:40:54+05:30
+Completed At: 2026-12-11T11:40:56+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 150 — `2026-12-11T06:10:54Z`)
+
+```text
+Created At: 2026-12-11T11:40:54+05:30
+Completed At: 2026-12-11T11:40:56+05:30
+Showing lines 1-286 of 286
+1: # 🏛️ SD Interview Studio: System Architecture & Technical Specifications
+2: 
+3: > **Document Version**: 2.0.0  
+4: > **Status**: Systems Architecture Reference  
+5: > **Repository Root**: `/home/singhvi28/Desktop/sd-interview`
+6: 
+7: ---
+8: 
+9: ## 1. Executive Summary & Problem Scope
+10: 
+11: The **SD Interview Studio** is a full-duplex conversational technical interview platform engineered for simulated **High-Level System Design (HLD)** and **Low-Level Object-Oriented Design (LLD)** interviews. The platform is designed to model the conversational dynamics, architectural rigor, and evaluation rubrics of senior engineering interviews at Tier-1 technology companies.
+12: 
+13: Traditional conversational LLM wrappers suffer from three fatal systems limitations when applied to spoken technical interviews:
+14: 1. **Turn-Taking Failures & Conversational Trampling**: Naive voice agents initiate LLM completion on every brief acoustic silence (500–1000ms), constantly interrupting candidates who are sketching architectures, calculating back-of-the-envelope capacity, or pausing to think.
+15: 2. **Untrusted Code Execution & Hijacking Vulnerabilities**: Running untrusted candidate code in unconstrained host subprocesses or passing untrusted user input to tool-equipped autonomous agents creates severe Remote Code Execution (RCE) and Cross-Site WebSocket Hijacking (CSWSH) attack surfaces.
+16: 3. **Synthetic Speech Latency**: Waiting for an LLM to complete an entire multi-paragraph response before initiating Text-to-Speech (TTS) introduces 4–8 seconds of latency, destroying conversational realism.
+17: 
+18: This architecture addresses these challenges through a **single-owner session actor state machine**, **sentence-chunked streaming audio with barge-in synchronization**, a **defense-in-depth Linux isolation sandbox**, and **syntactic verbal crutch disambiguation**.
+19: 
+20: ---
+21: 
+22: ## 2. High-Level System Architecture
+23: 
+24: ```mermaid
+25: flowchart TD
+26:     subgraph Client ["Frontend: Browser Client (React 18 + Vite + Tailwind)"]
+27:         UI[Interview Studio UI]
+28:         Whiteboard[Excalidraw Whiteboard + Arch Stencils]
+29:         CodeEditor[Monaco Editor + Multi-Tab Python]
+30:         STT[Web Speech STT + Interim Stream]
+31:         TTS[Sentence-Chunked Audio Synthesizer]
+32:         FloorCtrl[Floor Control: Mic, Thinking Mode 'T', End Interview]
+33:         DossierUI[Grounded Evaluation Dossier Modal]
+34:     end
+35: 
+36:     subgraph SecurityGateway ["Security & Transport Layer (FastAPI 127.0.0.1)"]
+37:         TokenAuth[HTTP POST /api/auth/ws-token Ephemeral Single-Use Tokens]
+38:         OriginFilter[CSWSH Origin Validation Middleware]
+39:         WSGateway["WebSocket Gateway: /ws/interview (Protocol v2)"]
+40:     end
+41: 
+42:     subgraph ActorEngine ["Session Actor Engine (Single-Owner State Machine)"]
+43:         Actor[SessionActor: Invariant State Machine]
+44:         SeqAck[Monotonic Sequence Tracker & Resume Buffer]
+45:         Chunker[StreamingSentenceChunker: Lookahead Sentence Boundary Buffer]
+46:         ContextMgr[RollingContextManager: Token Budget & Candidate Pinning]
+47:         RuleEngine[ArchitectureRuleEngine: Graph Anti-Pattern Detection]
+48:         FillerEngine[FillerWordTracker: Contextual Disambiguation & Speaking Time FPM]
+49:     end
+50: 
+51:     subgraph ExecutionPersistence ["Execution & Persistence Subsystems"]
+52:         Sandbox[Dedicated SandboxRunner: Bubblewrap & POSIX Audit Hook Isolation]
+53:         DB[(Durable SQLite Persistence: WAL Mode + SessionRepository)]
+54:         LLMGateway[LLM Provider Gateway: Direct SDK / CLI Fallback / FakeProvider]
+55:     end
+56: 
+57:     %% Client Security Handshake
+58:     UI -->|1. Fetch Ephemeral Token| TokenAuth
+59:     UI -->|2. Connect with Origin & Token| OriginFilter
+60:     OriginFilter --> WSGateway
+61: 
+62:     %% Bi-directional WebSocket Protocol v2
+63:     WSGateway <-->|Action Envelopes & Event Streams| Actor
+64:     Actor <--> SeqAck
+65:     Actor --> Chunker
+66:     Chunker -->|interviewer_sentence chunks| WSGateway
+67:     WSGateway --> TTS
+68:     STT -->|candidate_speech + duration_sec| WSGateway
+69: 
+70:     %% Subsystem Interactions
+71:     Actor <--> ContextMgr
+72:     Actor <--> FillerEngine
+73:     Actor --> RuleEngine
+74:     Actor <--> DB
+75:     Actor <--> LLMGateway
+76:     CodeEditor -->|POST /api/run-code| Sandbox
+77: ```
+78: 
+79: ---
+80: 
+81: ## 3. Core Architectural Subsystems
+82: 
+83: ### A. Single-Owner Session Actor & Protocol v2 (`backend/app/session_actor.py`)
+84: To prevent concurrent race conditions across async events, each interview session is owned by an isolated `SessionActor` running an invariant state machine:
+85: 
+86: ```
+87: ┌─────────┐       start       ┌───────────┐   LLM stream start   ┌──────────┐
+88: │  IDLE   │ ────────────────> │ GENERATING│ ───────────────────> │ SPEAKING │
+89: └─────────┘                   └───────────┘                      └──────────┘
+90:      ▲                              │                                  │
+91:      │                              │ [NO_RESPONSE]                    │ Candidate speaks
+92:      │                              ▼                                  │ (Barge-in)
+93:      │                        ┌───────────┐                            ▼
+94:      └─────────────────────── │ LISTENING │ <──────────────────────────┘
+95:             end_interview     └───────────┘      interviewer_speech_end
+96: ```
+97: 
+98: #### Protocol v2 Guarantees:
+99: - **Strict Monotonic Ordering**: Every server envelope contains an incrementing integer `seq`.
+100: - **Client Acknowledgments**: The browser acknowledges received sequence numbers (`action: client_ack`).
+101: - **Resilient Resume**: On network interruption or page reload, the client connects with `action: client_resume`, providing `session_id` and `last_seq`. The actor replays unacknowledged envelopes from its ring buffer without dropping turns.
+102: 
+103: ---
+104: 
+105: ### B. Sandboxed Code Execution Subsystem (`backend/app/code_runner.py`)
+106: Candidate-submitted Python code represents untrusted input. The execution engine enforces a multi-tiered **defense-in-depth isolation boundary**:
+107: 
+108: 1. **Bubblewrap Linux Container Isolation (`bwrap`)**:
+109:    - Filesystem: Mounts `/usr`, `/lib`, `/lib64`, and `/bin` read-only (`--ro-bind`). Mounts a minimal transient `tmpfs` at `/tmp`. The host user directory (`~/.ssh`, `~/.config`) and project source tree are completely unmapped.
+110:    - Network Denial: Invoked with `--unshare-net` to detach the network namespace, completely eliminating data exfiltration risks.
+111:    - User Namespace Isolation: Runs in an isolated user and PID namespace (`--unshare-user`, `--unshare-pid`).
+112: 2. **In-Process Security Guard Fallback**:
+113:    When unprivileged user namespaces are prohibited in nested container environments, execution falls back to a supervised security wrapper:
+114:    - Audit Hooks (`sys.addaudithook`): Intercepts and blocks all `socket.*` operations and unauthorized file reads (`/etc/shadow`, `~/.ssh`).
+115:    - POSIX Resource Limits (`resource.setrlimit`): Enforces `RLIMIT_AS` (256 MB memory ceiling), `RLIMIT_NPROC` (16 processes to neutralize fork bombs), `RLIMIT_CPU` (5 seconds CPU time), and `RLIMIT_FSIZE` (2 MB file writes).
+116:    - Process Group Supervision: Spawns the runner via `os.setsid()` and terminates rogue child/grandchild processes across the entire process group with `os.killpg()` upon timeout.
+117: 
+118: ---
+119: 
+120: ### C. Direct LLM Provider Gateway & Rolling Context Manager (`backend/app/providers/`)
+121: Inference is decoupled from heavyweight CLI agent wrappers via a provider-agnostic gateway:
+122: 
+123: - **Provider Hierarchy**:
+124:   - `GeminiProvider`: Direct API client leveraging Google GenAI SDK with streaming text completions. Operates without agentic shell tools to eliminate prompt injection RCE paths.
+125:   - `AgyCLIProvider`: Fallback provider utilizing `agy` in headless NDJSON stream mode.
+126:   - `FakeProvider`: Deterministic in-memory test double for zero-cost, hermetic integration testing.
+127: - **Rolling Context Manager**:
+128:   - Enforces a fixed token budget (default 8,192 tokens) using sliding-window compaction.
+129:   - Anchors foundational system instructions and initial problem requirements.
+130:   - Prioritizes recent conversational turns and Whiteboard/Code context deltas, preventing unbounded context expansion and mid-session context exhaustion.
+131: 
+132: ---
+133: 
+134: ### D. Streaming Audio Pipeline & Barge-In Synchronization (`backend/app/sentence_chunker.py`, `frontend/src/hooks/useSpeechSynthesis.ts`)
+135: To achieve sub-second conversational latency, generation is coupled with sentence-chunked streaming:
+136: 
+137: 1. **Lookahead Sentence Boundary Buffering**:
+138:    As the LLM emits token deltas, the `StreamingSentenceChunker` accumulates text and scans for valid English sentence terminators (`.`, `!`, `?`). A regex lookahead engine filters false positives (e.g., abbreviations like `e.g.`, `i.e.`, `vs.`, and decimals `3.14`).
+139: 2. **Pipelined Playback**:
+140:    The first completed sentence (~8–15 words) is immediately dispatched over WebSocket as an `interviewer_sentence` event. The browser synthesizes and speaks sentence 1 while the backend and LLM continue generating sentence 2.
+141: 3. **Sub-50ms Barge-In Cancellation**:
+142:    When the candidate begins speaking, the browser client immediately cancels local speech synthesis (`speechSynthesis.cancel()`), discards queued audio buffers, and transmits a barge-in truncation notice to the backend. The actor cancels in-flight LLM generations and returns to `LISTENING`.
+143: 
+144: ---
+145: 
+146: ### E. Graph Topology Extraction & Architecture Rules Engine (`backend/app/analysis/graph_extractor.py`, `backend/app/analysis/arch_lint.py`)
+147: Whiteboard stencils are converted into a directed graph structure $G = (V, E)$, enabling automated rule evaluation:
+148: 
+149: - **Adjacency & Direction Analysis**: Elements (Compute, Database, Cache, Load Balancer, Queue) are parsed into nodes with incoming and outgoing directional edges.
+150: - **Automated Anti-Pattern Verification**:
+151:   - *Single Point of Failure (SPOF)*: Nodes with in-degree > 1 but zero redundant replica siblings.
+152:   - *Unbuffered Asynchronous Ingestion*: Heavy compute workers communicating directly with write databases without intermediate queueing (e.g., Kafka / SQS).
+153:   - *Client Direct-to-Database Exposure*: Client nodes directly connecting to storage layers without an API Gateway or Load Balancer.
+154:   - *Circular Architectural Dependency*: Cycle detection over directed edges indicating deadlock or distributed race risks.
+155: 
+156: ---
+157: 
+158: ### F. Contextual Verbal Crutch Disambiguation (`backend/app/filler_tracker.py`)
+159: Chrome's cloud Speech-to-Text normalizes away vocal disfluencies (`um`, `uh`). Naive regexes measuring `like`, `right`, and `actually` suffer from unacceptable false-positive rates. The tracking engine implements syntactic disambiguation:
+160: 
+161: 1. **Contextual Syntactic Filtering**:
+162:    - `like`: Differentiates comparative prepositions ("like a B-tree", "a cache like Redis") and verbs ("looks like") from filler hedges (hesitation comma `like, `, adjacent disfluencies `like uh`).
+163:    - `right`: Differentiates adjectives ("the right shard") and adverbs ("right now") from terminal confirmation crutches ("..., right?").
+164:    - `well`: Differentiates performance adverbs ("scales well") from leading discourse fillers ("Well, I think...").
+165:    - `actually`: Differentiates factual verb modifiers ("it actually fails over") from filler crutches.
+166: 2. **Active Speaking Time Normalization**:
+167:    Rather than dividing total fillers by wall-clock session duration (which artificially deflates FPM during long thinking pauses or interviewer monologues), the denominator accumulates **Active Candidate Speaking Minutes** directly from utterance durations.
+168: 
+169: ---
+170: 
+171: ## 4. Threat Model & Security Boundary
+172: 
+173: ```
+174: [Untrusted Webpage]         [Untrusted Candidate]
+175:         │                            │
+176:         │ CSWSH Attack               │ Spoken / Canvas / Code Input
+177:         ▼                            ▼
+178: ┌─────────────────────────────────────────────────────────────┐
+179: │ Perimeter Security Gate                                     │
+180: │ - Localhost Binding (127.0.0.1)                             │
+181: │ - Origin Header Verification (CSWSH Defense)                │
+182: │ - Ephemeral Single-Use Auth Tokens (/api/auth/ws-token)     │
+183: └─────────────────────────────┬───────────────────────────────┘
+184:                               │
+185:                               ▼
+186: ┌─────────────────────────────────────────────────────────────┐
+187: │ Application Boundary                                        │
+188: │ - Zero-Tool LLM Gateway (No RCE via Prompt Injection)       │
+189: │ - Sandboxed Code Runner (Bubblewrap / Net Unshare / Limits) │
+190: │ - Parameterized SQLite Queries (SQLi Prevention)            │
+191: └─────────────────────────────────────────────────────────────┘
+192: ```
+193: 
+194: ### A. Attack Vectors & Mitigations
+195: | Threat | Attack Path | Mitigation |
+196: | :--- | :--- | :--- |
+197: | **Cross-Site WebSocket Hijacking (CSWSH)** | Malicious third-party website connects to `ws://127.0.0.1:8000/ws/interview` via visitor's browser. | Strict `Origin` header validation against `ALLOWED_ORIGINS`. Mandatory single-use ephemeral tokens issued via HTTP POST. |
+198: | **Remote Code Execution via Prompt Injection** | Candidate speaks or inputs prompt injection payload instructing LLM to execute shell commands. | LLM client operates as a pure text-completion model with zero system tools or command-execution primitives enabled. |
+199: | **Sandbox Breakout / Host Compromise** | Candidate writes malicious Python code (`open("~/.ssh/id_rsa")`, fork bomb, socket exfiltration). | Bubblewrap namespace isolation, `--unshare-net` network denial, POSIX `RLIMIT_NPROC` and `RLIMIT_AS`, process-group SIGKILL supervision. |
+200: | **Denial of Service (DoS)** | Client floods WebSocket with rapid connection loops or massive payloads. | Single-owner session isolation, ephemeral single-use token lifecycle, payload size limits. |
+201: 
+202: ---
+203: 
+204: ## 5. Physical Latency Budget
+205: 
+206: To maintain realistic conversational cadence, the system targets a total voice turn-around latency under **800ms**:
+207: 
+208: ```
+209: [Candidate Yields Turn]
+210:    │
+211:    ├─ STT Final Transcript Emission: 150ms ──────────┐
+212:    ├─ WebSocket Transport: 5ms ──────────────────────┤
+213:    ├─ Intent Filter & Floor Control: 2ms ────────────┤ Sub-turn overhead: ~160ms
+214:    ├─ LLM Time-To-First-Token (TTFT): 280ms ─────────┤
+215:    ├─ Sentence Boundary Chunker Accumulation: 120ms ─┘ First sentence ready: ~560ms
+216:    ├─ WebSocket Delta Transit: 5ms ──────────────────┐
+217:    └─ Browser SpeechSynthesis Startup: 45ms ─────────┴─ Audio output starts: ~610ms
+218: ```
+219: 
+220: | Pipeline Stage | Budget | Architectural Optimization |
+221: | :--- | :--- | :--- |
+222: | **STT Finalization** | 150–250ms | Client-side debounced final transcript emission upon speech cessation. |
+223: | **Network Transit** | 5–15ms | Localhost / collocated WebSocket transport. |
+224: | **Turn Intent Validation** | 2–5ms | In-memory regex intent and handoff evaluation. |
+225: | **LLM First-Token Latency (TTFT)**| 250–350ms | Streamed completions with optimized system prompt length and medium reasoning tiers. |
+226: | **Sentence Chunker Processing** | 100–180ms | Incremental lookahead buffering; releases Sentence 1 (~10 words) immediately. |
+227: | **Audio Synthesis Startup** | 40–80ms | Browser Web Speech synthesis invoked immediately on first sentence delivery. |
+228: | **Total System Turn Latency** | **550–880ms** | **Candidate hears response in < 900ms (within human conversational bounds).** |
+229: 
+230: ---
+231: 
+232: ## 6. Failure Modes & Graceful Degradation
+233: 
+234: 1. **Abrupt WebSocket Disconnection (Wi-Fi Blip / Tab Refresh)**:
+235:    - *Failure*: Browser connection closes unexpectedly mid-interview.
+236:    - *Recovery*: Session state remains active in `active_sessions` and durable SQLite storage. Client establishes a new WebSocket connection with a fresh token, sending `action: client_resume` with the session ID and last acknowledged sequence number. The actor replays dropped packets and resumes turn-taking.
+237: 2. **LLM Provider API Outage or Rate Limit (429 / 503)**:
+238:    - *Failure*: Primary Gemini SDK endpoint returns rate-limit or network timeout.
+239:    - *Recovery*: LLM gateway triggers fallback sequence (retries with exponential backoff and jitter, falling back to local provider before reporting an intelligible conversational error to the candidate).
+240: 3. **Sandbox Code Execution Timeout or Infinite Loop**:
+241:    - *Failure*: Candidate code runs `while True: pass` or attempts deadlocked thread joins.
+242:    - *Recovery*: Subprocess supervisor enforces hard 10-second timeout, issuing `SIGKILL` across the entire process group (`os.killpg`). A structured timeout error is returned to the Monaco terminal without hanging the main FastAPI event loop.
+243: 4. **Speech Synthesis Crash or Missing Voice Hardware**:
+244:    - *Failure*: Client browser fails to initialize Web Speech synthesis.
+245:    - *Recovery*: Full dialogue text continues to stream synchronously to the chat transcript sidebar, allowing text-based continuation without conversational blocking.
+246: 
+247: ---
+248: 
+249: ## 7. Known Limitations & Future Systems Roadmap
+250: 
+251: 1. **Browser Speech Recognition Normalization**:
+252:    Browser-native `SpeechRecognition` normalizes some spoken disfluencies before emitting transcripts. Transitioning to a high-throughput server-side Whisper streaming engine over WebRTC would enable raw acoustic disfluency scoring.
+253: 2. **Single-Node Persistence Ceiling**:
+254:    SQLite with WAL mode provides robust persistence for local studio sessions. Scaling to multi-tenant cloud deployments will require migrating session actors to a distributed partitioned store (e.g., PostgreSQL with Redis pub/sub).
+255: 3. **Nested Container Namespace Availability**:
+256:    Bubblewrap requires unprivileged user namespace permissions (`sysctl kernel.unprivileged_userns_clone = 1`). In strictly sandboxed container environments where user namespaces are restricted, the runner relies on its POSIX audit hook and resource limit fallback.
+257: 
+258: ---
+259: 
+260: ## 8. Repository Structure Reference
+261:  
+262:  ```
+263:  sd-interview/
+264:  ├── backend/
+265:  │   ├── app/
+266:  │   │   ├── config.py            # Localhost binding (127.0.0.1) & ALLOWED_ORIGINS
+267:  │   │   ├── auth.py              # Ephemeral single-use WebSocket tokens & CSWSH defense
+268:  │   │   ├── session_actor.py     # Single-owner state machine & WebSocket Protocol v2
+269:  │   │   ├── providers/           # LLM Gateway: Base protocol, Gemini, CLI, Fake, ContextManager
+270:  │   │   ├── analysis/            # Topology extraction (graph_extractor.py) & Rules (arch_lint.py)
+271:  │   │   ├── db/                  # Durable SQLite persistence layer (database, models, repository)
+272:  │   │   ├── sentence_chunker.py  # Streaming sentence boundary chunker & audio buffer
+273:  │   │   ├── sandbox.py           # Defense-in-depth sandbox runner (bwrap + audit hooks)
+274:  │   │   ├── code_runner.py       # Python code and test runner wrapping sandbox
+275:  │   │   ├── personas.py          # Calibrated FAANG interviewer personas (Chen, Vance, Rostova)
+276:  │   │   ├── filler_tracker.py    # Syntactic verbal crutch analyzer & active speaking FPM
+277:  │   │   ├── report_generator.py  # Anchored rubrics & grounded citation validator
+278:  │   │   └── main.py              # FastAPI endpoints, security middleware & WS router
+279:  │   └── tests/                   # Automated unit, security, and lifecycle test suites
+280:  ├── frontend/
+281:  │   ├── src/
+282:  │   │   ├── components/          # React studio components (Whiteboard, Code, VoiceHub)
+283:  │   │   ├── hooks/               # WebSocket v2, STT, and streaming sentence TTS hooks
+284:  │   │   └── App.tsx              # Main studio orchestration container
+285:  └── ARCH.md                      # Systems architecture & technical specifications
+286:  ```
+```
+
+#### 🔧 Tool Output (Step 151 — `2026-12-11T06:10:54Z`)
+
+```text
+Created At: 2026-12-11T11:40:54+05:30
+Completed At: 2026-12-11T11:40:56+05:30
+Showing lines 1-376 of 376
+1: # Architecture Reference: SD Interview Studio
+2: 
+3: This document is the grounded engineering reference for **SD Interview Studio**. It explains what the system does, how every backend component is built, the high-level frontend decisions, and the exact trade-offs made.
+4: 
+5: ---
+6: 
+7: ## 1. Overview & Project Purpose
+8: 
+9: **SD Interview Studio** is a full-duplex, multimodal mock interview platform for practicing:
+10: 1. **High-Level Design (HLD)**: Interactive whiteboard with system design stencils, topological graph extraction, and real-time architectural linting.
+11: 2. **Low-Level Design (LLD)**: Monaco code editor supporting Python 3.12 with kernel-sandboxed execution and unit test evaluation.
+12: 3. **Voice & Turn-Taking Interaction**: Bidirectional STT/TTS with sub-second sentence-chunked streaming audio, active verbal crutch tracking (Fillers Per Minute), and natural barge-in (interruption) handling.
+13: 4. **Calibrated Hiring Committee Scoring**: Automated evaluation dossiers anchored to few-shot level rubrics with mandatory transcript quotation `[QUOTE: "..."]` and diagram component `[COMPONENT: "..."]` evidence citations.
+14: 
+15: ---
+16: 
+17: ## 2. System Architecture Diagram
+18: 
+19: ```mermaid
+20: flowchart TD
+21:     subgraph Client ["Frontend (React 18 + Vite)"]
+22:         UI["UI Layer: Header, ChatSidebar, Terminal, ReportModal"]
+23:         HldUI["Excalidraw Whiteboard (Stencil Palette)"]
+24:         LldUI["Monaco Editor (Python 3.12)"]
+25:         VoiceHook["VoiceHub (Web Speech STT / Sentence TTS)"]
+26:         SocketHook["useInterviewSocket (callbacksRef + Seq Tracking)"]
+27:     end
+28: 
+29:     subgraph Transport ["Network & Security Boundary"]
+30:         WSEndpoint["WebSocket: /ws/interview?token=..."]
+31:         RestAPI["REST API: /api/run-code, /api/sessions, /api/auth/ws-token"]
+32:         AuthFilter["Auth Guard: Origin Header Check + Ephemeral Single-Use Tokens"]
+33:     end
+34: 
+35:     subgraph BackendCore ["Backend Core (FastAPI + Asyncio)"]
+36:         Actor["SessionActor (Single-Owner Concurrency Engine)"]
+37:         Inbox["asyncio.Queue Inbox (Serial Event Processing)"]
+38:         RingBuf["Event Ring Buffer (Last 100 Envelopes for Resume)"]
+39:         SM["State Machine: IDLE ↔ LISTENING ↔ THINKING ↔ GENERATING ↔ SPEAKING ↔ ENDED"]
+40:     end
+41: 
+42:     subgraph Pipelines ["Processing Pipelines"]
+43:         AudioChunker["SentenceChunker (Regex Boundary Tokenizer)"]
+44:         FillerEngine["FillerWordTracker (Active-Time FPM + POS Disambiguation)"]
+45:         GraphEngine["graph_extractor.py & arch_lint.py (DAG + Anti-pattern Rules)"]
+46:         ContextMgr["RollingContextManager (20-turn sliding window + summary)"]
+47:     end
+48: 
+49:     subgraph Execution ["Process Isolation Sandbox"]
+50:         Sandbox["SandboxRunner (Bubblewrap / Linux Namespaces)"]
+51:         SecGuard["Security Guard: CLONE_NEWNET, Read-Only Root, setsid + killpg, RLIMIT_AS 256MB"]
+52:     end
+53: 
+54:     subgraph Storage ["Durable Storage"]
+55:         SQLite["SQLite (aiosqlite) with WAL Mode"]
+56:         Tables["sessions, turns, code_snapshots, diagram_snapshots, evaluations"]
+57:     end
+58: 
+59:     subgraph Inference ["LLM Provider Gateway"]
+60:         Provider["LLMProvider Protocol"]
+61:         FakeP["FakeProvider (Sub-ms Deterministic Testing)"]
+62:         GeminiP["GeminiProvider (Native Google GenAI SDK)"]
+63:         AgyP["AgyCliProvider (Sandboxed Local Fallback)"]
+64:     end
+65: 
+66:     Client <-->|WebSocket Protocol v2| AuthFilter
+67:     AuthFilter --> WSEndpoint
+68:     WSEndpoint -->|Enqueue Actions| Inbox
+69:     Inbox --> Actor
+70:     Actor --> SM
+71:     Actor --> RingBuf
+72:     Actor --> AudioChunker
+73:     Actor --> FillerEngine
+74:     Actor --> ContextMgr
+75:     Actor <--> Storage
+76:     RestAPI --> Sandbox
+77:     Actor --> GraphEngine
+78:     Actor --> Provider
+79:     Provider --> FakeP
+80:     Provider --> GeminiP
+81:     Provider --> AgyP
+82: ```
+83: 
+84: ---
+85: 
+86: ## 3. Tech Stack & Key Configuration
+87: 
+88: ### Backend Core
+89: | Technology | Role in System | Key Configuration / Defaults |
+90: | :--- | :--- | :--- |
+91: | **Python 3.12** | Core language | Asyncio event loop, native typing, dataclasses |
+92: | **FastAPI / Starlette** | HTTP API & WebSocket server | Bound to `127.0.0.1:8000`, CORS configured |
+93: | **Uvicorn** | ASGI server | Async HTTP/1.1 and WebSockets runner |
+94: | **aiosqlite** | Async SQLite persistence | `PRAGMA journal_mode=WAL`, `PRAGMA busy_timeout=5000` |
+95: | **Bubblewrap (`bwrap`)** | Linux kernel code sandboxing | `CLONE_NEWNET`, read-only bind mounts, 64MB tmpfs |
+96: | **google-genai SDK** | Native LLM inference gateway | Streaming deltas, temperature 0.2 (eval) / 0.7 (chat) |
+97: 
+98: ### Frontend (High Level)
+99: | Technology | Role in System | Key Decision / Purpose |
+100: | :--- | :--- | :--- |
+101: | **React 18 + Vite** | SPA UI framework | Fast HMR, minimal footprint, component modularity |
+102: | **@excalidraw/excalidraw**| Whiteboard engine | Custom system design stencils injected via library state |
+103: | **@monaco-editor/react** | Code editor | Python 3 editing, VS Code keybindings, tab-switching sync |
+104: | **Web Speech API** | In-browser STT & TTS | Zero external audio dependencies, low-latency browser synthesis |
+105: | **Tailwind CSS** | Styling | Dark-mode terminal and glassmorphic UI panels |
+106: 
+107: ---
+108: 
+109: ## 4. Backend Core Flow Walkthrough
+110: 
+111: ### 1. Connection & Session Bootstrapping
+112: 1. Client requests an ephemeral single-use session token via `POST /api/auth/ws-token`.
+113: 2. Token is generated with a 60-second TTL in [auth.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/auth.py#L12) using `secrets.token_urlsafe(32)`.
+114: 3. Client opens WebSocket at `/ws/interview?token=<TOKEN>&session_id=<UUID>`.
+115: 4. [main.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/main.py#L110) verifies:
+116:    - `Origin` matches allowed origins (`http://localhost:5173`, etc.).
+117:    - Ephemeral token is valid and immediately consumed (prevents replay/CSWSH).
+118: 5. A [`SessionActor`](file:///home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py#L50) is allocated (or resolved from `active_sessions`). Its background loop starts on a dedicated `asyncio.Task`.
+119: 
+120: ### 2. Conversational Turn & Audio Streaming
+121: 1. When candidate speech is finalized (`action: "candidate_speech"`), the raw text enters `actor.inbox`.
+122: 2. Actor passes text to [`FillerWordTracker`](file:///home/singhvi28/Desktop/sd-interview/backend/app/filler_tracker.py#L32). Disfluencies are counted, active speaking duration is recorded, and a `filler_update` envelope is emitted.
+123: 3. Candidate text is checked against intent filters in [`InterviewCoordinator`](file:///home/singhvi28/Desktop/sd-interview/backend/app/conversation.py#L28):
+124:    - If candidate is thinking aloud or incomplete (*"Um, let me think..."*), AI turn is suppressed.
+125:    - If candidate yields the floor, actor transitions `LISTENING` $\rightarrow$ `GENERATING`.
+126: 4. In-flight LLM stream begins via [`LLMProvider`](file:///home/singhvi28/Desktop/sd-interview/backend/app/providers/base.py#L14).
+127: 5. As tokens arrive:
+128:    - Initial tokens are held in a lookahead buffer. If `[NO_RESPONSE]` appears, the entire turn is cleanly aborted with zero UI flicker.
+129:    - Otherwise, tokens flow into [`SentenceChunker`](file:///home/singhvi28/Desktop/sd-interview/backend/app/sentence_chunker.py#L9).
+130:    - Once a sentence boundary (`.`, `!`, `?`) completes, an `interviewer_sentence` envelope is sent immediately. The client queues this chunk into speech synthesis within **< 800ms**.
+131: 6. When generation concludes, actor transitions `GENERATING` $\rightarrow$ `SPEAKING` $\rightarrow$ `LISTENING`, persisting the turn to SQLite asynchronously.
+132: 
+133: ### 3. Natural Barge-In (Interruption)
+134: 1. If the candidate speaks while the interviewer is streaming audio, the client halts browser TTS and sends `action: "candidate_speech"` or `action: "tts_interrupted"`.
+135: 2. Actor's inbox immediately prioritizes this message and calls `_cancel_in_flight_generation()`, terminating the active LLM generator coroutine.
+136: 3. The canonical transcript in memory and database is truncated to `spoken_chars`—preventing the LLM from hallucinating that the candidate heard words that were cut off.
+137: 
+138: ### 4. Sandboxed Code Execution
+139: 1. Candidate writes Python in Monaco and clicks "Run Code" or "Run Tests".
+140: 2. Client sends payload to `POST /api/run-code` or `POST /api/run-tests`.
+141: 3. [`PythonCodeRunner`](file:///home/singhvi28/Desktop/sd-interview/backend/app/code_runner.py#L10) writes files into an ephemeral temporary directory and delegates to [`SandboxRunner`](file:///home/singhvi28/Desktop/sd-interview/backend/app/sandbox.py#L35).
+142: 4. `SandboxRunner` executes Python under `/usr/bin/bwrap`:
+143:    - Network namespace unshared (`CLONE_NEWNET`).
+144:    - Host filesystem mounted read-only; home directories masked.
+145:    - Resource limits enforced via `setrlimit` (`RLIMIT_AS` = 256MB, `RLIMIT_CPU` = 5s).
+146:    - Process group spawned via `setsid`; on timeout, `os.killpg` terminates all child forks.
+147: 5. Exit code, stdout, stderr, and execution duration are returned to the frontend terminal.
+148: 
+149: ### 5. Whiteboard Graph Extraction & Linting
+150: 1. Candidate adds stencils (API Gateway, Redis, DB) and draws arrows on Excalidraw.
+151: 2. The canvas serializes elements to JSON and emits `diagram_update`.
+152: 3. [`extract_diagram_graph()`](file:///home/singhvi28/Desktop/sd-interview/backend/app/analysis/graph_extractor.py#L13) parses elements into an explicit directed graph:
+153:    $$\text{Graph} = (V, E), \quad E \subseteq V \times V \times \{\text{protocol}\}$$
+154: 4. [`lint_architecture_graph()`](file:///home/singhvi28/Desktop/sd-interview/backend/app/analysis/arch_lint.py#L11) evaluates heuristics:
+155:    - Detects Single Points of Failure (SPOFs): critical components with no downstream replicas.
+156:    - Detects Direct Client-to-DB connections: missing API gateway / service tier.
+157:    - Detects Orphan Nodes: components drawn without connecting arrows.
+158: 5. Diagnosed issues are displayed to the candidate and fed into the AI interviewer's prompt context.
+159: 
+160: ### 6. Calibrated Evaluation & Report Generation
+161: 1. Candidate clicks "End Interview".
+162: 2. Actor collects transcript history, diagram graph, code buffer, test results, and verbal metrics.
+163: 3. [`InterviewReportGenerator`](file:///home/singhvi28/Desktop/sd-interview/backend/app/report_generator.py#L42) loads the chosen interviewer persona ([personas.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/personas.py#L22)):
+164:    - *Dr. Sarah Chen*: Pragmatic Tech Lead (trade-offs, simplicity, operability).
+165:    - *Marcus Vance*: Scalability Bar-Raiser (failure domains, bottlenecks, numbers).
+166:    - *Elena Rostova*: System Architect (clean abstractions, schema contracts).
+167: 4. LLM evaluates performance against anchored few-shot rubrics (Junior $\rightarrow$ Staff) and enforces evidence tags:
+168:    - `[QUOTE: "candidate statement"]`
+169:    - `[COMPONENT: "diagram stencil"]`
+170: 5. Report is stored in SQLite and streamed to the client UI with confetti animations.
+171: 
+172: ---
+173: 
+174: ## 5. High-Level Frontend Architecture & Decisions
+175: 
+176: *As requested, frontend details are kept high-level, focusing on architectural decisions rather than UI layout code.*
+177: 
+178: ### Component Topology
+179: ```
+180: App.tsx (Root State Machine & Layout Coordinator)
+181:  ├── Header.tsx (Session timer, persona badge, mode tabs, End Interview CTA)
+182:  ├── VoiceHub.tsx (Microphone status, mute toggle, Thinking Mode pill, live waveform)
+183:  ├── ChatSidebar.tsx (Interleaved transcript bubbles, interim speech preview, live FPM)
+184:  ├── HldCanvas.tsx (Excalidraw wrapper, custom stencil palette, graph sync)
+185:  ├── LldEditor.tsx (Monaco Python editor, run buttons, test problem instructions)
+186:  ├── Terminal.tsx (ANSI stdout/stderr runner output, test pass/fail badges)
+187:  └── ReportModal.tsx (Multi-tab evaluation scorecard, citation inspector)
+188: ```
+189: 
+190: ### Key Frontend Architectural Decisions
+191: 1. **The "Render-Loop Reconnection Storm" Fix**:
+192:    - *Problem*: In initial versions, every streaming token delta updated React state in `App.tsx`. Because socket event callbacks were passed inline to `useInterviewSocket`, re-renders instantiated fresh callback references. This triggered the connection `useEffect` cleanup (`ws.close()`), causing a disconnect and reconnect on **every single word**.
+193:    - *Decision*: In [useInterviewSocket.ts](file:///home/singhvi28/Desktop/sd-interview/frontend/src/hooks/useInterviewSocket.ts#L43), callbacks are stored in a `callbacksRef` updated on every render. The `useEffect` dependencies are strictly `[sessionId, token]`. The WebSocket remains permanently open.
+194: 2. **Audio Sentence Queueing**:
+195:    - Rather than waiting for full turn completion, [useSpeechSynthesis.ts](file:///home/singhvi28/Desktop/sd-interview/frontend/src/hooks/useSpeechSynthesis.ts#L30) buffers incoming `interviewer_sentence` chunks into an internal FIFO queue and speaks them seamlessly in sequence.
+196: 3. **Optimistic Local Interruption**:
+197:    - When speech recognition detects candidate voice, browser speech synthesis is cancelled *instantly* on the client before the backend packet round-trip completes, eliminating awkward echo.
+198: 
+199: ---
+200: 
+201: ## 6. Concurrency & Concurrency Invariants
+202: 
+203: ### The Single-Owner Actor Pattern
+204: Instead of acquiring locks across multiple concurrent HTTP/WebSocket handlers, each interview session is owned by exactly one **`SessionActor`**:
+205: - **Inbox**: An `asyncio.Queue` receiving client actions (`candidate_speech`, `thinking_mode_toggle`, `mute_toggle`, `end_interview`).
+206: - **Consumer**: A single `asyncio.Task` executing `_run_loop()`. All mutations to session state, transcript entries, and database writes occur strictly sequentially within this task.
+207: - **Race Condition Elimination**: Concurrent client actions cannot corrupt turn sequences or interleave state transitions.
+208: 
+209: ### Protocol v2 Envelope Specification
+210: All communication between client and server is wrapped in a versioned envelope:
+211: ```json
+212: {
+213:   "seq": 14,
+214:   "epoch": 1,
+215:   "session_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+216:   "type": "interviewer_sentence",
+217:   "sentence_index": 2,
+218:   "text": "How do you plan to handle cache invalidation?"
+219: }
+220: ```
+221: 
+222: - `seq`: Monotonically increasing sequence number per session.
+223: - `epoch`: Incremented whenever an interview turn or interruption resets audio playback.
+224: - **Ring Buffer**: The actor retains the last 100 envelopes in memory.
+225: - **Resume Handshake**: On reconnect, the client sends `client_resume { last_seq: 12 }`. The server replays envelopes 13 and 14 from the ring buffer without re-invoking the LLM.
+226: 
+227: ---
+228: 
+229: ## 7. Security & Sandboxing Architecture
+230: 
+231: Untrusted Python execution poses severe host security risks. The system enforces **three defense layers**:
+232: 
+233: ```mermaid
+234: flowchart LR
+235:     subgraph L1 ["Layer 1: Network & Boundary"]
+236:         C1["Localhost Binding (127.0.0.1)"]
+237:         C2["Origin Header Validation"]
+238:         C3["Ephemeral Tokens (60s TTL)"]
+239:     end
+240:     subgraph L2 ["Layer 2: Kernel Sandboxing (bwrap)"]
+241:         K1["CLONE_NEWNET (No sockets/HTTP)"]
+242:         K2["Read-Only /usr, /lib, /bin"]
+243:         K3["Masked /home & /etc/shadow"]
+244:         K4["Ephemeral tmpfs /tmp (64MB)"]
+245:     end
+246:     subgraph L3 ["Layer 3: Process Limits & Supervision"]
+247:         P1["RLIMIT_AS (256MB RAM Cap)"]
+248:         P2["RLIMIT_CPU (5s Timeout)"]
+249:         P3["RLIMIT_NPROC (Max 32 Processes)"]
+250:         P4["setsid + killpg Process Tree Kill"]
+251:     end
+252:     L1 --> L2 --> L3
+253: ```
+254: 
+255: - **Fork-Bomb Immunity**: If user code runs `while True: os.fork()`, `RLIMIT_NPROC` blocks new process creation after 32 PIDs. When the 5-second supervisor timeout triggers, `os.killpg(os.getpgid(pid), signal.SIGKILL)` wipes out the entire process group, leaving zero zombie processes.
+256: - **Filesystem Lockdown**: Any attempt to open `~/.ssh/id_rsa` or `/etc/shadow` fails with immediate `PermissionError`.
+257: 
+258: ---
+259: 
+260: ## 8. State & Storage Architecture (SQLite + WAL)
+261: 
+262: Persistent interview state is stored in `backend/app/db/` using `aiosqlite`.
+263: 
+264: ### Database Schema
+265: ```sql
+266: -- Active and archived interview sessions
+267: CREATE TABLE IF NOT EXISTS sessions (
+268:     id TEXT PRIMARY KEY,
+269:     track TEXT NOT NULL,
+270:     problem_id TEXT NOT NULL,
+271:     difficulty TEXT NOT NULL,
+272:     persona_id TEXT DEFAULT 'sarah_chen',
+273:     created_at REAL NOT NULL,
+274:     ended_at REAL,
+275:     status TEXT DEFAULT 'active'
+276: );
+277: 
+278: -- Chronological conversation turns
+279: CREATE TABLE IF NOT EXISTS turns (
+280:     id INTEGER PRIMARY KEY AUTOINCREMENT,
+281:     session_id TEXT NOT NULL REFERENCES sessions(id),
+282:     role TEXT NOT NULL,
+283:     text TEXT NOT NULL,
+284:     timestamp REAL NOT NULL,
+285:     filler_count INTEGER DEFAULT 0
+286: );
+287: 
+288: -- Versioned whiteboard graphs and snapshots
+289: CREATE TABLE IF NOT EXISTS diagram_snapshots (
+290:     id INTEGER PRIMARY KEY AUTOINCREMENT,
+291:     session_id TEXT NOT NULL REFERENCES sessions(id),
+292:     elements_json TEXT,
+293:     summary TEXT,
+294:     image_sha TEXT,
+295:     created_at REAL NOT NULL
+296: );
+297: 
+298: -- Code versions and test execution results
+299: CREATE TABLE IF NOT EXISTS code_snapshots (
+300:     id INTEGER PRIMARY KEY AUTOINCREMENT,
+301:     session_id TEXT NOT NULL REFERENCES sessions(id),
+302:     code TEXT NOT NULL,
+303:     test_results TEXT,
+304:     created_at REAL NOT NULL
+305: );
+306: 
+307: -- Final evaluation dossiers
+308: CREATE TABLE IF NOT EXISTS evaluations (
+309:     session_id TEXT PRIMARY KEY REFERENCES sessions(id),
+310:     report_markdown TEXT NOT NULL,
+311:     metrics_json TEXT NOT NULL,
+312:     created_at REAL NOT NULL
+313: );
+314: ```
+315: 
+316: - **WAL Mode (`Write-Ahead Logging`)**: Enabled via `PRAGMA journal_mode=WAL;`. Reads never block writes, and writes never block reads.
+317: - **Crash Recovery**: If the FastAPI server process is killed mid-interview, sessions and past turns remain intact in SQLite. When the user reconnects with `session_id`, previous transcript entries are reloaded.
+318: 
+319: ---
+320: 
+321: ## 9. Architectural Trade-Offs
+322: 
+323: | Decision | Chosen Solution | Alternative Considered | Why Chosen |
+324: | :--- | :--- | :--- | :--- |
+325: | **Concurrency Model** | Single-Owner Actor (`asyncio.Queue`) | Multi-threaded locks (`threading.Lock` / `asyncio.Lock`) | Centralizes state mutations; eliminates 8 distinct race conditions by construction; trivially testable. |
+326: | **Code Sandboxing** | Linux Bubblewrap (`bwrap`) + `setrlimit` | Docker / Containers | Bubblewrap starts in **< 15ms** without daemon dependencies or root privileges; Docker startup overhead is ~1.5s per run. |
+327: | **Storage Engine** | Embedded SQLite (`aiosqlite` + WAL) | PostgreSQL / Redis | Zero operational overhead for a self-hosted studio; ACID durability; WAL mode easily handles single-node concurrent turns. |
+328: | **Audio Pipeline** | Sentence-Chunked Streaming TTS | Full-Turn Audio Generation | Drops Time-To-First-Audio from **7–9 seconds down to < 800ms**, eliminating unnatural conversational pauses. |
+329: | **Inference Transport**| Unified `LLMProvider` Gateway | Direct OS CLI Subprocess | Eliminates 10-second subprocess boot delays; closes shell injection vulnerabilities; enables `FakeProvider` for sub-second CI tests. |
+330: 
+331: ---
+332: 
+333: ## 10. File Map
+334: 
+335: ```
+336: sd-interview/
+337: ├── backend/
+338: │   ├── app/
+339: │   │   ├── main.py                  # FastAPI server, REST routes, WebSocket authentication
+340: │   │   ├── session_actor.py         # Single-Owner Actor, state machine, monotonic ring buffer
+341: │   │   ├── sandbox.py               # Bubblewrap sandbox, resource limits, process-group killpg
+342: │   │   ├── code_runner.py           # Python 3 test and code execution coordinator
+343: │   │   ├── sentence_chunker.py      # Streaming regex sentence boundary tokenizer
+344: │   │   ├── filler_tracker.py        # Active-speaking-time FPM & syntactic disambiguation
+345: │   │   ├── conversation.py          # Intent regex patterns & turn-taking coordinator
+346: │   │   ├── personas.py              # Dr. Sarah Chen, Marcus Vance, Elena Rostova definitions
+347: │   │   ├── report_generator.py      # Calibrated few-shot evaluator with mandatory citations
+348: │   │   ├── auth.py                  # Ephemeral WebSocket token issuer and consumer
+349: │   │   ├── config.py                # Environment configuration, host/port, CORS whitelist
+350: │   │   ├── analysis/
+351: │   │   │   ├── graph_extractor.py   # Excalidraw JSON -> Directed Adjacency Graph parser
+352: │   │   │   └── arch_lint.py         # Static architecture linter (SPOFs, direct DB access)
+353: │   │   ├── db/
+354: │   │   │   ├── database.py          # aiosqlite connection manager & schema migrations
+355: │   │   │   ├── models.py            # Dataclass records for sessions, turns, snapshots
+356: │   │   │   └── repository.py        # Async SQL query repositories
+357: │   │   ├── providers/
+358: │   │   │   ├── base.py              # LLMProvider protocol & ProviderDelta definition
+359: │   │   │   ├── fake_provider.py     # Deterministic scripted provider for sub-millisecond tests
+360: │   │   │   ├── gemini_provider.py   # Native Google GenAI SDK streaming adapter
+361: │   │   │   ├── agy_cli_provider.py  # Sandboxed agy CLI fallback adapter
+362: │   │   │   └── context_manager.py   # Rolling 20-turn context window with summaries
+363: │   │   └── problems/                # Curated HLD & LLD problem libraries
+364: │   └── tests/                       # 49 unit, integration, and chaos test suites
+365: └── frontend/                        # React 18, Vite, Tailwind CSS, Excalidraw, Monaco
+366: ```
+367: 
+368: ---
+369: 
+370: ## 11. One-Page Pre-Interview Cheat Sheet
+371: 
+372: - **Core Elevator Pitch**: *"I built an interactive full-duplex interview studio that evaluates both whiteboard architecture graphs and Python code in real time, with sub-800ms streaming voice and zero-latency barge-in."*
+373: - **Key Latency Metric**: Time-To-First-Audio dropped from **8.5s to 750ms** using sentence boundary tokenization and lookahead suppression.
+374: - **Key Concurrency Metric**: 0 race conditions across 49 automated property tests using an `asyncio.Queue` single-owner actor pattern.
+375: - **Key Security Metric**: 100% network isolation (`CLONE_NEWNET`) and memory bounding (`RLIMIT_AS` 256MB) preventing code escape or fork-bomb denial-of-service.
+376: - **Key AI Quality Metric**: Eliminated grade inflation by anchoring few-shot rubrics with mandatory transcript quotation `[QUOTE: "..."]` and diagram component `[COMPONENT: "..."]` tags.
+```
+
+#### 🔧 Tool Output (Step 152 — `2026-12-11T06:10:54Z`)
+
+```text
+Created At: 2026-12-11T11:40:54+05:30
+Completed At: 2026-12-11T11:40:56+05:30
+Showing lines 1-116 of 116
+1: import base64
+2: import hashlib
+3: import hmac
+4: import logging
+5: import os
+6: import re
+7: import secrets
+8: import time
+9: from typing import Dict, List, Optional
+10: 
+11: logger = logging.getLogger("auth")
+12: 
+13: # Process-local replay guard for single-use token semantics on single-node deployments
+14: _consumed_tokens: Dict[str, float] = {}
+15: _PROCESS_FALLBACK_SECRET = secrets.token_bytes(32)
+16: 
+17: 
+18: def _get_signing_key() -> bytes:
+19:     explicit_secret = os.getenv("AUTH_SECRET") or os.getenv("WS_TOKEN_SECRET")
+20:     if explicit_secret:
+21:         return hashlib.sha256(explicit_secret.encode("utf-8")).digest()
+22:     gemini_key = os.getenv("GEMINI_API_KEY")
+23:     if gemini_key:
+24:         return hmac.new(
+25:             b"sd-interview-ws-token-v1",
+26:             gemini_key.encode("utf-8"),
+27:             hashlib.sha256,
+28:         ).digest()
+29:     return _PROCESS_FALLBACK_SECRET
+30: 
+31: 
+32: def issue_ws_token(ttl_seconds: float = 60.0) -> str:
+33:     """
+34:     Generates an ephemeral HMAC-signed token for WebSocket authentication.
+35:     Verifies across serverless instances sharing AUTH_SECRET/GEMINI_API_KEY while
+36:     enforcing single-use consumption per instance.
+37:     """
+38:     exp = round(time.time() + ttl_seconds, 3)
+39:     jti = secrets.token_urlsafe(12)
+40:     payload_raw = f"{exp}:{jti}".encode("utf-8")
+41:     payload_b64 = base64.urlsafe_b64encode(payload_raw).decode("ascii").rstrip("=")
+42:     sig_bytes = hmac.new(_get_signing_key(), payload_b64.encode("ascii"), hashlib.sha256).digest()
+43:     sig_b64 = base64.urlsafe_b64encode(sig_bytes).decode("ascii").rstrip("=")
+44:     return f"{payload_b64}.{sig_b64}"
+45: 
+46: 
+47: def verify_and_consume_ws_token(token: Optional[str]) -> bool:
+48:     """
+49:     Verifies an ephemeral HMAC-signed token and records its nonce as consumed.
+50:     Returns True if valid and unconsumed on this instance, False otherwise.
+51:     """
+52:     if not token or "." not in token:
+53:         return False
+54: 
+55:     try:
+56:         payload_b64, sig_b64 = token.split(".", 1)
+57:         expected_sig_bytes = hmac.new(
+58:             _get_signing_key(),
+59:             payload_b64.encode("ascii"),
+60:             hashlib.sha256,
+61:         ).digest()
+62:         expected_sig_b64 = base64.urlsafe_b64encode(expected_sig_bytes).decode("ascii").rstrip("=")
+63:         if not hmac.compare_digest(sig_b64, expected_sig_b64):
+64:             return False
+65: 
+66:         padded = payload_b64 + ("=" * (-len(payload_b64) % 4))
+67:         payload = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+68:         exp_str, jti = payload.split(":", 1)
+69:         exp = float(exp_str)
+70:     except Exception:
+71:         return False
+72: 
+73:     now = time.time()
+74:     expired = [k for k, t_exp in _consumed_tokens.items() if t_exp < now]
+75:     for k in expired:
+76:         _consumed_tokens.pop(k, None)
+77: 
+78:     if exp < now:
+79:         return False
+80: 
+81:     if jti in _consumed_tokens:
+82:         return False
+83: 
+84:     _consumed_tokens[jti] = exp
+85:     return True
+86: 
+87: 
+88: def is_allowed_origin(
+89:     origin: Optional[str],
+90:     allowed_origins: List[str],
+91:     allowed_origin_regex: Optional[str] = None,
+92: ) -> bool:
+93:     """
+94:     Validates the WebSocket Origin header against configured allowed origins
+95:     to prevent Cross-Site WebSocket Hijacking (CSWSH).
+96:     """
+97:     if "*" in allowed_origins:
+98:         return True
+99: 
+100:     if not origin:
+101:         # Programmatic clients / CLI tools without browser Origin header
+102:         return True
+103: 
+104:     clean_origin = origin.rstrip("/")
+105:     for allowed in allowed_origins:
+106:         if clean_origin == allowed.rstrip("/"):
+107:             return True
+108: 
+109:     if allowed_origin_regex:
+110:         try:
+111:             if re.fullmatch(allowed_origin_regex, clean_origin):
+112:                 return True
+113:         except re.error:
+114:             logger.warning("Invalid ALLOWED_ORIGIN_REGEX configured")
+115: 
+116:     return False
+```
+
+#### 🔧 Tool Output (Step 153 — `2026-12-11T06:10:55Z`)
+
+```text
+Created At: 2026-12-11T11:40:55+05:30
+Completed At: 2026-12-11T11:40:56+05:30
+Showing lines 1-109 of 109
+1: import os
+2: import logging
+3: from typing import Any, AsyncIterator, Dict, Optional
+4: from .base import LLMProvider
+5: 
+6: logger = logging.getLogger("gemini_provider")
+7: 
+8: 
+9: class GeminiProvider(LLMProvider):
+10:     """
+11:     Direct Google GenAI SDK provider for streaming inference without child process overhead.
+12:     """
+13: 
+14:     def __init__(
+15:         self,
+16:         api_key: Optional[str] = None,
+17:         model: str = "gemini-3-flash-preview"
+18:     ):
+19:         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
+20:         self.model = model
+21:         self.client = None
+22: 
+23:     async def start(self) -> None:
+24:         if not self.api_key:
+25:             raise ValueError(
+26:                 "GEMINI_API_KEY is required to initialize GeminiProvider. "
+27:                 "Provide it in the constructor or set the GEMINI_API_KEY environment variable."
+28:             )
+29:         try:
+30:             from google import genai
+31:             self.client = genai.Client(api_key=self.api_key)
+32:             logger.info(f"GeminiProvider initialized with model {self.model}")
+33:         except Exception as e:
+34:             logger.error(f"Failed to initialize google.genai client: {e}")
+35:             raise
+36: 
+37:     async def transcribe_audio(
+38:         self,
+39:         audio_bytes: bytes,
+40:         mime_type: str = "audio/webm"
+41:     ) -> str:
+42:         """
+43:         Verbatim speech-to-text using Gemini 3 Flash's native audio understanding.
+44:         Preserves vocalized fillers (um, uh, like) so filler analytics remain accurate.
+45:         """
+46:         if not self.client:
+47:             await self.start()
+48: 
+49:         from google.genai import types
+50: 
+51:         prompt = (
+52:             "Transcribe the candidate's spoken audio verbatim in English. "
+53:             "Preserve filler words (such as um, uh, like, basically, you know) accurately. "
+54:             "Output ONLY the spoken transcript text with no commentary, labels, or timestamps. "
+55:             "If the audio contains only silence or background noise with no speech, output an empty string."
+56:         )
+57:         response = await self.client.aio.models.generate_content(
+58:             model=self.model,
+59:             contents=[
+60:                 prompt,
+61:                 types.Part.from_bytes(data=audio_bytes, mime_type=mime_type),
+62:             ],
+63:         )
+64:         return (response.text or "").strip()
+65: 
+66:     async def send_turn(
+67:         self,
+68:         prompt: str,
+69:         system_prompt: Optional[str] = None,
+70:         image_bytes: Optional[bytes] = None,
+71:         image_mime_type: str = "image/png"
+72:     ) -> AsyncIterator[Dict[str, Any]]:
+73:         if not self.client:
+74:             await self.start()
+75: 
+76:         from google.genai import types
+77: 
+78:         config = types.GenerateContentConfig()
+79:         if system_prompt:
+80:             config.system_instruction = system_prompt
+81: 
+82:         contents: Any = prompt
+83:         if image_bytes:
+84:             contents = [
+85:                 prompt,
+86:                 types.Part.from_bytes(data=image_bytes, mime_type=image_mime_type),
+87:             ]
+88: 
+89:         full_chunks = []
+90:         try:
+91:             stream = await self.client.aio.models.generate_content_stream(
+92:                 model=self.model,
+93:                 contents=contents,
+94:                 config=config
+95:             )
+96:             async for chunk in stream:
+97:                 text = chunk.text or ""
+98:                 if text:
+99:                     full_chunks.append(text)
+100:                     yield {"type": "delta", "text": text}
+101: 
+102:             full_resp = "".join(full_chunks)
+103:             yield {"type": "result", "response": full_resp}
+104:         except Exception as e:
+105:             logger.error(f"Gemini streaming error: {e}", exc_info=True)
+106:             raise
+107: 
+108:     async def terminate(self) -> None:
+109:         self.client = None
+```
+
+### 🤖 Agent Turn (Step 154 — `2026-12-11T06:10:56Z`)
+*Tokens: input=16,795, cache_read=106,849, output=218*
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/NOTES1.md"
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/NOTES2.md"
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "grep -nE '^(class |def |async def )' backend/app/session_actor.py backend/app/report_generator.py backend/app/db/repository.py backend/app/sandbox.py backend/app/providers/__init__.py",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Check exact symbol line numbers across backend files"
+}
+```
+
+#### 🔧 Tool Output (Step 155 — `2026-12-11T06:11:02Z`)
+
+```text
+Created At: 2026-12-11T11:41:02+05:30
+Completed At: 2026-12-11T11:41:03+05:30
+Showing lines 1-251 of 251
+1: # Concepts Deep-Dive: Why the System Works
+2: 
+3: This guide explains the foundational Computer Science, Operating Systems, and Distributed Systems concepts applied in **SD Interview Studio**. 
+4: 
+5: > [!NOTE]
+6: > **Candidate Calibration (1–2 YOE SWE)**:
+7: > - Concepts below are explained from **first principles** so you can defend them confidently without regurgitating buzzwords.
+8: > - Advanced topics that are safe to skip if not on your resume are marked with `[Optional / Staff-Level Depth — Skip if not on resume]`.
+9: 
+10: ---
+11: 
+12: ## 1. The Actor Model & Message-Passing Concurrency
+13: 
+14: ### General Concept
+15: In traditional multithreading, multiple threads access shared mutable state using locks (mutexes, semaphores). This approach is notorious for **race conditions**, **deadlocks**, and **priority inversion**. 
+16: 
+17: The **Actor Model** solves this by enforcing that **only one owner mutates state**. An Actor is an autonomous entity with:
+18: 1. A private internal state.
+19: 2. An **Inbox** (queue).
+20: 3. A sequential execution loop that processes one message at a time.
+21: 
+22: ```mermaid
+23: flowchart LR
+24:     subgraph Inputs ["Multiple Writers (No Locks Needed)"]
+25:         WS["WebSocket Coroutine"]
+26:         Timer["Heartbeat / Timer Coroutine"]
+27:         LLM["Streaming LLM Deltas"]
+28:     end
+29:     Inbox["actor.inbox (asyncio.Queue)"]
+30:     ActorLoop["Single Task Loop (_run_loop)"]
+31:     State["Actor Internal State (Mutated Safely)"]
+32: 
+33:     WS -->|put_nowait| Inbox
+34:     Timer -->|put_nowait| Inbox
+35:     LLM -->|put_nowait| Inbox
+36:     Inbox -->|get sequentially| ActorLoop
+37:     ActorLoop --> State
+38: ```
+39: 
+40: ### Where It Lives in the Codebase
+41: - [session_actor.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py#L76-L82):
+42:   ```python
+43:   self._inbox: asyncio.Queue[Dict[str, Any]] = asyncio.Queue()
+44:   self._loop_task = asyncio.create_task(self._run_loop())
+45:   ```
+46: - All client events (`candidate_speech`, `thinking_mode_toggle`, `mute_toggle`, `end_interview`) are pushed into `actor.inbox`.
+47: - The single task loop `_run_loop()` pops messages sequentially and updates [`self.state`](file:///home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py#L67).
+48: 
+49: ### The Trade-Off
+50: - **Advantage**: Zero locks required; race conditions R1–R8 from `CRITIQUE.md` become impossible by construction.
+51: - **Limitation**: Any blocking synchronous CPU work inside the actor blocks its inbox. We prevent this by delegating code execution to isolated subprocesses and LLM streaming to async generators.
+52: 
+53: ---
+54: 
+55: ## 2. Operating System Sandboxing & Kernel Namespaces
+56: 
+57: ### General Concept
+58: Running untrusted user code via `subprocess.run(["python3", ...])` directly on the host is a critical security vulnerability. A malicious script can:
+59: 1. Steal secrets (`open("~/.ssh/id_rsa").read()`).
+60: 2. Make outbound socket connections to exfiltrate data (`urllib.request.urlopen(...)`).
+61: 3. Launch fork-bombs to exhaust system PIDs (`while True: os.fork()`).
+62: 4. Allocate infinite memory (`x = 'a' * 10**11`).
+63: 
+64: A real sandbox enforces kernel-level isolation boundaries:
+65: - **Namespaces (`CLONE_NEWNET`)**: Creates a private network stack with no loopback or external interfaces.
+66: - **Bind Mounts**: Maps only the bare minimum read-only binaries (`/usr`, `/lib`), masking private user directories.
+67: - **Resource Limits (`setrlimit`)**: Hard caps on memory (`RLIMIT_AS`), CPU time (`RLIMIT_CPU`), and processes (`RLIMIT_NPROC`).
+68: - **Process Groups (`setsid` + `killpg`)**: Spawns processes in a new session so killing the group leader terminates all descendant child forks.
+69: 
+70: ### Where It Lives in the Codebase
+71: - [sandbox.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/sandbox.py#L143-L157):
+72:   ```python
+73:   sandbox_cmd = [
+74:       "/usr/bin/bwrap",
+75:       "--ro-bind", "/usr", "/usr",
+76:       "--ro-bind", "/lib", "/lib",
+77:       "--bind", cwd, cwd,
+78:       "--tmpfs", "/tmp",
+79:       "--unshare-net",      # CLONE_NEWNET
+80:       "--die-with-parent",
+81:       *cmd
+82:   ]
+83:   ```
+84: - Process-group termination in [sandbox.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/sandbox.py#L210-L225):
+85:   ```python
+86:   process = await asyncio.create_subprocess_exec(
+87:       *sandbox_cmd,
+88:       cwd=cwd,
+89:       preexec_fn=os.setsid  # Creates dedicated process group
+90:   )
+91:   # On timeout:
+92:   os.killpg(os.getpgid(process.pid), signal.SIGKILL)
+93:   ```
+94: 
+95: ### The Trade-Off
+96: - **Advantage**: Instant startup (**< 15ms** overhead vs 1.5s for Docker) with robust Linux kernel isolation.
+97: - **Limitation**: Requires a Linux host with user namespaces enabled (`kernel.unprivileged_userns_clone=1`). On environments where `bwrap` is blocked, our system falls back to Python audit hooks + `setrlimit`.
+98: 
+99: ---
+100: 
+101: ## 3. Real-Time Streaming Audio & Latency Budgets
+102: 
+103: ### General Concept
+104: In human conversation, dead air longer than **1,200ms** feels unnatural and awkward. 
+105: 
+106: A naive LLM audio pipeline operates synchronously:
+107: $$\text{Latency} = T_{\text{silence}} (3500\text{ms}) + T_{\text{network}} (50\text{ms}) + T_{\text{TTFT}} (1200\text{ms}) + T_{\text{generation}} (3000\text{ms}) + T_{\text{TTS}} (400\text{ms}) \approx \mathbf{8.15\text{ seconds}}$$
+108: 
+109: To achieve conversational cadence, we decompose the pipeline into **sentence-chunked streaming**:
+110: 1. Candidate stops speaking.
+111: 2. LLM begins generating tokens (Time-to-First-Token $\approx$ 600ms).
+112: 3. The server buffers tokens until the first sentence completes (`.`, `!`, `?` boundary).
+113: 4. First sentence is transmitted to client Web Speech API within **< 800ms**.
+114: 5. Client plays sentence 1 while the backend streams sentences 2 and 3 in the background.
+115: 
+116: ```mermaid
+117: sequenceDiagram
+118:     autonumber
+119:     actor Candidate
+120:     participant Server as SessionActor
+121:     participant Chunker as SentenceChunker
+122:     participant LLM as Gemini 3.8 Flash
+123:     participant TTS as Browser SpeechSynthesis
+124: 
+125:     Candidate->>Server: "I will use consistent hashing."
+126:     Server->>LLM: send_turn(prompt)
+127:     LLM-->>Chunker: token: "Consistent"
+128:     LLM-->>Chunker: token: " hashing is"
+129:     LLM-->>Chunker: token: " a great choice." (Punctuation!)
+130:     Chunker-->>Server: Sentence 1: "Consistent hashing is a great choice."
+131:     Server->>TTS: interviewer_sentence (Chunk 1)
+132:     Note over TTS: Begins playback at ~750ms!
+133:     LLM-->>Chunker: token: "How do you handle node failure?"
+134:     Chunker-->>Server: Sentence 2
+135:     Server->>TTS: interviewer_sentence (Chunk 2 queued)
+136: ```
+137: 
+138: ### Lookahead Suppression for `[NO_RESPONSE]`
+139: - If candidate speech is incomplete (*"Um, basically..."*), the prompt directs the LLM to output `[NO_RESPONSE]`.
+140: - A naive streamer emits `[` to the client before realizing the turn is suppressed, causing chat bubbles to flicker.
+141: - In [session_actor.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py#L390-L405), we implement a **lookahead buffer**: tokens are held in a small buffer until the prefix diverges from `[NO_RESPONSE]`, guaranteeing zero UI flicker.
+142: 
+143: ---
+144: 
+145: ## 4. Graph Theory & Topology Extraction from Canvas
+146: 
+147: ### General Concept
+148: System architecture diagrams are **Directed Adjacency Graphs** $G = (V, E)$, not flat lists of words. 
+149: - **Vertices ($V$)**: System components (Clients, Gateways, Microservices, Databases, Caches).
+150: - **Edges ($E$)**: Network connections with protocol metadata (HTTPS, gRPC, cache-aside).
+151: 
+152: A senior engineer evaluates topology, connectivity, and data flow. Flat text extraction loses all relationship data.
+153: 
+154: ### Where It Lives in the Codebase
+155: - [graph_extractor.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/analysis/graph_extractor.py#L13):
+156:   Excalidraw stores arrows as elements with `startBinding.elementId` and `endBinding.elementId`. We resolve these bindings into an explicit adjacency list:
+157:   ```python
+158:   {
+159:       "nodes": [
+160:           {"id": "node_1", "label": "API Gateway", "type": "gateway"},
+161:           {"id": "node_2", "label": "Redis Cluster", "type": "cache"}
+162:       ],
+163:       "edges": [
+164:           {"from": "API Gateway", "to": "Redis Cluster", "protocol": "cache-aside"}
+165:       ]
+166:   }
+167:   ```
+168: - [arch_lint.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/analysis/arch_lint.py#L11):
+169:   Applies deterministic graph heuristics:
+170:   - **Single Point of Failure (SPOF)**: Nodes with in-degree $\ge 1$ and no redundant peer.
+171:   - **Unbuffered DB Access**: Client element having a direct edge to a Database element without an intermediate service/gateway.
+172:   - **Orphan Nodes**: Degree 0 elements drawn on the canvas with no connections.
+173: 
+174: ---
+175: 
+176: ## 5. Relational Persistence & Write-Ahead Logging (WAL)
+177: 
+178: ### General Concept
+179: In traditional database journaling, writing data requires writing to the database file and maintaining rollback logs, which locks the file for concurrent readers.
+180: 
+181: In **Write-Ahead Logging (WAL)**:
+182: 1. Modifications are appended sequentially to a separate `wal` log file.
+183: 2. Readers query the original database file and look up recent uncommitted changes in the WAL index (`shm`).
+184: 3. **Readers never block writers, and writers never block readers**.
+185: 4. Periodically, changes are checkpointed back into the primary database file.
+186: 
+187: ### Where It Lives in the Codebase
+188: - [database.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/db/database.py#L27-L32):
+189:   ```python
+190:   async with aiosqlite.connect(self.db_path) as db:
+191:       await db.execute("PRAGMA journal_mode=WAL;")
+192:       await db.execute("PRAGMA busy_timeout=5000;")
+193:       await db.execute("PRAGMA foreign_keys=ON;")
+194:   ```
+195: 
+196: ### Why SQLite Over PostgreSQL For This System
+197: - Embedded, serverless, and zero-configuration for candidates running the studio locally.
+198: - In WAL mode, SQLite easily handles **over 20,000 reads/sec and 2,000 writes/sec** on a single node—orders of magnitude beyond a live interview session's requirements.
+199: 
+200: ---
+201: 
+202: ## 6. Metric Normalization & Syntactic Disambiguation
+203: 
+204: ### General Concept: Why Raw FPM is Flawed
+205: **Fillers Per Minute (FPM)** is defined as:
+206: $$\text{FPM} = \frac{\text{Total Detected Fillers}}{\text{Time (Minutes)}}$$
+207: 
+208: A naive implementation makes two fatal mistakes:
+209: 1. **Wrong Denominator**: Divides by total elapsed interview wall-clock time. If the interview lasts 30 minutes, but the candidate only spoke for 8 minutes (spending 22 minutes listening or thinking silently), their FPM is diluted by 73%.
+210: 2. **Grammatical False Positives**: Naive regex flags legitimate words as fillers:
+211:    - *"The cache acts like a ring buffer"* $\rightarrow$ "like" is a preposition, not a filler!
+212:    - *"Update the right pointer in the BST"* $\rightarrow$ "right" is an adjective, not a verbal crutch!
+213: 
+214: ### How the System Solves It
+215: - **Active Speaking Accumulator** ([filler_tracker.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/filler_tracker.py#L38-L45)):
+216:   The denominator accumulates only active speech durations emitted by browser speech recognition utterances (`duration_sec`).
+217: - **Contextual Regex Filtering**:
+218:   - `like`: Counted only when preceded by hesitation punctuation or used as a discourse marker (*"and, like, we can shard..."*).
+219:   - `right`: Counted only when positioned as a trailing tag question (*"...right?"*), not as a direction or adjective.
+220: 
+221: ---
+222: 
+223: ## 7. Calibrated Few-Shot Evaluation & Evidence Verification
+224: 
+225: ### General Concept: Combating LLM Grade Inflation
+226: Standard "LLM-as-a-judge" evaluations suffer from severe **grade inflation**: models default to awarding top scores ("Strong Hire", 5/5) to be agreeable.
+227: 
+228: To make evaluations rigorous and bar-raiser calibrated:
+229: 1. **Few-Shot Anchoring**: The system prompt provides concrete, unambiguous performance anchors for each level:
+230:    - *Junior (L3)*: Proposes basic monolithic or CRUD schemas; misses edge-case failure domains.
+231:    - *Senior (L5)*: Quantifies capacity math, partitions data, handles replication lag.
+232:    - *Staff (L6)*: Multi-region active-active resilience, cost economics, blast radius containment.
+233: 2. **Mandatory Grounded Evidence Tags**:
+234:    The prompt enforces that every single strength or weakness MUST cite evidence:
+235:    - Transcript citation: `[QUOTE: "We will shard by user_id"]`
+236:    - Whiteboard citation: `[COMPONENT: "Redis Cluster"]`
+237: 3. **Automated Anti-Inflation Guard**:
+238:    In [report_generator.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/report_generator.py#L25-L35), a post-generation parser validates that if critical SPOFs exist or citations are missing, verdicts exceeding "Lean Hire" are flagged.
+239: 
+240: ---
+241: 
+242: ## 8. Concepts Deliberately Not Used (And Why)
+243: 
+244: An interviewer might ask why certain industry-standard distributed systems components are absent. Here is the defensible reasoning:
+245: 
+246: | Concept | Why It's Absent in This Codebase | What We Used Instead |
+247: | :--- | :--- | :--- |
+248: | **Kafka / RabbitMQ** | Overkill for single-node session concurrency. Adds operational complexity and serialization overhead without benefit for 1:1 interview sessions. | In-memory `asyncio.Queue` mailbox per `SessionActor`. |
+249: | **Docker-in-Docker Sandboxing** | 1.5–3.0 second cold-start latency per code execution run ruins the interactive interview experience; requires privileged daemon access. | Linux Bubblewrap (`bwrap`) with kernel namespaces (**< 15ms** execution overhead). |
+250: | **Distributed Redis Cluster** | Session state is local to the active server instance; cross-node session coordination is unnecessary on a single host. | Local in-memory session registry backed by SQLite WAL mode. |
+251: | **Complex Raft / Paxos Consensus** | `[Optional / Staff-Level Depth — Skip if not on resume]` There are no multiple database writer replicas contending for leader leases. | SQLite single-writer transactional consistency. |
+```
+
+#### 🔧 Tool Output (Step 156 — `2026-12-11T06:11:02Z`)
+
+```text
+Created At: 2026-12-11T11:41:02+05:30
+Completed At: 2026-12-11T11:41:03+05:30
+Showing lines 1-227 of 227
+1: # Interviewer Q&A Gauntlet: Grilling Guide
+2: 
+3: This guide prepares you to defend **SD Interview Studio** in a technical interview. It starts with the behavioral and architectural genesis stories that interviewers ask in the opening minutes, followed by deep technical questions covering concurrency, sandboxing, audio latency, persistence, and scaling.
+4: 
+5: > [!TIP]
+6: > **Candidate Calibration (1–2 YOE SWE)**:
+7: > - Questions tagged `[Core / Must Know]` represent your primary engineering story.
+8: > - Questions tagged `[Optional / Staff-Level Depth — Skip if not on resume]` cover theoretical scale horizons; you do not need to bring them up unless the interviewer explicitly pushes you there.
+9: 
+10: ---
+11: 
+12: ## 🌟 Section 0: Project Genesis, Motivation & AI Leverage
+13: 
+14: ### Q1: Why did you build this project? What was the inspiration? `[Core / Must Know]`
+15: **A:**  
+16: *"When practicing for technical interviews, I realized existing tools were broken in three distinct ways:*
+17: 1. *First, **voice practice was unnatural**: most voice AI tools have a 5–8 second awkward pause between speaking and hearing an answer, and they break completely if you interrupt them (barge-in).*
+18: 2. *Second, **system design tools were blind**: tools only took text prompts. None of them could look at an interactive whiteboard topology, extract connection lines, and tell you: 'Hey, you have a Single Point of Failure here, and your client is connecting directly to the database.'*
+19: 3. *Third, **evaluation was uncalibrated**: standard LLM judges give everyone a 'Strong Hire' with grade inflation and zero concrete citations.*
+20: 
+21: *I built **SD Interview Studio** to solve these exact engineering challenges: creating a full-duplex conversational studio with sub-800ms streaming voice, an isolated code execution sandbox, whiteboard topology graph parsing, and grounded rubric evaluation."*
+22: 
+23: ---
+24: 
+25: ### Q2: What were the hardest technical bugs or problems you faced while building it? `[Core / Must Know]`
+26: **A:**  
+27: *"Three major bugs pushed my understanding of systems and concurrency:*
+28: 1. ***The React Render-Loop Reconnection Storm**: Early on, the WebSocket would disconnect and reconnect on every single spoken word. I traced it down to React hook dependencies: inline callback handlers in `App.tsx` were re-instantiated on every token delta state update, triggering the `useEffect` cleanup in `useInterviewSocket`. I solved this by wrapping callbacks in a stable `callbacksRef` that decouples UI rendering from socket lifecycle.*
+29: 2. ***The 8-Second Audio Latency Problem**: Waiting for the complete LLM response before triggering browser speech created 7–9 seconds of dead air. I redesigned the audio pipeline around an incremental sentence chunker that splits on punctuation boundaries (`.`, `!`, `?`), dropping Time-to-First-Audio to **under 800ms**.*
+30: 3. ***Barge-in Actor Inbox Starvation**: When a candidate interrupted an ongoing AI turn, the candidate speech event was queued behind the synchronous generation coroutine in the backend. I converted in-flight LLM streaming into a cancellable `asyncio.Task` (`_current_gen_task`). Now, when candidate speech is detected, the active generation task is cancelled instantly, clearing the floor."*
+31: 
+32: ---
+33: 
+34: ### Q3: How did you leverage AI during development, and how is AI used at runtime? `[Core / Must Know]`
+35: **A:**  
+36: *"I divide AI usage into **development workflow** and **runtime architecture**:*
+37: - ***During Development**: I used AI tools (Gemini and Claude) as adversarial reviewers and bar-raisers. For example, I generated `ARCH.md` and fed it to Claude Opus 5.5 in `CRITIQUE.md` with instructions to brutally critique the architecture as a senior bar-raiser. That critique uncovered the 8 race conditions in my state machine, the host `/tmp` sandbox escape vulnerabilities, and the FPM calculation flaws—which directly shaped my 10-step refactor plan.*
+38: - ***At Runtime**: At runtime, AI is treated as an **untrusted, high-latency external dependency**:*
+39:   1. *We decouple inference behind a unified `LLMProvider` gateway so we can swap between Gemini 3.8 Flash, local models, or a deterministic `FakeProvider` for fast sub-millisecond CI testing.*
+40:   2. *We use **few-shot level anchoring** (Junior L3 to Staff L6) and **mandatory evidence tags** (`[QUOTE: "..."]` and `[COMPONENT: "..."]`) to prevent grade inflation.*
+41:   3. *We use **lookahead buffering** for `[NO_RESPONSE]` tokens to stop suppressed AI turns from leaking partial tokens to the UI.*
+42:   4. *Crucially, we do **not** give the runtime LLM access to system tools or shell execution commands, eliminating remote prompt injection attack vectors."*
+43: 
+44: ---
+45: 
+46: ### Q4: If you had to explain this project to a non-technical recruiter in 60 seconds, what would you say? `[Core / Must Know]`
+47: **A:**  
+48: *"SD Interview Studio is an AI-powered mock interview simulator for software engineers. Unlike standard chatbots where you just type text, this studio lets you speak naturally with an AI interviewer who listens and talks back with zero awkward delay. It features an interactive whiteboard where you can draw distributed architectures—and the AI actually inspects your diagram connections to point out bottlenecks—as well as a built-in code editor where you can write and run Python code safely. When the interview ends, it gives you a FAANG-calibrated scorecard showing your exact strengths, code quality, and even how many filler words like 'um' or 'like' you used."*
+49: 
+50: ---
+51: 
+52: ### Q5: What are the biggest compromises or trade-offs you made due to time constraints? `[Core / Must Know]`
+53: **A:**  
+54: *"Two main trade-offs:*
+55: 1. ***Single-Node SQLite vs Distributed Database**: I chose SQLite with Write-Ahead Logging (WAL) instead of PostgreSQL or Redis. For a studio run locally or on a single VM, SQLite has zero operational overhead, ACID durability, and easily handles concurrent turns. If this scaled to multi-node clusters, I would migrate session state to Redis and long-term dossiers to PostgreSQL.*
+56: 2. ***Browser Web Speech API vs Low-Level WebRTC Audio**: I used the browser's native `SpeechRecognition` and `SpeechSynthesis` APIs to avoid running GPU-heavy Whisper and Piper/ElevenLabs servers. While this kept the project lightweight and free to run, speech recognition accuracy varies across browsers (Chrome uses Google cloud recognition; Safari uses local engine). In production, I would stream raw PCM audio over WebRTC to a dedicated server running Whisper."*
+57: 
+58: ---
+59: 
+60: ## 🏛️ Section 1: Architecture, Concurrency & State Machine
+61: 
+62: ### Q6: Why did you use an Actor Model (`SessionActor`) instead of standard locks? `[Core / Must Know]`
+63: **A:**  
+64: *"In full-duplex conversational apps, state mutations arrive from multiple concurrent sources: the WebSocket connection, client speech events, LLM streaming chunks, silence timers, and test runs. Using scattered mutexes (`asyncio.Lock`) across different route handlers quickly leads to race conditions, partial writes, or deadlocks.*
+65: 
+66: *With the **Actor pattern**, each session has a single `SessionActor` that owns all session state in memory. Incoming events from the WebSocket or timers are simply pushed into an `asyncio.Queue` inbox. A single sequential worker loop pops events one by one. This guarantees by construction that state transitions (`IDLE` $\rightarrow$ `LISTENING` $\rightarrow$ `THINKING` $\rightarrow$ `GENERATING` $\rightarrow$ `SPEAKING`) occur in exactly one place with zero race conditions."*
+67: 
+68: ---
+69: 
+70: ### Q7: Walk me through what happens when a candidate interrupts the AI mid-sentence (barge-in). `[Core / Must Know]`
+71: **A:**  
+72: *"Here is the sequence of events across frontend and backend:*
+73: 1. *The candidate speaks: browser `SpeechRecognition` detects sound.*
+74: 2. *The frontend immediately halts `window.speechSynthesis` locally to stop audio echo.*
+75: 3. *The client emits a WebSocket envelope: `action: "candidate_speech"` or `action: "tts_interrupted"` with `spoken_chars`.*
+76: 4. *The backend `SessionActor` pops this action from its inbox. It calls `_cancel_in_flight_generation()`, which immediately cancels `_current_gen_task` (the active LLM stream).*
+77: 5. *The actor truncates the canonical transcript entry in memory and SQLite to `spoken_chars`, so future prompt context only includes what the candidate actually heard.*
+78: 6. *The actor transitions back to `LISTENING` to process the candidate's new utterance."*
+79: 
+80: ---
+81: 
+82: ### Q8: What is WebSocket Protocol v2 and why did you add sequence numbers (`seq`)? `[Core / Must Know]`
+83: **A:**  
+84: *"WebSocket connections on mobile or flaky Wi-Fi can drop and reconnect at any moment. In Protocol v1, if a connection dropped mid-turn, all streaming tokens were lost, and reconnecting caused duplicate state.*
+85: 
+86: *In **Protocol v2**, every message from the server is wrapped in an envelope containing a monotonic sequence number `seq` and an `epoch` counter. The actor stores the last 100 envelopes in an in-memory `RingBuffer`. When the client reconnects, it sends `client_resume { last_seq: 14 }`. The server simply queries its ring buffer and replays envelopes `15..N` without needing to re-prompt the LLM or restart the turn."*
+87: 
+88: ---
+89: 
+90: ### Q9: How do you handle the problem of event loop recreation in FastAPI WebSockets? `[Core / Must Know]`
+91: **A:**  
+92: *"In test runners like Starlette's `TestClient` or when ASGI workers spawn threads, async objects like `asyncio.Queue` or `asyncio.Lock` can become bound to an older event loop that has already closed. If a coroutine on a new loop attempts to `await inbox.get()`, Python raises `RuntimeError: Queue is bound to a different event loop`.*
+93: 
+94: *I resolved this in [session_actor.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py#L90-L120) by turning `inbox` and `ws_lock` into dynamic properties: they detect `asyncio.get_running_loop()`, and if the loop instance has changed, they transparently re-instantiate the queue and migrate any pending messages to the active loop."*
+95: 
+96: ---
+97: 
+98: ## 🔒 Section 2: Security & Sandboxed Code Execution
+99: 
+100: ### Q10: Why is running user code in `/tmp` with `subprocess.run(["python3"])` unacceptable? `[Core / Must Know]`
+101: **A:**  
+102: *"Because a child process inherits the full ambient authority of its parent process. If the server runs as user `singhvi28`, the user's Python script can:*
+103: - *Read confidential files: `open("/home/singhvi28/.ssh/id_rsa").read()` or environment variables (`GEMINI_API_KEY`).*
+104: - *Make outbound socket connections to attack other machines or exfiltrate data.*
+105: - *Exhaust server resources via memory bombs (`x = 'a' * 10**11`) or fork bombs (`while True: os.fork()`).*
+106: 
+107: *A timeout is merely an availability control; it is not a security boundary."*
+108: 
+109: ---
+110: 
+111: ### Q11: How does your Bubblewrap (`bwrap`) sandbox work? `[Core / Must Know]`
+112: **A:**  
+113: *"We execute user code via `/usr/bin/bwrap`, which uses unprivileged Linux user namespaces to construct an ephemeral, isolated container in **< 15 milliseconds**:*
+114: 1. ***Network Isolation (`CLONE_NEWNET`)**: Unshares the network namespace, completely disconnecting loopback and external internet interfaces.*
+115: 2. ***Filesystem Protection**: Mounts `/usr`, `/lib`, and `/bin` as strictly read-only. User home directories, AWS credentials, and system secrets (`/etc/shadow`) are completely omitted from the sandbox mount table.*
+116: 3. ***Ephemeral Storage**: Creates an isolated 64MB `tmpfs` mounted at `/tmp` that is destroyed when the process exits.*
+117: 4. ***Die-With-Parent**: Passes `--die-with-parent` so that if the FastAPI backend ever crashes or exits, the sandbox process is immediately terminated by the kernel."*
+118: 
+119: ---
+120: 
+121: ### Q12: How do you prevent fork bombs from exhausting PIDs and hanging the server? `[Core / Must Know]`
+122: **A:**  
+123: *"Two coordinated controls in [sandbox.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/sandbox.py):*
+124: 1. *We set `resource.setrlimit(resource.RLIMIT_NPROC, (32, 32))`. When a fork bomb attempts to create child process #33, the `os.fork()` call fails immediately with `BlockingIOError / EAGAIN`.*
+125: 2. *We spawn the sandbox process with `preexec_fn=os.setsid`, creating a new **process group**. When our 5-second supervisor timeout triggers, we don't just call `process.kill()` (which would leave orphan child forks running); we call `os.killpg(os.getpgid(process.pid), signal.SIGKILL)`, which nukes the entire process group simultaneously."*
+126: 
+127: ---
+128: 
+129: ### Q13: What is Cross-Site WebSocket Hijacking (CSWSH) and how did you prevent it? `[Core / Must Know]`
+130: **A:**  
+131: *"WebSockets do not follow the browser's Same-Origin Policy (CORS). A malicious website running on `evil.com` can open a WebSocket to `ws://localhost:8000/ws/interview` and the browser will happily establish the connection.*
+132: 
+133: *We defend against this using two mechanisms in [auth.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/auth.py) and [main.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/main.py#L110):*
+134: 1. ***Origin Header Verification**: The server inspects the `Origin` header during the HTTP handshake and rejects any origin not in our whitelist (`http://localhost:5173`, etc.).*
+135: 2. ***Ephemeral Single-Use Tokens**: The client must first make a CORS-protected `POST /api/auth/ws-token` request to acquire a random, 60-second token. This token is validated and burned immediately upon WebSocket connection."*
+136: 
+137: ---
+138: 
+139: ## 🎙️ Section 3: Audio Latency, Streaming & Evaluation
+140: 
+141: ### Q14: How does your Sentence Chunker work? `[Core / Must Know]`
+142: **A:**  
+143: *"In [sentence_chunker.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/sentence_chunker.py#L12), we buffer incoming token deltas from the LLM and match against sentence boundary punctuation: `r'([.!?]+(\s+|$))'`.*
+144: 
+145: *However, naive regex has a major edge case: abbreviations like `'e.g.'`, `'i.e.'`, and numbers like `'3.14'` contain periods that are not sentence endings. Our chunker inspects preceding characters; if it detects common technical abbreviations or decimals, it suppresses the split and continues accumulating tokens. Once a genuine terminal boundary is reached, it yields the complete sentence chunk immediately."*
+146: 
+147: ---
+148: 
+149: ### Q15: How do you eliminate the UI flicker on `[NO_RESPONSE]` tokens? `[Core / Must Know]`
+150: **A:**  
+151: *"When a candidate is thinking aloud, the interviewer is prompted to output `[NO_RESPONSE]`. A naive streaming server immediately forwards the first character `[` to the frontend as a text delta, and then realizes the turn is suppressed, causing the UI chat bubble to pop up for 100ms and disappear.*
+152: 
+153: *In [session_actor.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/session_actor.py#L390), we added **lookahead token buffering**: the actor buffers the initial 15 characters. If the buffered text matches the prefix of `[NO_RESPONSE]`, nothing is sent to the client. If the text matches `[NO_RESPONSE]` fully, the turn is quietly dropped and the actor transitions back to `LISTENING`. If the text diverges, the buffered tokens are flushed to the client immediately."*
+154: 
+155: ---
+156: 
+157: ### Q16: How do you calculate Fillers Per Minute (FPM) without punishing silent thinking? `[Core / Must Know]`
+158: **A:**  
+159: *"In [filler_tracker.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/filler_tracker.py#L40), instead of dividing filler count by the total elapsed session time (which includes minutes of silent diagramming or interviewer speech), we track **Active Candidate Speaking Minutes**.*
+160: 
+161: *Each speech utterance from the browser includes a `duration_sec` timestamp. We accumulate only these active speech durations as the denominator. Furthermore, we use contextual regex filtering to disambiguate words like 'like' (flagged only when used as a hesitation marker, not as a verb/preposition) and 'right' (flagged only as a trailing tag question like `'...right?'`)."*
+162: 
+163: ---
+164: 
+165: ### Q17: How does your architecture graph extraction and linter work? `[Core / Must Know]`
+166: **A:**  
+167: *"Excalidraw stores canvas drawings as an array of JSON objects. In [graph_extractor.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/analysis/graph_extractor.py), we iterate over arrow elements, reading their `startBinding.elementId` and `endBinding.elementId`. We map these IDs back to component labels to construct a Directed Adjacency Graph: `{ nodes: [...], edges: [...] }`.*
+168: 
+169: *In [arch_lint.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/analysis/arch_lint.py), we run deterministic static analysis rules over this graph:
+170: - **SPOF Detection**: Any non-redundant component with high in-degree and no replica.
+171: - **Direct DB Access**: An edge connecting a 'Client' node directly to a 'Database' node without an API Gateway or Service in between.
+172: - **Orphan Nodes**: Components drawn with in-degree = 0 and out-degree = 0.*
+173: 
+174: *These diagnostic warnings are sent to the client terminal and injected into the LLM prompt so the AI interviewer can challenge the candidate on them."*
+175: 
+176: ---
+177: 
+178: ## 💾 Section 4: Data Modeling, Storage & Persistence
+179: 
+180: ### Q18: Walk me through your database schema. `[Core / Must Know]`
+181: **A:**  
+182: *"We use a clean relational schema in SQLite across 5 tables:
+183: 1. `sessions`: Stores session metadata (`id`, `track`, `problem_id`, `difficulty`, `persona_id`, timestamps).
+184: 2. `turns`: Stores chronological dialogue (`session_id`, `role`, `text`, `timestamp`, `filler_count`).
+185: 3. `diagram_snapshots`: Stores versioned whiteboard state (`elements_json`, extracted graph summary).
+186: 4. `code_snapshots`: Stores Python code versions and test results (`solution.py`, test pass/fail counts).
+187: 5. `evaluations`: Stores the final markdown evaluation report and scorecard metrics JSON."*
+188: 
+189: ---
+190: 
+191: ### Q19: Why SQLite with Write-Ahead Logging (WAL) mode? `[Core / Must Know]`
+192: **A:**  
+193: *"By default, SQLite uses rollback journal mode, which locks the entire database file during writes. By executing `PRAGMA journal_mode=WAL;`, writes append to a `-wal` file while reads query the main DB and WAL index simultaneously. This gives us concurrent reads without blocking writes, ACID durability, and instant recovery if the server restarts."*
+194: 
+195: ---
+196: 
+197: ## 📈 Section 5: Scaling & "What Breaks First at 10x/100x Load"
+198: 
+199: ### Q20: What breaks first if traffic increases by 10x (e.g. 50 concurrent active interviews)? `[Core / Must Know]`
+200: **A:**  
+201: *"At 50 concurrent active interviews on a single machine:
+202: 1. ***LLM API Rate Limits & Concurrency**: We would hit upstream token-per-minute (TPM) or requests-per-minute (RPM) limits on the Gemini API. We would need to add token bucket rate limiting on our provider gateway and queue outbound requests.*
+203: 2. ***Bubblewrap Subprocess Execution**: 50 concurrent candidates clicking 'Run Code' simultaneously could spawn 50 Python processes. While memory is bounded to 256MB each, 50 processes could consume ~12GB RAM and spike CPU load. We would introduce a bounded worker pool (e.g., maximum 8 concurrent sandbox executions with an async FIFO queue)."*
+204: 
+205: ---
+206: 
+207: ### Q21: What breaks at 100x load (500 concurrent sessions) and how do you redesign it? `[Optional / Staff-Level Depth — Skip if not on resume]`
+208: **A:**  
+209: *"At 500 concurrent sessions, a single node is no longer viable:
+210: 1. ***Process Boundary Separation**: We would decouple the stateless FastAPI web/WebSocket tier from the code runner. Code execution would move to an autoscaled worker pool running lightweight sandboxed microVMs (like AWS Firecracker or gVisor).*
+211: 2. ***State Store Migration**: The in-memory `SessionActor` registry and SQLite database would transition to a distributed architecture:
+212:    - Ephemeral session state and ring buffers stored in **Redis** with Pub/Sub.
+213:    - Long-term session history, transcripts, and evaluation dossiers stored in **PostgreSQL**.*
+214: 3. ***WebSocket Sticky Routing**: Because actors maintain stateful full-duplex connections, a reverse proxy (Envoy or NGINX) would route connections to specific nodes using consistent hashing on `session_id`."*
+215: 
+216: ---
+217: 
+218: ### Q22: How would you scale the audio pipeline for enterprise high-concurrency? `[Optional / Staff-Level Depth — Skip if not on resume]`
+219: **A:**  
+220: *"Currently, we rely on the client's browser Web Speech API. While this has zero backend server cost, it produces inconsistent transcription accuracy across different browser engines.*
+221: 
+222: *For an enterprise production deployment, we would replace browser Web Speech with a **WebRTC audio gateway**:
+223: 1. Client streams raw OPUS/PCM audio over WebRTC to an audio processing worker.
+224: 2. The worker feeds audio chunks into a streaming Speech-to-Text service (like Deepgram or local Whisper on GPU) with sub-300ms transcription latency.
+225: 3. The LLM token stream feeds into a streaming TTS engine (like Cartesia or ElevenLabs WebSocket API) streaming back compressed audio packets over WebRTC.*
+226: 
+227: *This would provide uniform, studio-grade voice quality across all browsers and operating systems."*
+```
+
+#### 🔧 Tool Output (Step 157 — `2026-12-11T06:11:03Z`)
+
+```text
+Created At: 2026-12-11T11:41:03+05:30
+Completed At: 2026-12-11T11:41:03+05:30
+Command exited with code 0.
+
+Command output:
+backend/app/session_actor.py:28:def _decode_base64_blob(raw: Optional[str], max_bytes: int) -> Optional[bytes]:
+backend/app/session_actor.py:45:def _decode_png_base64(raw: Optional[str]) -> Optional[bytes]:
+backend/app/session_actor.py:49:class ActorState(str, Enum):
+backend/app/session_actor.py:58:class SessionActor:
+backend/app/report_generator.py:20:def validate_report_citations(report_markdown: str) -> Dict[str, Any]:
+backend/app/report_generator.py:43:class InterviewReportGenerator:
+backend/app/db/repository.py:9:class SessionRepository:
+backend/app/sandbox.py:16:class RunResult:
+backend/app/sandbox.py:33:class SandboxRunner:
+backend/app/sandbox.py:102:def sandbox_audit_hook(event, args):
+backend/app/providers/__init__.py:11:def get_provider(
+```
+
+### 🤖 Agent Turn (Step 158 — `2026-12-11T06:11:04Z`)
+*Tokens: input=11,091, cache_read=123,642, output=147*
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "grep -nE 'def _action_|def inbox|def ws_lock|NO_RESPONSE|transcribe_audio|image_png|client_resume' backend/app/session_actor.py",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Locate key methods and constants in session_actor.py"
+}
+```
+
+#### 🔧 Tool Output (Step 159 — `2026-12-11T06:11:13Z`)
+
+```text
+Created At: 2026-12-11T11:41:13+05:30
+Completed At: 2026-12-11T11:41:13+05:30
+Command exited with code 0.
+
+Command output:
+127:    def inbox(self) -> asyncio.Queue[Dict[str, Any]]:
+147:    def ws_lock(self) -> asyncio.Lock:
+248:        if action == "client_resume":
+307:                        image_png=img_bytes
+336:    async def _action_start(self, data: Dict[str, Any]):
+342:        # retain problem, rubric, and [NO_RESPONSE] instructions on every turn.
+446:    async def _action_candidate_audio(self, data: Dict[str, Any]):
+465:        transcriber = getattr(self.provider, "transcribe_audio", None)
+487:    async def _action_candidate_speech(self, data: Dict[str, Any]):
+533:                    image_png=self.latest_diagram_image
+572:            no_resp_tag = "[NO_RESPONSE]"
+650:                            logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
+671:                    logger.info("Model emitted [NO_RESPONSE]. Audio suppressed.")
+687:    async def _action_end_interview(self, data: Dict[str, Any]):
+```
+
+### 🤖 Agent Turn (Step 160 — `2026-12-11T06:11:14Z`)
+*Tokens: input=2,514, cache_read=132,684, output=5,885*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Documentation reflects legacy system constraints rather than current capabilities. Outdated architecture notes need immediate synchronization to incorporate live audio features and server-side text-to-speech endpoints before proceeding further.
+
+</details>
+
+Audited git history and inspected all four docs against the current codebase. Key drift found: deleted `personas.py`, outdated seniority tiers (`Staff`/`Staff+`), stale SQLite schema/PRAGMAs, missing native Gemini audio STT, server-side Edge-TTS (`/api/tts`), multimodal HLD PNG snapshots, stateless HMAC-SHA256 WS auth, Fly.io deployment, CI/CD, and updated test count (`57` tests). Updating [ARCH.md](file:///home/singhvi28/Desktop/sd-interview/ARCH.md) first.
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Read blueprints and audit git history"
+    },
+    {
+      "status": "done",
+      "title": "Inspect current ARCH.md and NOTES*.md"
+    },
+    {
+      "status": "in_progress",
+      "title": "Update ARCH.md to match codebase"
+    },
+    {
+      "status": "pending",
+      "title": "Sync-update NOTES.md, NOTES1.md, NOTES2.md"
+    },
+    {
+      "status": "pending",
+      "title": "Verify zero stale references and citations"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "Content": "# 🏛️ SD Interview Studio: System Architecture & Technical Specifications\n\n> **Document Version**: 3.0.0  \n> **Status**: Systems Architecture Reference  \n> **Repository Root**: `/home/singhvi28/Desktop/sd-interview`  \n> **Production Deployment**: `https://sd-interview.fly.dev` (Fly.io `lhr`, persistent SQLite volume + GitHub Actions CI/CD)\n\n---\n\n## 1. Executive Summary & Problem Scope\n\nThe **SD Interview Studio** is a full-duplex, multimodal technical interview platform engineered for simulated **High-Level System Design (HLD)** and **Low-Level Object-Oriented Design (LLD)** interviews calibrated across `Entry`, `Junior`, `Mid`, and `Senior` engineering levels.\n\nTraditional conversational LLM wrappers suffer from four fatal systems limitations when applied to spoken technical interviews:\n1. **Turn-Taking Failures & Conversational Trampling**: Naive voice agents initiate LLM completion on every brief acoustic silence (500–1000ms), constantly interrupting candidates who are sketching architectures, calculating back-of-the-envelope capacity, or pausing to think.\n2. **Untrusted Code Execution & Hijacking Vulnerabilities**: Running untrusted candidate code in unconstrained host subprocesses or passing untrusted user input to tool-equipped autonomous agents creates severe Remote Code Execution (RCE) and Cross-Site WebSocket Hijacking (CSWSH) attack surfaces.\n3. **Synthetic Speech Latency & Browser Voice Fragmentation**: Waiting for an LLM to complete a full multi-paragraph response before initiating Text-to-Speech (TTS) introduces 4–8 seconds of latency, while browser-only STT/TTS varies wildly across Chrome, Brave, Firefox, and Linux.\n4. **Diagram Blindness**: Text-only prompts cannot see spatial layout, visual grouping, or missing redundancy on a candidate's whiteboard.\n\nThis architecture addresses these challenges through a **single-owner session actor state machine**, **multimodal PNG + graph-topology whiteboard sync**, **native Gemini audio STT + server-side Edge-TTS (`/api/tts`) with sentence-chunked streaming and barge-in synchronization**, a **defense-in-depth Linux isolation sandbox**, **hardened SQLite WAL persistence**, and **stateless HMAC-SHA256 WebSocket authentication**.\n\n---\n\n## 2. High-Level System Architecture\n\n```mermaid\nflowchart TD\n    subgraph Client [\"Frontend: Browser Client (React 18 + Vite + Tailwind)\"]\n        UI[Interview Studio UI + PastSessionsModal + ChatSidebar]\n        Whiteboard[Excalidraw Whiteboard + Stencils + PNG Snapshot Export]\n        CodeEditor[Monaco Editor + Multi-Tab Python 3.12]\n        STT[MediaRecorder Native Audio -> Gemini STT + Web Speech Fallback]\n        TTS[Sentence-Chunked Edge-TTS MP3 Player + Web Speech Fallback]\n        FloorCtrl[Floor Control: Mic, Thinking Mode 'T', Check-In, End Interview]\n        DossierUI[Grounded Evaluation Dossier Modal]\n    end\n\n    subgraph SecurityGateway [\"Security & Transport Layer (FastAPI / Uvicorn)\"]\n        TokenAuth[\"POST /api/auth/ws-token (HMAC-SHA256 Signed Ephemeral Tokens)\"]\n        OriginFilter[\"CSWSH Origin Validation (ALLOWED_ORIGINS + ALLOWED_ORIGIN_REGEX)\"]\n        WSGateway[\"WebSocket Gateway: /ws/interview (Protocol v2)\"]\n        TtsAPI[\"POST /api/tts (Edge-TTS MP3 Synthesis)\"]\n        SessionsAPI[\"GET /api/sessions & /api/sessions/{id}\"]\n    end\n\n    subgraph ActorEngine [\"Session Actor Engine (Single-Owner State Machine)\"]\n        Actor[SessionActor: Invariant State Machine]\n        SeqAck[Monotonic Sequence Tracker & Ring Buffer]\n        Chunker[SentenceChunker: Lookahead Sentence Boundary Buffer]\n        ContextMgr[RollingContextManager: Sliding Window & System Prompt Pinning]\n        RuleEngine[Graph Extractor + Architecture Linter]\n        FillerEngine[FillerWordTracker: Contextual Disambiguation & Active Speaking FPM]\n    end\n\n    subgraph ExecutionPersistence [\"Execution & Persistence Subsystems\"]\n        Sandbox[SandboxRunner: Bubblewrap / Audit Hook + POSIX rlimit Isolation]\n        DB[(Hardened SQLite WAL + 4 Indexes on /data Fly Volume)]\n        LLMGateway[LLM Provider Gateway: Gemini 3 Flash / Agy CLI / FakeProvider]\n    end\n\n    %% Client Security Handshake\n    UI -->|1. Fetch Ephemeral HMAC Token| TokenAuth\n    UI -->|2. Connect with Origin & Token| OriginFilter\n    OriginFilter --> WSGateway\n\n    %% Bi-directional WebSocket Protocol v2\n    WSGateway <-->|Action Envelopes & Event Streams| Actor\n    Actor <--> SeqAck\n    Actor --> Chunker\n    Chunker -->|interviewer_sentence chunks| WSGateway\n    WSGateway --> TTS\n    TTS -->|POST /api/tts| TtsAPI\n    STT -->|candidate_audio / candidate_speech| WSGateway\n    Whiteboard -->|diagram_update: JSON + base64 PNG| WSGateway\n\n    %% Subsystem Interactions\n    Actor <--> ContextMgr\n    Actor <--> FillerEngine\n    Actor --> RuleEngine\n    Actor <--> DB\n    Actor <--> LLMGateway\n    CodeEditor -->|POST /api/run-code & /api/run-tests| Sandbox\n    UI -->|Past Sessions Replay| SessionsAPI\n    SessionsAPI --> DB\n```\n\n---\n\n## 3. Core Architectural Subsystems\n\n### A. Single-Owner Session Actor & Protocol v2 (`backend/app/session_actor.py`)\nTo prevent concurrent race conditions across async events, each interview session is owned by an isolated `SessionActor` running an invariant state machine:\n\n```\n┌─────────┐       start       ┌───────────┐   LLM stream start   ┌──────────┐\n│  IDLE   │ ────────────────> │ GENERATING│ ───────────────────> │ SPEAKING │\n└─────────┘                   └───────────┘                      └──────────┘\n     ▲                              │                                  │\n     │                              │ [NO_RESPONSE]                    │ Candidate speaks\n     │                              ▼                                  │ (Barge-in)\n     │                        ┌───────────┐                            ▼\n     └─────────────────────── │ LISTENING │ <──────────────────────────┘\n            end_interview     └───────────┘      interviewer_speech_end\n```\n\n#### Protocol v2 Guarantees:\n- **Strict Monotonic Ordering**: Every server envelope contains an incrementing integer `seq` and turn `epoch`.\n- **Client Acknowledgments**: The browser acknowledges received sequence numbers (`action: client_ack`).\n- **Resilient Resume & SQLite Rehydration**: On network interruption or server restart, the client connects with `action: client_resume`, providing `session_id` and `last_seq`. If the actor is still in memory, unacknowledged envelopes are replayed from its 100-item ring buffer; if the server restarted, `main.py` rehydrates session metadata and prior turns from SQLite before attaching the socket.\n\n---\n\n### B. Sandboxed Code Execution Subsystem (`backend/app/sandbox.py`, `backend/app/code_runner.py`)\nCandidate-submitted Python code represents untrusted input. The execution engine enforces a multi-tiered **defense-in-depth isolation boundary**:\n\n1. **Bubblewrap Linux Container Isolation (`bwrap`)**:\n   - Filesystem: Mounts `/usr`, `/lib`, `/lib64`, and `/bin` read-only (`--ro-bind`). Mounts a minimal transient `tmpfs` at `/tmp`. The host user directory (`~/.ssh`, `~/.config`) and project source tree are completely unmapped.\n   - Network Denial: Invoked with `--unshare-net` to detach the network namespace, eliminating data exfiltration risks.\n   - User/PID Namespace Isolation: Runs in isolated user and PID namespaces with `--die-with-parent`.\n2. **In-Process Security Guard Fallback**:\n   When `/usr/bin/bwrap` or unprivileged user namespaces are unavailable (e.g., standard Docker/Fly.io containers), execution automatically falls back to a supervised security wrapper:\n   - Audit Hooks (`sys.addaudithook`): Intercepts and blocks `socket.*` operations and unauthorized file reads (`/etc/shadow`, `~/.ssh`).\n   - POSIX Resource Limits (`resource.setrlimit`): Enforces `RLIMIT_AS` (256 MB memory ceiling), `RLIMIT_NPROC` (16–32 processes to neutralize fork bombs), `RLIMIT_CPU` (5 seconds CPU time), and `RLIMIT_FSIZE` (2 MB file writes).\n   - Process Group Supervision: Spawns the runner via `os.setsid()` and terminates rogue child/grandchild processes across the entire process group with `os.killpg()` upon timeout.\n\n---\n\n### C. Direct Multimodal LLM Provider Gateway & Rolling Context Manager (`backend/app/providers/`)\nInference is decoupled behind a provider-agnostic `LLMProvider` gateway:\n\n- **Provider Hierarchy (`backend/app/providers/__init__.py`)**:\n  - `GeminiProvider` (Default): Direct Google GenAI SDK (`google-genai`) streaming client targeting **`gemini-3-flash-preview`**. Supports:\n    - Streaming text completions with persistent `system_instruction` across turns.\n    - **Multimodal Vision**: Attaches latest whiteboard PNG snapshot (`image_bytes`, `image/png`) via `types.Part.from_bytes(...)`.\n    - **Native Audio STT**: `transcribe_audio(audio_bytes, mime_type)` transcribes raw candidate audio verbatim, preserving vocalized fillers (`um`, `uh`, `like`) that browser STT typically strips.\n    - Zero agentic shell tools to eliminate prompt-injection RCE paths.\n  - `AgyCLIProvider`: Optional local fallback utilizing `agy` in headless NDJSON stream mode when no `GEMINI_API_KEY` is configured.\n  - `FakeProvider`: Deterministic in-memory test double for zero-cost, hermetic unit and E2E testing.\n- **Rolling Context Manager (`backend/app/providers/context_manager.py`)**:\n  - Enforces a bounded sliding window of recent turns plus summary compaction while preserving the pinned system prompt and problem rubric on every stateless `GeminiProvider` turn.\n\n---\n\n### D. Streaming Audio Pipeline, Edge-TTS & Barge-In Synchronization (`backend/app/sentence_chunker.py`, `backend/app/main.py`, `frontend/src/hooks/`)\nTo achieve sub-second conversational latency and cross-browser audio reliability:\n\n1. **Dual-Path Candidate STT (`useSpeechRecognition.ts`)**:\n   - Records raw microphone audio via `MediaRecorder` and sends base64 audio (`action: \"candidate_audio\"`) to `SessionActor._action_candidate_audio`, which transcribes verbatim via `GeminiProvider.transcribe_audio()` so filler disfluencies are preserved.\n   - Supports browser Web Speech API fallback and direct typed text input in `ChatSidebar.tsx`.\n2. **Lookahead Sentence Boundary Buffering (`SentenceChunker`)**:\n   - Buffers initial tokens against `[NO_RESPONSE]` prefix to guarantee zero UI flicker on suppressed turns.\n   - Splits streaming tokens on true sentence boundaries (`.`, `!`, `?`), filtering false positives (`e.g.`, `i.e.`, `vs.`, `3.14`), and immediately dispatches `interviewer_sentence` envelopes.\n3. **Server-Side Edge-TTS (`POST /api/tts`)**:\n   - Synthesizes each sentence chunk to MP3 audio via `edge-tts` (`en-US-AndrewNeural`, `rate=\"+5%\"`), eliminating OS/browser voice failures on Brave, Firefox, and Linux, with Web Speech fallback.\n4. **Sub-50ms Barge-In Cancellation**:\n   - When the candidate interrupts, the client immediately halts active audio playback, clears its sentence queue, and sends `tts_interrupted` / `candidate_speech`. The actor cancels the in-flight LLM generation task and truncates the canonical transcript to `spoken_chars`.\n\n---\n\n### E. Graph Topology Extraction & Architecture Rules Engine (`backend/app/analysis/`)\nWhiteboard stencils are converted into a directed graph $G = (V, E)$ alongside periodic PNG snapshots (`image_png BLOB` in `diagram_snapshots`):\n\n- **Adjacency & Direction Analysis (`graph_extractor.py`)**: Parses Excalidraw shapes and arrow `startBinding`/`endBinding` links into typed nodes and directed edges.\n- **Automated Anti-Pattern Verification (`arch_lint.py`)**:\n  - *Single Point of Failure (SPOF)*: Critical stateful/routing nodes with no redundant replica siblings.\n  - *Unbuffered Asynchronous Ingestion*: Heavy compute workers writing directly to databases without intermediate queueing.\n  - *Client Direct-to-Database Exposure*: Client nodes directly connecting to storage layers without an API Gateway or Load Balancer.\n  - *Orphan Nodes & Circular Dependencies*: Disconnected components and directed cycles.\n\n---\n\n### F. Contextual Verbal Crutch Disambiguation (`backend/app/filler_tracker.py`)\n- **Contextual Syntactic Filtering**: Disambiguates `like` (preposition/verb vs hesitation crutch), `right` (adjective/adverb vs trailing tag `\"..., right?\"`), `well` (adverb vs leading filler), and `actually`.\n- **Active Speaking Time Normalization**: Accumulates **Active Candidate Speaking Minutes** from utterance `duration_sec` rather than wall-clock session time so silent diagramming or interviewer speech never dilutes FPM.\n\n---\n\n### G. Hardened SQLite WAL Persistence (`backend/app/db/`)\nAll sessions, turns, code snapshots, diagram snapshots (including `image_png BLOB`), and evaluations are stored in SQLite via `aiosqlite`:\n- **Per-Connection PRAGMAs (`database.py`)**: `foreign_keys = ON` (enforces `ON DELETE CASCADE`), `busy_timeout = 10000` (10s retry on write contention), `synchronous = NORMAL` (safe in WAL mode without per-commit fsync stalls), `temp_store = MEMORY`.\n- **WAL Mode + Graceful Shutdown Checkpoint**: `PRAGMA journal_mode = WAL;` on init and `PRAGMA wal_checkpoint(TRUNCATE);` in FastAPI `lifespan` shutdown.\n- **Schema Versioning & Secondary Indexes**: `PRAGMA user_version = 1` (`SCHEMA_VERSION = 1`) plus 4 indexes (`idx_sessions_created_at`, `idx_turns_session_id`, `idx_code_snapshots_session_id`, `idx_diagram_snapshots_session_id`) eliminating full table scans on Past Sessions listing and session detail hydration.\n\n---\n\n## 4. Threat Model & Security Boundary\n\n```\n[Untrusted Webpage]         [Untrusted Candidate]\n        │                            │\n        │ CSWSH Attack               │ Audio / Canvas / Code Input\n        ▼                            ▼\n┌────────────────────────────────────────────────────────────────┐\n│ Perimeter Security Gate                                        │\n│ - Localhost Default (127.0.0.1); 0.0.0.0:8080 inside Fly.io    │\n│ - Origin Header Verification (ALLOWED_ORIGINS + REGEX)         │\n│ - Stateless HMAC-SHA256 Signed Ephemeral Tokens (60s TTL, jti) │\n└──────────────────────────────┬─────────────────────────────────┘\n                               │\n                               ▼\n┌────────────────────────────────────────────────────────────────┐\n│ Application Boundary                                           │\n│ - Zero-Tool LLM Gateway (No RCE via Prompt Injection)          │\n│ - Sandboxed Code Runner (bwrap / Audit Hook + rlimit + killpg) │\n│ - Parameterized SQLite Queries + Bounded Base64 Blob Decoding  │\n└────────────────────────────────────────────────────────────────┘\n```\n\n### Attack Vectors & Mitigations\n| Threat | Attack Path | Mitigation |\n| :--- | :--- | :--- |\n| **Cross-Site WebSocket Hijacking (CSWSH)** | Malicious third-party website opens a WebSocket to `/ws/interview`. | Strict `Origin` validation against `ALLOWED_ORIGINS` / `ALLOWED_ORIGIN_REGEX`. Mandatory 60s HMAC-SHA256 signed token (`POST /api/auth/ws-token`) verified with `hmac.compare_digest` and single-use `jti` replay guard. |\n| **Remote Code Execution via Prompt Injection** | Candidate speaks or inputs prompt injection instructing LLM to run shell commands. | `GeminiProvider` operates with zero system tools or command-execution primitives enabled. |\n| **Sandbox Breakout / Host Compromise** | Candidate runs `open(\"~/.ssh/id_rsa\")`, fork bomb, or outbound socket exfiltration. | `bwrap` namespace isolation (`--unshare-net`, read-only binds) with automatic fallback to `sys.addaudithook`, POSIX `RLIMIT_AS`/`RLIMIT_NPROC`/`RLIMIT_CPU`, and `os.killpg` process-group termination. |\n| **Memory Exhaustion via Multimodal Payloads** | Oversized base64 PNG or audio payloads over WebSocket. | `_decode_base64_blob()` enforces strict byte caps before decoding or persisting to SQLite. |\n\n---\n\n## 5. Physical Latency Budget\n\n| Pipeline Stage | Budget | Architectural Optimization |\n| :--- | :--- | :--- |\n| **STT Finalization** | 150–450ms | Native Gemini audio transcription (`transcribe_audio`) or browser interim STT finalization. |\n| **Network Transit** | 5–40ms | Collocated WebSocket transport (Fly.io `lhr` edge TLS termination). |\n| **Turn Intent & Floor Control** | 2–5ms | In-memory regex intent and thinking-mode evaluation. |\n| **LLM First-Token Latency (TTFT)** | 250–400ms | `gemini-3-flash-preview` streaming via `google-genai` async client. |\n| **Sentence Chunker Processing** | 100–180ms | Incremental lookahead buffering; releases Sentence 1 (~10 words) immediately. |\n| **Audio Synthesis Startup** | 80–250ms | Server-side Edge-TTS (`/api/tts`) MP3 synthesis per sentence chunk (or Web Speech fallback). |\n| **Total System Turn Latency** | **~600–1,300ms** | **Pipelined sentence-by-sentence playback begins well before full LLM completion.** |\n\n---\n\n## 6. Deployment & CI/CD Architecture\n\n- **Container Packaging (`Dockerfile`, `.dockerignore`)**: Multi-stage build — Stage 1 (`node:20-slim`) runs `npm ci && npm run build` for the Vite React SPA; Stage 2 (`python:3.12-slim`) installs `backend/requirements.txt` and serves both FastAPI APIs/WebSockets and static `frontend/dist` on `0.0.0.0:8080`.\n- **Fly.io Runtime (`fly.toml`)**: Single-Machine (`--ha=false`) `shared-cpu-1x` (1 GB RAM) in `lhr` with `auto_stop_machines = 'stop'`, `auto_start_machines = true`, `/api/health` HTTP checks every 30s, and a 1 GB encrypted persistent Fly Volume (`sd_interview_data`) mounted at `/data` (`SQLITE_DB_PATH=/data/sd_interview.db`). Secrets (`GEMINI_API_KEY`, `AUTH_SECRET`) are injected via `fly secrets`.\n- **GitHub Actions CI/CD (`.github/workflows/ci-cd.yml`)**:\n  - Runs `backend-test` (Python 3.12, 57 unit + E2E tests) and `frontend-build` (Node 20, `tsc && vite build`) in parallel on pushes and PRs to `main` (ignoring `**.md`).\n  - Gates `deploy` (`flyctl deploy --remote-only --ha=false`) on both CI jobs passing on `main`, followed by a 5-attempt live health verification against `https://sd-interview.fly.dev/api/health`.\n\n---\n\n## 7. Failure Modes & Graceful Degradation\n\n1. **Abrupt WebSocket Disconnection / Container Restart**: Client reconnects with a fresh HMAC token and sends `action: client_resume` with `session_id` and `last_seq`. In-memory actors replay from the 100-item ring buffer; after a cold restart, `main.py` rehydrates session metadata and turns from SQLite on `/data/sd_interview.db`.\n2. **LLM Provider API Error / Rate Limit**: `SessionActor` catches provider exceptions, emits an explicit `error` envelope to the UI, and returns cleanly to `LISTENING` without wedging the state machine.\n3. **Sandbox Timeout / Infinite Loop**: Hard timeout triggers `SIGKILL` across the entire process group (`os.killpg`) without blocking the FastAPI event loop.\n4. **TTS Unavailable**: If `/api/tts` returns 503 or audio playback is blocked, the frontend falls back to browser SpeechSynthesis while streaming full text to `ChatSidebar`.\n\n---\n\n## 8. Repository Structure Reference\n\n```\nsd-interview/\n├── .github/workflows/ci-cd.yml  # GitHub Actions CI/CD (tests, build, gated Fly.io deploy)\n├── Dockerfile                   # Multi-stage Node 20 + Python 3.12 production image\n├── .dockerignore                # Excludes tests, node_modules, local DBs, transcripts\n├── fly.toml                     # Fly.io config (lhr, /data volume, /api/health check)\n├── backend/\n│   ├── app/\n│   │   ├── config.py            # Zero-dep .env loader, HOST/PORT, GEMINI_MODEL, CORS\n│   │   ├── auth.py              # Stateless HMAC-SHA256 WS tokens + jti replay guard + CSWSH\n│   │   ├── session_actor.py     # Single-owner state machine, audio STT, PNG snapshots, Protocol v2\n│   │   ├── providers/           # LLM Gateway: Base, Gemini 3 Flash, Agy CLI, Fake, ContextManager\n│   │   ├── analysis/            # Topology extraction (graph_extractor.py) & Rules (arch_lint.py)\n│   │   ├── db/                  # Hardened SQLite WAL (database.py, models.py, repository.py)\n│   │   ├── sentence_chunker.py  # Streaming sentence boundary chunker & lookahead buffer\n│   │   ├── sandbox.py           # Defense-in-depth sandbox runner (bwrap + audit hooks + rlimit)\n│   │   ├── code_runner.py       # Python code and unittest runner wrapping sandbox\n│   │   ├── filler_tracker.py    # Syntactic verbal crutch analyzer & active speaking FPM\n│   │   ├── report_generator.py  # Entry–Senior anchored rubrics & grounded citation validator\n│   │   └── main.py              # FastAPI REST, /api/tts, /ws/interview, static SPA mount\n│   └── tests/                   # 57 automated unit, persistence, security, chaos & E2E tests\n├── frontend/\n│   ├── src/\n│   │   ├── components/          # Header, SetupModal, HldCanvas, LldEditor, VoiceHub, ChatSidebar, PastSessionsModal, ReportModal\n│   │   ├── hooks/               # useInterviewSocket, useSpeechRecognition, useSpeechSynthesis\n│   │   └── App.tsx              # Main studio orchestration container\n└── ARCH.md                      # Systems architecture & technical specifications\n```\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/Desktop/sd-interview/ARCH.md"
+}
+```
+
+#### 🔧 Tool Output (Step 161 — `2026-12-11T06:11:23Z`)
+
+```text
+Created At: 2026-12-11T11:41:23+05:30
+Completed At: 2026-12-11T11:41:57+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 162 — `2026-12-11T06:11:57Z`)
+
+```text
+Created At: 2026-12-11T11:41:57+05:30
+Completed At: 2026-12-11T11:41:57+05:30
+Created file.
+```
+
+### 🤖 Agent Turn (Step 163 — `2026-12-11T06:11:58Z`)
+*Tokens: input=5,928, cache_read=135,196, output=18,113*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Propagating cross-cutting changes across documentation files requires aligning table structures and citation conventions. Initial assumption was simple appending, but schema consistency demands harmonizing the table of contents and API wire-contract definitions simultaneously across all three targets.
+
+Schema specs require explicit inclusion of database pragmas, exact environment defaults, and the HMAC authentication hierarchy. Initial documentation drafts missed the strict validation details for WebSocket close codes and the ring buffer rehydration mechanics, requiring deeper alignment with the core backend configuration.
+
+Stale references to non-existent persona modules and outdated model versions persist across the interview guides. Correcting terminology to align with exact backend implementations, specifically updating model identifiers and verifying stateless token mechanisms alongside audio pipelines.
+
+</details>
+
+Updated [ARCH.md](file:///home/singhvi28/Desktop/sd-interview/ARCH.md) to v3.0.0. Next, sync-updating [NOTES.md](file:///home/singhvi28/Desktop/sd-interview/NOTES.md), [NOTES1.md](file:///home/singhvi28/Desktop/sd-interview/NOTES1.md), and [NOTES2.md](file:///home/singhvi28/Desktop/sd-interview/NOTES2.md) across all cross-cutting sections.
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Read blueprints and audit git history"
+    },
+    {
+      "status": "done",
+      "title": "Inspect current ARCH.md and NOTES*.md"
+    },
+    {
+      "status": "done",
+      "title": "Update ARCH.md to match codebase"
+    },
+    {
+      "status": "in_progress",
+      "title": "Sync-update NOTES.md, NOTES1.md, NOTES2.md"
+    },
+    {
+      "status": "pending",
+      "title": "Verify zero stale references and citations"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "Content": "# Architecture Reference: SD Interview Studio\n\n> Grounded engineering reference for **SD Interview Studio** — what the system does, how every backend/frontend/infra component is built, and the exact trade-offs made.  \n> **Citation convention**: `startLine:endLine:filepath` (with clickable links). Companion docs: [README.md](file:///home/singhvi28/Desktop/sd-interview/README.md), [ARCH.md](file:///home/singhvi28/Desktop/sd-interview/ARCH.md), [NOTES1.md](file:///home/singhvi28/Desktop/sd-interview/NOTES1.md) (CS concepts), [NOTES2.md](file:///home/singhvi28/Desktop/sd-interview/NOTES2.md) (Q&A gauntlet & scaling math).\n\n## Table of Contents\n1. [API / Interface & Wire-Contract Design](#1-api--interface--wire-contract-design)\n2. [System Architecture & Entry Point](#2-system-architecture--entry-point)\n3. [Tech Stack & Configuration](#3-tech-stack--configuration)\n4. [Data Model & Auth / Trust Boundaries](#4-data-model--auth--trust-boundaries)\n5. [Core Flow, Concurrency & State](#5-core-flow-concurrency--state)\n6. [Testing, Deployment & CI/CD](#6-testing-deployment--cicd)\n7. [Architectural Trade-Offs (\"Why This, Not That?\")](#7-architectural-trade-offs-why-this-not-that)\n8. [File Map, Glossary & One-Page Cheat Sheet](#8-file-map-glossary--one-page-cheat-sheet)\n\n---\n\n## 1. API / Interface & Wire-Contract Design\n\n### Design Principles\n| Principle | How It Shows Up |\n| :--- | :--- |\n| **Control vs. Realtime Split** | Stateless HTTP REST handles health, problem catalog, auth tokens, sandboxed code execution, TTS synthesis, and session history; full-duplex conversational turns flow over WebSocket Protocol v2. |\n| **Static-Last Route Ordering** | `app.mount(\"/\", StaticFiles(directory=frontend_dist, html=True))` is registered at the very bottom of [main.py](file:///home/singhvi28/Desktop/sd-interview/backend/app/main.py#L247-L253) so `/api/*` and `/ws/*` always match first. |\n| **Origin + Capability Defense** | WebSockets bypass browser CORS, so `/ws/interview` enforces both `Origin` whitelist/regex checks and single-use HMAC-SHA256 tokens (`1008` policy close on violation). |\n\n### HTTP REST Surface (`backend/app/main.py`)\n| Method | Path | Auth | Purpose |\n| :--- | :--- | :--- | :--- |\n| `GET` | `/api/health` | Public | Returns active LLM provider, model (`gemini-3-flash-preview`), and `gemini_configured` bool (used by Fly.io & CI/CD health checks). |\n| `GET` | `/api/problems` | Public | Returns HLD and LLD problem catalogs. |\n| `POST` | `/api/auth/ws-token` | CORS Origin | Issues a 60-second HMAC-SHA256 signed WebSocket token (`payload_b64.sig_b64`). |\n| `POST` | `/api/run-code` | CORS Origin | Runs candidate Python files in `SandboxRunner` (`bwrap` or audit-hook + `rlimit` fallback). |\n| `POST` | `/api/run-tests` | CORS Origin | Runs `python3 -m unittest` on candidate solution & tests inside `SandboxRunner`. |\n| `POST` | `/api/tts` | CORS Origin | Synthesizes interviewer text to `audio/mpeg` via `edge-tts` (`en-US-AndrewNeural`, `rate=\"+5%\"`). |\n| `GET` | `/api/sessions` | CORS Origin | Lists recent persisted sessions from SQLite (`idx_sessions_created_at`). |\n| `GET` | `/api/sessions/{session_id}` | CORS Origin | Returns session metadata, ordered turns, and evaluation dossier for Past Sessions replay. |\n| `GET` | `/api/sessions/{session_id}/report` | CORS Origin | Returns stored evaluation report JSON. |\n\n### Bidirectional WebSocket Surface (`/ws/interview?token=...`)\n- **Close Codes**: `1008` (`Origin not allowed` or `Invalid or missing authentication token`).\n- **Client → Server Actions**:\n  - `start` (`track`, `problem_id`, `difficulty`) — bootstraps `SessionActor`, persists session, streams opening greeting.\n  - `client_resume` (`session_id`, `last_seq`) — replays missed envelopes from ring buffer (or rehydrates from SQLite after cold restart).\n  - `client_ack` (`seq`) — acknowledges delivered envelopes.\n  - `candidate_audio` (`audio_base64`, `mime_type`, `duration_sec`) — transcribes raw audio verbatim via `GeminiProvider.transcribe_audio`, then routes into speech pipeline.\n  - `candidate_speech` (`text`, `duration_sec`) — processes finalized speech or typed chat input, updates FPM, triggers LLM turn if floor yielded.\n  - `diagram_update` (`elements`, `summary`, `image_base64`) — extracts directed graph, runs `arch_lint`, stores bounded PNG blob (`image_png`), and attaches latest PNG to next LLM turn.\n  - `code_update` / `thinking_mode_toggle` / `tts_interrupted` (`spoken_chars`) / `end_interview`.\n- **Server → Client Envelopes** (all carry monotonic `seq` and turn `epoch`):\n  - `session_started`, `interviewer_sentence`, `interviewer_delta`, `interviewer_turn_end`, `filler_update`, `arch_lint_update`, `candidate_transcript`, `evaluation_report`, `error`.\n\n> **Interview one-liner**: *\"REST handles stateless request-response work—auth tokens, sandboxed Python execution, Edge-TTS MP3 synthesis, and SQLite session replay—while a single sequence-numbered WebSocket carries full-duplex audio, whiteboard PNGs, barge-in interrupts, and streamed interviewer sentences.\"*\n\n---\n\n## 2. System Architecture & Entry Point\n\n```mermaid\nflowchart TD\n    subgraph Client [\"Frontend (React 18 + Vite + Tailwind)\"]\n        UI[\"UI: Header, SetupModal, ChatSidebar, PastSessionsModal, ReportModal\"]\n        HldUI[\"Excalidraw Whiteboard (Stencils + PNG Export)\"]\n        LldUI[\"Monaco Editor (Python 3.12) + Terminal\"]\n        VoiceHook[\"VoiceHub (MediaRecorder -> Gemini STT | Edge-TTS MP3 + Web Speech Fallback)\"]\n        SocketHook[\"useInterviewSocket (callbacksRef + Seq/Resume)\"]\n    end\n\n    subgraph Transport [\"Network & Security Boundary (FastAPI / Uvicorn)\"]\n        WSEndpoint[\"WebSocket: /ws/interview?token=...\"]\n        RestAPI[\"REST: /api/auth/ws-token, /api/tts, /api/run-code, /api/sessions, /api/health\"]\n        AuthFilter[\"Auth Guard: Origin Whitelist/Regex + HMAC-SHA256 Single-Use Token\"]\n    end\n\n    subgraph BackendCore [\"Backend Core (Single-Owner Actor Engine)\"]\n        Actor[\"SessionActor (asyncio.Queue Inbox + 100-Envelope Ring Buffer)\"]\n        SM[\"State Machine: IDLE ↔ LISTENING ↔ THINKING ↔ GENERATING ↔ SPEAKING ↔ ENDED\"]\n        Pipelines[\"SentenceChunker | FillerWordTracker | GraphExtractor + ArchLint | RollingContextManager\"]\n    end\n\n    subgraph Execution [\"Process Isolation Sandbox\"]\n        Sandbox[\"SandboxRunner: bwrap (CLONE_NEWNET, ro-bind) OR Audit Hook + setrlimit + killpg\"]\n    end\n\n    subgraph Storage [\"Durable Storage (Fly.io /data Volume)\"]\n        SQLite[\"Hardened SQLite (aiosqlite, WAL mode, 4 indexes, shutdown checkpoint)\"]\n        Tables[\"sessions, turns, code_snapshots, diagram_snapshots (image_png BLOB), evaluations\"]\n    end\n\n    subgraph Inference [\"LLM Provider Gateway\"]\n        Provider[\"LLMProvider Protocol: GeminiProvider (gemini-3-flash-preview) | AgyCLIProvider | FakeProvider\"]\n    end\n\n    Client <-->|WebSocket Protocol v2| AuthFilter\n    AuthFilter --> WSEndpoint\n    WSEndpoint -->|Enqueue Actions| Actor\n    Actor --> SM\n    Actor --> Pipelines\n    Actor <--> Storage\n    Actor <--> Provider\n    Client -->|REST| RestAPI\n    RestAPI --> Sandbox\n    RestAPI --> Storage\n```\n\n### Entry Point & Lifespan (`26:41:backend/app/main.py`)\n- **Startup**: `lifespan()` calls `await init_db()` to initialize WAL mode, schema tables, 4 secondary indexes, and `PRAGMA user_version = 1`.\n- **Shutdown**: Terminates all active `SessionActor` instances in `active_sessions`, clears the registry, and calls `await checkpoint_wal()` (`PRAGMA wal_checkpoint(TRUNCATE);`) so WAL frames are cleanly flushed back into `sd_interview.db` before container stop.\n\n---\n\n## 3. Tech Stack & Configuration\n\n### Tech Stack\n| Layer | Technology | Role in This Project |\n| :--- | :--- | :--- |\n| **Backend Runtime** | Python 3.12 + FastAPI + Uvicorn | Async HTTP REST, WebSocket Protocol v2, static SPA hosting (`0.0.0.0:8080` in prod). |\n| **LLM & Native STT** | `google-genai` (`gemini-3-flash-preview`) | Streaming text completions, multimodal PNG whiteboard inspection, verbatim audio transcription (`transcribe_audio`). |\n| **Server-Side TTS** | `edge-tts` (`POST /api/tts`) | Cross-browser MP3 speech synthesis (`en-US-AndrewNeural`) with browser Web Speech fallback. |\n| **Persistence** | `aiosqlite` (SQLite WAL) | Durable single-node storage mounted on 1 GB encrypted Fly.io volume `/data`. |\n| **Code Sandboxing** | Bubblewrap (`bwrap`) + audit hooks + `setrlimit` | Defense-in-depth untrusted Python execution with `os.setsid` + `os.killpg` supervision. |\n| **Frontend** | React 18 + TypeScript + Vite + Tailwind | Excalidraw whiteboard, Monaco Python editor, MediaRecorder audio capture, Past Sessions UI. |\n| **Hosting & CI/CD** | Fly.io (`lhr`) + GitHub Actions | Multi-stage Docker image, 1× `shared-cpu-1x` (`--ha=false`), CI-gated deploys with health check. |\n\n### Configuration Settings (`backend/app/config.py`, `backend/app/auth.py`, `backend/app/db/database.py`)\n`config.py` includes a zero-dependency `_load_dotenv_file()` loader (`10:32:backend/app/config.py`) that loads `.env` and `backend/.env` without overriding already-set environment variables.\n\n| Setting | Default | Purpose |\n| :--- | :--- | :--- |\n| `HOST` | `127.0.0.1` (`0.0.0.0` in Fly.io) | Bind address; localhost by default for local dev security. |\n| `PORT` | `8000` (`8080` in Fly.io) | HTTP/WebSocket listen port. |\n| `LLM_PROVIDER` | Auto (`gemini` if key set, else `agy`) | Selects `gemini`, `agy`, or `fake` provider. |\n| `GEMINI_API_KEY` | *(none — Fly secret)* | Google AI Studio key for `GeminiProvider`. |\n| `GEMINI_MODEL` | `gemini-3-flash-preview` | Default Gemini model for chat, vision, STT, and report evaluation. |\n| `AUTH_SECRET` | *(Fly secret; falls back to HMAC of `GEMINI_API_KEY` or random process bytes)* | Signing key for stateless HMAC-SHA256 WebSocket tokens. |\n| `ALLOWED_ORIGINS` | `localhost:5173,8000,3000` (`https://sd-interview.fly.dev` in `fly.toml`) | Explicit CORS and WebSocket CSWSH origin allowlist. |\n| `ALLOWED_ORIGIN_REGEX` | `None` | Optional regex for preview/branch origin matching. |\n| `SQLITE_DB_PATH` | `backend/sd_interview.db` (`/data/sd_interview.db` in `fly.toml`) | SQLite database file path (`/tmp/sd_interview.db` if `VERCEL` env set). |\n| `PYTHON_BIN` | `/usr/bin/python3` (or `sys.executable`) | Interpreter used inside `SandboxRunner`. |\n\n---\n\n## 4. Data Model & Auth / Trust Boundaries\n\n### Database Schema (`50:125:backend/app/db/database.py`)\n`SCHEMA_VERSION = 1` (`PRAGMA user_version = 1`). All child tables enforce `FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE CASCADE`.\n\n| Table | Key Columns | Purpose & Indexes |\n| :--- | :--- | :--- |\n| `sessions` | `id (PK)`, `track`, `problem_id`, `difficulty` (`entry`\\|`junior`\\|`mid`\\|`senior`), `status`, `created_at`, `updated_at` | Session metadata; indexed by `idx_sessions_created_at (created_at DESC)`. |\n| `turns` | `id (PK)`, `session_id (FK)`, `role`, `text`, `timestamp`, `metadata_json`, `created_at` | Ordered dialogue & filler metadata; indexed by `idx_turns_session_id (session_id, id)`. |\n| `code_snapshots` | `id (PK)`, `session_id (FK)`, `files_json`, `entry_file`, `created_at` | LLD multi-file snapshots; indexed by `idx_code_snapshots_session_id (session_id, id)`. |\n| `diagram_snapshots` | `id (PK)`, `session_id (FK)`, `elements_json`, `summary`, `image_png BLOB`, `created_at` | HLD Excalidraw topology + PNG binary snapshots; indexed by `idx_diagram_snapshots_session_id (session_id, id)`. |\n| `evaluations` | `id (PK)`, `session_id (UNIQUE FK)`, `verdict`, `score`, `report_markdown`, `metrics_json`, `created_at` | Final calibrated evaluation dossier & rubric metrics. |\n\n### Per-Connection SQLite Hardening (`24:48:backend/app/db/database.py`)\nEvery `get_db_connection()` opens with:\n- `PRAGMA foreign_keys = ON;` (SQLite disables FK enforcement per-connection by default)\n- `PRAGMA busy_timeout = 10000;` (retries up to 10s on `SQLITE_BUSY` write contention)\n- `PRAGMA synchronous = NORMAL;` (crash-safe in WAL mode without per-commit `fsync` stalls)\n- `PRAGMA temp_store = MEMORY;` (in-memory temp tables/sorts)\n\n### Stateless HMAC-SHA256 WebSocket Auth (`18:86:backend/app/auth.py`)\n1. Client calls `POST /api/auth/ws-token` (protected by CORS).\n2. Server builds `payload = \"{exp}:{jti}\"` (60s TTL, 12-byte URL-safe nonce), base64url-encodes it, signs with HMAC-SHA256 using `_get_signing_key()`, and returns `payload_b64.sig_b64`.\n3. On `/ws/interview?token=...`, `main.py` checks `is_allowed_origin()` (`88:116:backend/app/auth.py`), verifies signature via constant-time `hmac.compare_digest`, checks `exp >= now`, and records `jti` in `_consumed_tokens` to prevent replay on the active instance.\n\n---\n\n## 5. Core Flow, Concurrency & State\n\n### Single-Owner Actor & Dynamic Loop Binding (`58:165:backend/app/session_actor.py`)\n- Each session has one `SessionActor` owning an `asyncio.Queue` inbox and a single `_run_loop()` task — eliminating scattered locks and concurrent state-transition races.\n- `inbox` (`127:145:backend/app/session_actor.py`) and `ws_lock` (`147:165:backend/app/session_actor.py`) detect `asyncio.get_running_loop()` changes and transparently migrate queues across event loops (preventing `RuntimeError: Queue is bound to a different event loop` in `TestClient` / ASGI worker lifecycles).\n\n### Multimodal Turn, Voice & Barge-In Flow\n1. **Candidate Input**: `MediaRecorder` sends `candidate_audio` → `_action_candidate_audio()` (`446:485:backend/app/session_actor.py`) calls `GeminiProvider.transcribe_audio()` (`37:64:backend/app/providers/gemini_provider.py`) which preserves vocalized fillers (`um`, `uh`, `like`). Alternatively, browser STT or `ChatSidebar` text sends `candidate_speech` (`487:540:backend/app/session_actor.py`).\n2. **Whiteboard Context**: `diagram_update` decodes bounded PNG via `_decode_png_base64()` (`45:47:backend/app/session_actor.py`), extracts directed graph + lints anti-patterns, persists `image_png BLOB`, and passes `self.latest_diagram_image` into `GeminiProvider.send_turn()` (`66:106:backend/app/providers/gemini_provider.py`) alongside the pinned `system_prompt`.\n3. **Lookahead `[NO_RESPONSE]` & Sentence Streaming**: Initial tokens are buffered against `[NO_RESPONSE]` (`572:675:backend/app/session_actor.py`) so suppressed turns cause zero UI flicker. Valid tokens stream through `SentenceChunker` into `interviewer_sentence` envelopes; `useSpeechSynthesis.ts` fetches MP3 chunks from `POST /api/tts` (`132:157:backend/app/main.py`) in a FIFO queue.\n4. **Barge-In**: Candidate speech cancels local audio immediately and sends `tts_interrupted`; `SessionActor` cancels `_current_gen_task` and truncates the canonical transcript to `spoken_chars`.\n5. **Cold-Start Rehydration (`198:225:backend/app/main.py`)**: If a `client_resume` arrives for a `session_id` not in `active_sessions` (e.g., after Fly.io machine auto-stop/restart), `main.py` reloads the session metadata and prior turns from SQLite into a fresh `SessionActor`.\n6. **Calibrated Evaluation (`43:140:backend/app/report_generator.py`)**: Evaluates against `Entry`, `Junior`, `Mid`, or `Senior` anchored rubrics and validates mandatory `[QUOTE: \"...\"]` and `[COMPONENT: \"...\"]` citations via `validate_report_citations()` (`20:40:backend/app/report_generator.py`).\n\n### Key Frontend Decisions\n- **`callbacksRef` Stability (`frontend/src/hooks/useInterviewSocket.ts`)**: Stores event callbacks in a mutable ref so React re-renders on token deltas never re-run the WebSocket `useEffect` (fixes the render-loop reconnection storm).\n- **Past Sessions Replay (`frontend/src/components/PastSessionsModal.tsx`)**: Queries `GET /api/sessions` and `GET /api/sessions/{id}` to inspect historical transcripts and evaluation dossiers.\n\n---\n\n## 6. Testing, Deployment & CI/CD\n\n### Test Suite Coverage (**57 tests** — 55 pass, 2 skipped live smoke tests)\nRun command: `PYTHONPATH=backend python3 -m unittest discover -s backend/tests -v`\n\n| Area | Test File(s) | What Is Verified |\n| :--- | :--- | :--- |\n| **Session Actor & Protocol v2** | `test_session_actor.py`, `e2e/test_full_duplex_protocol.py`, `e2e/test_chaos_concurrency.py` | State machine transitions, `[NO_RESPONSE]` zero-flicker, provider error envelopes, system prompt + PNG persistence, ring buffer resume, barge-in cancellation, concurrent chaos bursts. |\n| **SQLite Persistence** | `test_persistence.py` | WAL mode, `foreign_keys = ON` cascade deletes, `SCHEMA_VERSION`, secondary indexes, `image_png BLOB` round-trip, `checkpoint_wal(TRUNCATE)`. |\n| **Security & Auth** | `test_auth.py`, `test_security_headers.py` | HMAC-SHA256 signing/tampering, TTL expiry, `jti` single-use replay rejection, `ALLOWED_ORIGINS` & `ALLOWED_ORIGIN_REGEX` CSWSH enforcement. |\n| **Sandbox & Code Runner** | `test_sandbox.py`, `test_code_runner.py` | `bwrap`/fallback isolation, memory/CPU/process caps, timeout `killpg`, Python unittest execution. |\n| **Providers, Eval & Analytics** | `test_providers.py`, `test_evaluator.py`, `test_filler_tracker.py`, `test_graph_extractor.py`, `test_sentence_chunker.py`, `test_agy_manager.py`, `test_e2e_interview.py` | Provider factory/aliases, Entry–Senior rubric citation checks, contextual FPM disambiguation, Excalidraw graph extraction & SPOF linting, sentence boundary regex. |\n\n**Not covered by automated CI**: Live browser E2E (Playwright mic/Excalidraw/Monaco clicks), live Gemini API quota/latency tests (`e2e/test_live_smoke.py` is skipped without live opt-in), and multi-user load benchmarks.\n\n### Fly.io Production & GitHub Actions CI/CD\n- **Runtime**: `https://sd-interview.fly.dev` — single Machine (`--ha=false`) in `lhr` (`shared-cpu-1x`, 1 GB RAM, `auto_stop_machines = 'stop'`), 1 GB encrypted volume `sd_interview_data` mounted at `/data`.\n- **Pipeline (`.github/workflows/ci-cd.yml`)**: Parallel `backend-test` (Python 3.12) and `frontend-build` (Node 20, `tsc && vite build`) on pushes/PRs to `main` (ignoring `**.md`), gating `deploy` (`flyctl deploy --remote-only --ha=false`) + 5-attempt live `/api/health` verification.\n\n---\n\n## 7. Architectural Trade-Offs (\"Why This, Not That?\")\n\n| Decision | Chosen | Alternative | Why Chosen | What Changes Our Mind |\n| :--- | :--- | :--- | :--- | :--- |\n| **Concurrency** | Single-owner `SessionActor` (`asyncio.Queue`) | Per-field `asyncio.Lock` | Serializes all session mutations; eliminates interleaved turn/barge-in races by construction. | Multi-node active-active sessions requiring distributed actor routing. |\n| **Hosting** | Fly.io single Machine + 1 GB volume (`--ha=false`) | Vercel Serverless Functions | Uninterrupted long-lived WebSockets (>5 min) + durable SQLite volume without cold-start `/tmp` wipes. | >50 concurrent sessions needing horizontal autoscaling + external Postgres/Redis. |\n| **Storage** | Hardened SQLite (`aiosqlite` + WAL + 4 indexes) | Managed PostgreSQL + Redis | Zero external DB latency/ops for single-node deployment; ACID + WAL easily handles 100s of concurrent writes/sec. | Multi-instance backend replicas requiring shared read/write storage. |\n| **Voice STT & TTS** | Gemini native audio STT + server Edge-TTS (`/api/tts`) | Browser-only Web Speech API | Preserves vocalized fillers (`um`/`uh`) that Chrome STT strips; works reliably on Brave, Firefox, and Linux. | Ultra-low-latency (<300ms) enterprise voice requiring WebRTC + Deepgram/Cartesia. |\n| **WS Auth** | Stateless HMAC-SHA256 tokens + local `jti` set | Opaque server-side session dict | Self-verifying across restarts/instances sharing `AUTH_SECRET`, while still enforcing single-use locally. | Multi-instance replay prevention requiring shared Redis `SET NX EX`. |\n| **Code Sandbox** | `bwrap` (`CLONE_NEWNET`) + audit-hook/`rlimit` fallback | Docker-in-Docker per run | <15ms startup with zero daemon privileges, plus graceful fallback inside unprivileged containers like Fly.io. | Multi-tenant untrusted workloads requiring Firecracker/gVisor microVMs. |\n\n---\n\n## 8. File Map, Glossary & One-Page Cheat Sheet\n\n### File Map\n| File | Responsibility |\n| :--- | :--- |\n| `backend/app/main.py` | FastAPI app, lifespan (`init_db` / `checkpoint_wal`), REST routes (`/api/tts`, `/api/sessions`, `/api/auth/ws-token`), `/ws/interview`, static SPA mount. |\n| `backend/app/session_actor.py` | Single-owner actor, state machine, 100-item ring buffer, `candidate_audio` STT, PNG snapshot handling, `[NO_RESPONSE]` lookahead. |\n| `backend/app/auth.py` | HMAC-SHA256 WS token issuer/verifier, `jti` replay guard, `is_allowed_origin()` (allowlist + regex). |\n| `backend/app/config.py` | Zero-dep `.env` loader, `HOST`/`PORT`, `GEMINI_MODEL` (`gemini-3-flash-preview`), CORS settings. |\n| `backend/app/providers/gemini_provider.py` | `google-genai` streaming chat, multimodal PNG vision, native audio `transcribe_audio()`. |\n| `backend/app/db/database.py`, `repository.py`, `models.py` | Hardened SQLite WAL connection PRAGMAs, 5-table schema (`SCHEMA_VERSION=1`), 4 indexes, async CRUD. |\n| `backend/app/sandbox.py`, `code_runner.py` | `bwrap` + audit-hook/`rlimit` + `setsid`/`killpg` Python & unittest runner. |\n| `backend/app/analysis/graph_extractor.py`, `arch_lint.py` | Excalidraw JSON → directed graph $G=(V,E)$ + SPOF/direct-DB/orphan linter. |\n| `backend/app/filler_tracker.py`, `sentence_chunker.py`, `report_generator.py` | Active-speaking-time FPM, streaming sentence tokenizer, Entry–Senior grounded rubric evaluator. |\n| `frontend/src/hooks/` & `components/` | `useInterviewSocket`, `useSpeechRecognition`, `useSpeechSynthesis`, `HldCanvas`, `LldEditor`, `PastSessionsModal`, `ChatSidebar`, `ReportModal`. |\n| `Dockerfile`, `fly.toml`, `.github/workflows/ci-cd.yml` | Multi-stage container build, Fly.io single-Machine + `/data` volume config, CI-gated deploy pipeline. |\n\n### One-Page Day-Of Cheat Sheet\n```text\nAuth:      POST /api/auth/ws-token -> 60s HMAC-SHA256 (exp:jti) + Origin whitelist/regex + jti replay guard (1008 on fail)\nVoice:     MediaRecorder -> Gemini transcribe_audio (keeps um/uh) | SentenceChunker -> POST /api/tts (Edge-TTS MP3) + barge-in\nVision:    Excalidraw JSON -> graph_extractor + arch_lint + bounded PNG blob -> Gemini multimodal send_turn\nActor:     1 SessionActor / session, asyncio.Queue inbox, dynamic loop binding, 100-envelope ring buffer, SQLite cold rehydration\nStorage:   SQLite WAL on Fly /data volume; foreign_keys=ON, busy_timeout=10000, synchronous=NORMAL, 4 indexes, shutdown checkpoint\nSandbox:   bwrap (CLONE_NEWNET, ro-bind, tmpfs) -> fallback sys.addaudithook + setrlimit (256MB/5s/NPROC) + setsid/killpg\nRubric:    Entry / Junior / Mid / Senior anchored few-shot rubrics + [QUOTE: ...] / [COMPONENT: ...] citation validator\nDeploy:    Fly.io (lhr, 1x shared-cpu-1x 1GB, --ha=false) | GH Actions: 57 backend tests + Vite build -> gated deploy + /api/health\nLimits:    Single-node SQLite & in-memory active_sessions; next scale step = Redis Pub/Sub + Postgres + bounded Firecracker pool\n```\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/Desktop/sd-interview/NOTES.md"
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "Content": "# Concepts Deep-Dive: Why the System Works\n\n> Focused deep-dives into the CS, Operating Systems, and Distributed Systems concepts that **SD Interview Studio** actually implements. See [NOTES.md](file:///home/singhvi28/Desktop/sd-interview/NOTES.md) for the full architecture reference and [NOTES2.md](file:///home/singhvi28/Desktop/sd-interview/NOTES2.md) for adversarial Q&A.\n\n## Table of Contents\n1. [The Actor Model & Message-Passing Concurrency](#1-the-actor-model--message-passing-concurrency)\n2. [Stateless HMAC Capability Tokens & Replay Guards](#2-stateless-hmac-capability-tokens--replay-guards)\n3. [Operating System Sandboxing & Defense-in-Depth Fallback](#3-operating-system-sandboxing--defense-in-depth-fallback)\n4. [Real-Time Streaming Audio, Lookahead Suppression & Barge-In](#4-real-time-streaming-audio-lookahead-suppression--barge-in)\n5. [Graph Theory & Multimodal Whiteboard Context](#5-graph-theory--multimodal-whiteboard-context)\n6. [Relational Persistence & Hardened SQLite WAL](#6-relational-persistence--hardened-sqlite-wal)\n7. [Metric Normalization & Syntactic Disambiguation](#7-metric-normalization--syntactic-disambiguation)\n8. [Calibrated Few-Shot Evaluation & Citation Validation](#8-calibrated-few-shot-evaluation--citation-validation)\n9. [Store / Table Catalog & Concepts Not Present](#9-store--table-catalog--concepts-not-present)\n\n---\n\n## 1. The Actor Model & Message-Passing Concurrency\n\n### 1. General Explanation\nInstead of multiple coroutines/threads mutating shared state behind scattered locks, the **Actor Model** assigns a single sequential owner to each entity's state, communicating exclusively through an asynchronous mailbox (`Queue`).\n\n### 2. How This Project Uses It\n```mermaid\nflowchart LR\n    WS[\"WebSocket Handler\"] -->|await inbox.put| Inbox[\"actor.inbox (asyncio.Queue)\"]\n    Inbox -->|sequential pop| Loop[\"SessionActor._run_loop()\"]\n    Loop --> State[\"ActorState + Transcript + RingBuffer\"]\n    Loop -->|cancellable Task| Gen[\"_current_gen_task (LLM Stream)\"]\n```\n\n### 3. Code Path\n- **Producer**: `main.py` (`232:232:backend/app/main.py`) enqueues every inbound WebSocket action via `await actor.inbox.put(data)`.\n- **Consumer & Dynamic Loop Safety**: `SessionActor.inbox` (`127:145:backend/app/session_actor.py`) and `ws_lock` (`147:165:backend/app/session_actor.py`) detect event-loop changes and transparently re-bind/migrate pending items so `TestClient` / ASGI worker restarts never hit `Queue is bound to a different event loop`.\n- **Cancellation**: Barge-in (`candidate_speech` / `tts_interrupted`) cancels `_current_gen_task` immediately so the inbox is never starved by an in-flight LLM stream.\n\n### 4. Why It Matters / Trade-Off\n- **Win**: Eliminates interleaved turn-taking, duplicate persist, and barge-in races by construction without nested mutexes.\n- **Breaking point**: Any synchronous CPU work inside `_run_loop()` stalls the inbox (mitigated by async I/O and subprocess sandboxing); in-memory `active_sessions` also ties an active session to one process (mitigated on restart by SQLite rehydration in `198:225:backend/app/main.py`).\n\n> **One-sentence summary**: *Single-owner `SessionActor` turns chaotic full-duplex WebSocket events into a deterministic sequential state machine with zero lock deadlocks.*\n\n---\n\n## 2. Stateless HMAC Capability Tokens & Replay Guards\n\n### 1. General Explanation\nWebSocket handshakes do not enforce browser Same-Origin Policy (CORS), creating Cross-Site WebSocket Hijacking (CSWSH). Short-lived HMAC-signed capability tokens prove the caller passed a CORS-protected HTTP endpoint first, without needing a centralized session database to verify signatures.\n\n### 2. How This Project Uses It\n| Piece | Role |\n| :--- | :--- |\n| `POST /api/auth/ws-token` | CORS-protected endpoint issuing 60s `payload_b64.sig_b64` (`exp:jti`). |\n| `_get_signing_key()` | Uses `SHA256(AUTH_SECRET)` → falls back to `HMAC(GEMINI_API_KEY)` → random process key. |\n| `verify_and_consume_ws_token()` | Constant-time `hmac.compare_digest` check + expiry check + local `_consumed_tokens[jti]` replay guard. |\n| `is_allowed_origin()` | Exact match on `ALLOWED_ORIGINS` plus optional `re.fullmatch` on `ALLOWED_ORIGIN_REGEX`. |\n\n### 3. Code Path\n- **Issue**: `issue_ws_token()` (`32:44:backend/app/auth.py`).\n- **Verify & Consume**: `verify_and_consume_ws_token()` (`47:85:backend/app/auth.py`) and handshake gate in `interview_websocket()` (`163:176:backend/app/main.py`), closing with `1008` on failure.\n\n### 4. Why It Matters / Trade-Off\n- **Win**: Survives restarts or multi-instance verification when `AUTH_SECRET` is shared, with zero DB lookup on handshake.\n- **Breaking point**: `_consumed_tokens` is process-local; across multiple replicas, a stolen token could be replayed once per replica within its 60s TTL until backed by Redis `SET NX EX`.\n\n> **One-sentence summary**: *HMAC-SHA256 ephemeral tokens plus `Origin` validation close CSWSH without adding a database round-trip to every WebSocket handshake.*\n\n---\n\n## 3. Operating System Sandboxing & Defense-in-Depth Fallback\n\n### 1. General Explanation\nExecuting untrusted user Python with plain `subprocess.run` inherits host credentials, network access, and PID/RAM quotas. Defense-in-depth layers Linux kernel namespaces with POSIX resource limits and process-group supervision.\n\n### 2. How This Project Uses It\n- **Layer 1 (Host Linux with user namespaces)**: `/usr/bin/bwrap` with `--unshare-net` (`CLONE_NEWNET`), read-only `/usr` and `/lib` binds, masked home directory, ephemeral `tmpfs`, and `--die-with-parent`.\n- **Layer 2 (Container fallback — e.g. Fly.io / Docker without unprivileged userns)**: Automatically falls back to `sys.addaudithook` (`sandbox_audit_hook` blocking `socket.*` and sensitive paths) + `resource.setrlimit` (`RLIMIT_AS` 256 MB, `RLIMIT_CPU` 5s, `RLIMIT_NPROC`, `RLIMIT_FSIZE`).\n- **Layer 3 (Process-group kill)**: Spawns via `preexec_fn=os.setsid` and terminates the entire process tree via `os.killpg(os.getpgid(pid), signal.SIGKILL)` on timeout.\n\n### 3. Code Path\n- **Runner & Audit Hook**: `SandboxRunner` (`33:99:backend/app/sandbox.py`) and `sandbox_audit_hook()` (`102:135:backend/app/sandbox.py`).\n- **API Entry**: `POST /api/run-code` & `POST /api/run-tests` (`78:94:backend/app/main.py`).\n\n### 4. Why It Matters / Trade-Off\n- **Win**: <15ms startup (vs ~1.5s Docker-in-Docker) and graceful degradation inside containers where `bwrap` cannot create nested user namespaces.\n- **Breaking point**: Audit hooks run in-process (bypassable by native C extensions if untrusted wheels were allowed); true multi-tenant hostile code requires Firecracker/gVisor microVMs.\n\n> **One-sentence summary**: *Bubblewrap namespaces with automatic audit-hook + `setrlimit` + `killpg` fallback bound blast radius and fork bombs in under 15ms.*\n\n---\n\n## 4. Real-Time Streaming Audio, Lookahead Suppression & Barge-In\n\n### 1. General Explanation\nHuman conversation feels broken beyond ~1s of dead air. Streaming LLM deltas through a sentence-boundary chunker pipelines synthesis of sentence 1 while the LLM is still generating sentence 2, while lookahead buffering prevents suppressed `[NO_RESPONSE]` control tokens from flickering on screen.\n\n### 2. How This Project Uses It\n```mermaid\nsequenceDiagram\n    actor Candidate\n    participant Client as Browser (MediaRecorder + Audio Queue)\n    participant Actor as SessionActor\n    participant LLM as Gemini 3 Flash\n    participant TTS as POST /api/tts (Edge-TTS)\n\n    Candidate->>Client: Speaks (\"Um, I'll shard by user_id.\")\n    Client->>Actor: candidate_audio (base64 WebM)\n    Actor->>LLM: transcribe_audio() (preserves \"Um\")\n    Actor->>LLM: send_turn(prompt + latest whiteboard PNG)\n    LLM-->>Actor: streaming token deltas\n    Note over Actor: Lookahead checks [NO_RESPONSE] prefix\n    Actor->>Client: interviewer_sentence (Chunk 1)\n    Client->>TTS: POST /api/tts (Chunk 1)\n    TTS-->>Client: audio/mpeg (starts playback immediately)\n```\n\n### 3. Code Path\n- **Native Audio STT**: `_action_candidate_audio()` (`446:485:backend/app/session_actor.py`) → `GeminiProvider.transcribe_audio()` (`37:64:backend/app/providers/gemini_provider.py`).\n- **Lookahead & Sentence Chunker**: `[NO_RESPONSE]` lookahead (`572:675:backend/app/session_actor.py`) + `SentenceChunker` (`backend/app/sentence_chunker.py`).\n- **Server-Side TTS**: `synthesize_tts_endpoint()` (`132:157:backend/app/main.py`) using `edge-tts` (`en-US-AndrewNeural`), with Web Speech fallback in `frontend/src/hooks/useSpeechSynthesis.ts`.\n\n### 4. Why It Matters / Trade-Off\n- **Win**: Preserves filler words (unlike Chrome cloud STT), eliminates Linux/Brave/Firefox browser TTS voice breakage, and cuts Time-To-First-Audio from ~8s to ~0.7–1.3s.\n- **Breaking point**: Each sentence makes an outbound `edge-tts` network call; high concurrency would benefit from streaming WebRTC TTS (Cartesia/ElevenLabs) or local Piper TTS.\n\n> **One-sentence summary**: *Pipelining Gemini native audio STT, `[NO_RESPONSE]` lookahead chunking, and per-sentence Edge-TTS delivers consistent cross-browser voice with sub-second cadence.*\n\n---\n\n## 5. Graph Theory & Multimodal Whiteboard Context\n\n### 1. General Explanation\nArchitecture diagrams encode both **symbolic topology** (a directed graph $G = (V, E)$) and **spatial layout** (visual grouping, annotations, callouts). Combining deterministic graph extraction with multimodal PNG snapshots gives the interviewer both exact anti-pattern alerts and visual intuition.\n\n### 2. How This Project Uses It\n- `extract_graph()` resolves Excalidraw arrow `startBinding.elementId` / `endBinding.elementId` into typed nodes and directed edges.\n- `lint_architecture()` deterministically flags SPOFs, direct Client→DB edges, unbuffered writes, and orphan nodes.\n- `HldCanvas.tsx` exports a PNG snapshot alongside JSON; `SessionActor` validates size via `_decode_png_base64()` (`45:47:backend/app/session_actor.py`), stores `image_png BLOB` in SQLite, and attaches it to `GeminiProvider.send_turn()` (`83:87:backend/app/providers/gemini_provider.py`).\n\n### 3. Code Path\n- **Extraction & Linting**: `backend/app/analysis/graph_extractor.py` and `backend/app/analysis/arch_lint.py`.\n- **Multimodal Attachment**: `diagram_update` persistence (`300:315:backend/app/session_actor.py`) and `send_turn` (`528:538:backend/app/session_actor.py`).\n\n### 4. Why It Matters / Trade-Off\n- **Win**: Deterministic linter catches structural bugs even if the LLM overlooks them; PNG vision catches freehand annotations and layout intent that JSON bindings miss.\n- **Breaking point**: Storing raw PNG blobs in SQLite grows DB size over thousands of snapshots (bounded by `_decode_base64_blob` max bytes; at scale, move blobs to object storage like Tigris/S3 and store only a URI).\n\n> **One-sentence summary**: *Pairing deterministic directed-graph linting with multimodal PNG snapshots eliminates whiteboard blindness without trusting the LLM to parse raw Excalidraw JSON.*\n\n---\n\n## 6. Relational Persistence & Hardened SQLite WAL\n\n### 1. General Explanation\nSQLite's default rollback journal locks readers during writes and disables foreign keys per connection. **Write-Ahead Logging (WAL)** appends writes sequentially to a `-wal` file so readers and writers run concurrently, while explicit per-connection PRAGMAs and shutdown checkpoints prevent corruption and `SQLITE_BUSY` errors.\n\n### 2. How This Project Uses It\n| Mechanism | Configuration |\n| :--- | :--- |\n| **WAL Mode** | `PRAGMA journal_mode = WAL;` on `init_db()` |\n| **Per-Connection PRAGMAs** | `foreign_keys = ON`, `busy_timeout = 10000`, `synchronous = NORMAL`, `temp_store = MEMORY` |\n| **Shutdown Checkpoint** | `PRAGMA wal_checkpoint(TRUNCATE);` in FastAPI `lifespan` teardown |\n| **Indexes & Schema Version** | `PRAGMA user_version = 1` + 4 secondary indexes (`idx_sessions_created_at`, `idx_turns_session_id`, `idx_code_snapshots_session_id`, `idx_diagram_snapshots_session_id`) |\n| **Fly.io Volume** | 1 GB encrypted volume mounted at `/data` (`SQLITE_DB_PATH=/data/sd_interview.db`) |\n\n### 3. Code Path\n- **Connection & Checkpoint**: `get_db_connection()` (`24:38:backend/app/db/database.py`), `checkpoint_wal()` (`41:47:backend/app/db/database.py`), `init_db()` (`50:125:backend/app/db/database.py`).\n- **Lifecycle Hook & Cold Rehydration**: `lifespan()` (`26:40:backend/app/main.py`) and `client_resume` DB reload (`198:225:backend/app/main.py`).\n\n### 4. Why It Matters / Trade-Off\n- **Win**: Zero external DB ops, ACID durability across Fly.io auto-stops, and fast indexed reads for Past Sessions.\n- **Breaking point**: Single-writer lock ceiling and single-node volume attachment (`--ha=false`); multi-region or multi-Machine scaling requires migrating to Managed Postgres.\n\n> **One-sentence summary**: *Hardened SQLite WAL on a persistent Fly.io volume gives ACID durability and concurrent reads with zero external database latency for single-node deployments.*\n\n---\n\n## 7. Metric Normalization & Syntactic Disambiguation\n\n### 1. General Explanation\nRaw filler-word regexes divided by wall-clock duration produce noisy, unfair scores: silent diagramming dilutes FPM, and legitimate technical words (*\"like a B-tree\"*, *\"the right shard\"*) trigger false positives.\n\n### 2. How This Project Uses It\n- **Active Speaking Denominator**: Accumulates only candidate utterance `duration_sec` rather than total session wall-clock time.\n- **Syntactic Filtering**: Distinguishes hesitation crutches (*\"and, like, ...\"*, *\"..., right?\"*) from comparative prepositions and adjectives; paired with Gemini native audio STT so `um`/`uh` aren't stripped before analysis.\n\n### 3. Code Path\n- **Analyzer**: `FillerWordTracker` in `backend/app/filler_tracker.py`, invoked inside `_action_candidate_speech()` (`487:540:backend/app/session_actor.py`).\n\n### 4. Why It Matters / Trade-Off\n- **Win**: Fair, actionable coaching metrics that don't penalize thinking pauses or technical phrasing.\n- **Breaking point**: Regex heuristics still trail a fine-tuned POS/prosody tagger on ambiguous phrasing.\n\n> **One-sentence summary**: *Normalizing fillers by active speaking time and syntactic context turns noisy transcripts into reliable communication telemetry.*\n\n---\n\n## 8. Calibrated Few-Shot Evaluation & Citation Validation\n\n### 1. General Explanation\nUnconstrained LLM-as-a-judge prompts suffer from grade inflation. Few-shot level anchors (`Entry`, `Junior`, `Mid`, `Senior`) combined with programmatic post-generation citation verification force verdicts to be grounded in actual session evidence.\n\n### 2. How This Project Uses It\n- `InterviewReportGenerator` builds a rubric calibrated to the candidate's selected level (`entry`, `junior`, `mid`, `senior`) and requires `[QUOTE: \"...\"]` and `[COMPONENT: \"...\"]` evidence tags.\n- `validate_report_citations()` parses the generated markdown to verify citation presence and flag ungrounded claims.\n\n### 3. Code Path\n- **Validator & Generator**: `validate_report_citations()` (`20:40:backend/app/report_generator.py`) and `InterviewReportGenerator` (`43:140:backend/app/report_generator.py`).\n\n### 4. Why It Matters / Trade-Off\n- **Win**: Produces specific, reproducible feedback tied to what the candidate actually said and drew.\n- **Breaking point**: Regex citation checks confirm tag syntax/presence, not semantic faithfulness (which would require a secondary NLI/entailment check).\n\n> **One-sentence summary**: *Anchored Entry–Senior rubrics plus automated `[QUOTE]`/`[COMPONENT]` validation prevent generic LLM grade inflation.*\n\n---\n\n## 9. Store / Table Catalog & Concepts Not Present\n\n### Store / Table Catalog\n| Table / Resource | Type / Retention | Purpose | Related Concept |\n| :--- | :--- | :--- | :--- |\n| `sessions` | SQLite table (persistent `/data`) | Session metadata (`Entry`–`Senior`), status | §6 |\n| `turns` | SQLite table (`ON DELETE CASCADE`) | Ordered candidate/interviewer dialogue + filler metadata | §1, §6, §7 |\n| `diagram_snapshots` | SQLite table (`image_png BLOB`) | Excalidraw JSON, graph summary, PNG snapshot | §5, §6 |\n| `code_snapshots` | SQLite table (`ON DELETE CASCADE`) | LLD multi-file code buffers | §3, §6 |\n| `evaluations` | SQLite table (`UNIQUE session_id`) | Final markdown report & rubric JSON | §8, §6 |\n| `_consumed_tokens` | In-memory dict (60s TTL sweep) | Per-instance `jti` replay guard | §2 |\n| `SessionActor._ring_buffer` | In-memory deque (last 100 envelopes) | Fast `client_resume` replay without LLM re-run | §1 |\n\n### Concepts Not Present (Honest Boundaries)\n| Concept | Status Here |\n| :--- | :--- |\n| **Distributed Redis / Pub-Sub** | Not present — single-Machine Fly.io deployment (`--ha=false`) holds active actors in process memory and persists to SQLite. |\n| **Kafka / Durable Event Streaming** | Not present — in-memory `asyncio.Queue` handles 1:1 session concurrency without broker overhead. |\n| **Multi-User Auth / RBAC / OAuth** | Not present — capability-based ephemeral WS tokens protect CSWSH, not user accounts/tenancy. |\n| **Per-IP Rate Limiting / WAF** | Not present in app code — relies on Fly.io edge proxy; production multi-tenant launch would add token-bucket rate limiting. |\n| **Object Storage (S3/Tigris) for PNGs** | Not present — bounded PNG blobs are stored directly in SQLite `diagram_snapshots.image_png`. |\n| **WebRTC Media Server** | Not present — audio uses `MediaRecorder` → WebSocket (`candidate_audio`) and HTTP `POST /api/tts`. |\n\n> **Interview Closer**: *\"SD Interview Studio combines a lock-free single-owner `SessionActor`, stateless HMAC-SHA256 WebSocket auth, multimodal Gemini 3 Flash vision + native audio STT, server-side Edge-TTS with `[NO_RESPONSE]` lookahead chunking, defense-in-depth Python sandboxing, and hardened SQLite WAL persistence on a single Fly.io node — intentionally avoiding distributed complexity until concurrency demands it.\"*\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/Desktop/sd-interview/NOTES1.md"
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "Content": "# Interviewer Q&A Gauntlet: Grilling Guide\n\n> **Practice instruction**: *Don't memorize answers word-for-word. Read each one, then locate the exact line of code in the repo. Any line you can't find is what to study next.*  \n> Companion docs: [NOTES.md](file:///home/singhvi28/Desktop/sd-interview/NOTES.md) (architecture), [NOTES1.md](file:///home/singhvi28/Desktop/sd-interview/NOTES1.md) (concepts), [ARCH.md](file:///home/singhvi28/Desktop/sd-interview/ARCH.md).\n\n---\n\n## 🌟 Section 0: Project Genesis, Motivation & AI Leverage\n\n### Q1: Why did you build this project? What was the inspiration?\n**A:** Existing interview practice tools broke down in three ways:\n1. **Unnatural voice UX**: 5–8s pauses waiting for full LLM completions, broken barge-in, and flaky browser-only STT/TTS across Linux/Brave/Firefox.\n2. **Diagram blindness**: Text-only chatbots cannot inspect a candidate's whiteboard topology or visually see missing redundancy.\n3. **Uncalibrated scoring**: Naive LLM judges suffer from grade inflation with zero grounded citations.\n\nSD Interview Studio solves all three with a single-owner `SessionActor`, multimodal PNG + directed-graph whiteboard analysis, native Gemini audio STT + Edge-TTS sentence streaming, sandboxed Python execution, and Entry–Senior anchored rubrics.\n\n### Q2: What were the hardest technical bugs you hit while building it?\n**A:**\n1. **React Render-Loop Reconnection Storm**: Inline callbacks in `App.tsx` changed identity on every streamed token delta, re-running `useInterviewSocket`'s `useEffect` and dropping the WebSocket on every word. Fixed by storing callbacks in a `callbacksRef` (`frontend/src/hooks/useInterviewSocket.ts`).\n2. **8-Second Audio Latency & `[NO_RESPONSE]` UI Flicker**: Waiting for full completions caused 7–9s dead air, while streaming raw tokens leaked `[` before `[NO_RESPONSE]` was detected. Fixed with `SentenceChunker` + lookahead prefix buffering (`572:675:backend/app/session_actor.py`).\n3. **Barge-In Inbox Starvation & Event-Loop Mismatch**: Synchronous generation blocked candidate interrupts, and `TestClient` loop recreation threw `Queue is bound to a different event loop`. Fixed via cancellable `_current_gen_task` and dynamic loop-aware `inbox`/`ws_lock` properties (`127:165:backend/app/session_actor.py`).\n\n### Q3: How is AI used at runtime vs. during development?\n**A:** At runtime, the LLM (`GeminiProvider` targeting `gemini-3-flash-preview` in `backend/app/providers/gemini_provider.py`) is treated as an **untrusted, high-latency external dependency** with **zero shell/tool execution permissions**. It runs behind an `LLMProvider` protocol so CI uses deterministic `FakeProvider` (57 tests in ~4s). It handles streaming dialogue, multimodal PNG whiteboard inspection, verbatim audio STT (`transcribe_audio`), and Entry–Senior citation-validated evaluation.\n\n---\n\n## 🏛️ Section 1: Architecture, Concurrency & State Machine\n\n### Q4: Why a single-owner `SessionActor` instead of `asyncio.Lock` around shared dicts?\n- **Current Implementation**: Each session maps to one `SessionActor` (`active_sessions[session_id]` in `160:232:backend/app/main.py`) with an `asyncio.Queue` inbox and a single `_run_loop()` consumer (`backend/app/session_actor.py`).\n- **Race / Failure Analysis**: With scattered locks, concurrent `candidate_speech`, `diagram_update`, `tts_interrupted`, and `end_interview` frames easily interleave state transitions or deadlock on lock ordering. Even with an actor, blocking synchronous I/O inside `_run_loop()` would stall the inbox.\n- **Production Hardening**: All I/O (Gemini streaming, `aiosqlite`, subprocess sandbox) is strictly async/offloaded. Multi-node scaling replaces the in-memory registry with consistent-hashed WebSocket routing + Redis Streams per `session_id`.\n\n### Q5: Walk through barge-in (candidate interrupting mid-sentence).\n- **Current Implementation**: Client cancels active Edge-TTS / Web Speech playback immediately and sends `tts_interrupted` (`spoken_chars`) or `candidate_speech`. `SessionActor` cancels `_current_gen_task`, truncates the canonical transcript to `spoken_chars`, and returns to `LISTENING`.\n- **Race / Failure Analysis**: Network latency means the server may emit 1–2 extra `interviewer_sentence` frames before receiving `tts_interrupted`.\n- **Production Hardening**: Protocol v2 increments `epoch` on every turn/interrupt; the client drops any arriving `interviewer_sentence` whose `epoch` is stale.\n\n### Q6: How does WebSocket Protocol v2 handle disconnects and cold server restarts?\n- **Current Implementation**: Every server envelope has monotonic `seq` + `epoch` and is cached in a 100-item ring buffer. On reconnect, the client sends `client_resume { session_id, last_seq }`. If the actor is still in memory, missed envelopes replay immediately; if Fly.io auto-stopped/restarted the Machine, `main.py` (`198:225:backend/app/main.py`) rehydrates session metadata and turns from SQLite into a new `SessionActor`.\n- **Race / Failure Analysis**: If a disconnect exceeds 100 buffered envelopes, ring-buffer replay has a gap; on cold restart, in-flight unsaved tokens from the crashed turn are lost.\n- **Production Hardening**: On ring-buffer overflow (`last_seq < buffer[0].seq`), fall back to full turn-list sync from SQLite/Postgres (`GET /api/sessions/{id}`).\n\n### Q7: How did you fix `RuntimeError: Queue is bound to a different event loop`?\n**A:** `inbox` (`127:145:backend/app/session_actor.py`) and `ws_lock` (`147:165:backend/app/session_actor.py`) are dynamic `@property` accessors that compare `asyncio.get_running_loop()` against the loop that created the primitive, transparently re-instantiating and draining pending items if the loop changed.\n\n---\n\n## 🔒 Section 2: Security, Auth & Sandboxing\n\n### Q8: How do you prevent Cross-Site WebSocket Hijacking (CSWSH)?\n- **Current Implementation**: Two gates in `interview_websocket()` (`163:176:backend/app/main.py`) + `backend/app/auth.py`:\n  1. `is_allowed_origin()` checks the handshake `Origin` header against `ALLOWED_ORIGINS` (`https://sd-interview.fly.dev` in `fly.toml`) and optional `ALLOWED_ORIGIN_REGEX`.\n  2. Client must first call CORS-protected `POST /api/auth/ws-token` to receive a 60s HMAC-SHA256 signed token (`exp:jti`), verified with `hmac.compare_digest` and burned in `_consumed_tokens`.\n- **Race / Failure / Security Analysis**: Tokens travel in the query string (`?token=...`), so proxy/access logs could capture them; `_consumed_tokens` is process-local (not shared across multiple replicas).\n- **Production Hardening**: Short 60s TTL + single-use `jti` limits exposure; at multi-node scale, move `jti` consumption to Redis `SET key 1 NX EX 60` and pass tokens via `Sec-WebSocket-Protocol` subprotocol header or first-frame auth.\n\n### Q9: Why is `subprocess.run([\"python3\"])` dangerous, and how does `SandboxRunner` work on Fly.io?\n- **Current Implementation**: `SandboxRunner` (`33:135:backend/app/sandbox.py`) prefers `/usr/bin/bwrap` (`--unshare-net`, read-only `/usr`/`/lib`, ephemeral `tmpfs`, `--die-with-parent`). Inside containers where unprivileged user namespaces are unavailable (like standard Fly.io Docker containers), it automatically falls back to `sys.addaudithook` (blocking `socket.*` and sensitive paths) + `resource.setrlimit` (`RLIMIT_AS` 256 MB, `RLIMIT_CPU` 5s, `RLIMIT_NPROC`) + `os.setsid()` / `os.killpg(SIGKILL)` process-group teardown.\n- **Race / Failure / Security Analysis**: In fallback mode, Python audit hooks are in-process — a crafted C extension or ctypes call could bypass them.\n- **Production Hardening**: Isolate code execution onto a dedicated worker tier using Firecracker microVMs or gVisor (`runsc`) with zero host filesystem or network access.\n\n### Q10: How do you protect against prompt injection and oversized multimodal payloads?\n**A:** First, `GeminiProvider` has **zero tools/function-calling** enabled, so prompt injection cannot execute shell commands or read files. Second, `_decode_base64_blob()` (`28:47:backend/app/session_actor.py`) caps decoded PNG/audio byte sizes before memory allocation or SQLite storage, preventing OOM DoS from malicious WebSocket frames.\n\n---\n\n## 🎙️ Section 3: Voice, Multimodal Vision & Evaluation\n\n### Q11: Why did you add native Gemini audio STT and server-side Edge-TTS instead of staying browser-only?\n- **Current Implementation**: `useSpeechRecognition.ts` records `MediaRecorder` audio and sends `candidate_audio` to `SessionActor._action_candidate_audio()` (`446:485:backend/app/session_actor.py`), which calls `GeminiProvider.transcribe_audio()` (`37:64:backend/app/providers/gemini_provider.py`). For TTS, `useSpeechSynthesis.ts` posts each chunk from `SentenceChunker` to `POST /api/tts` (`132:157:backend/app/main.py`, `edge-tts` MP3), falling back to Web Speech API if `/api/tts` returns 503.\n- **Failure Analysis**: Chrome's cloud STT silently strips filler words (`um`, `uh`), breaking FPM analytics; Brave, Firefox, and Linux often lack working OS Web Speech voices.\n- **Production Hardening**: For ultra-low-latency enterprise scale, move to WebRTC + streaming Deepgram STT + streaming Cartesia/ElevenLabs TTS.\n\n### Q12: How does your Sentence Chunker + `[NO_RESPONSE]` lookahead work?\n**A:** `SentenceChunker` (`backend/app/sentence_chunker.py`) splits streamed tokens on `.`, `!`, `?` while suppressing false boundaries (`e.g.`, `i.e.`, `3.14`). Before emitting anything to the client, `SessionActor` (`572:675:backend/app/session_actor.py`) buffers initial characters against the `[NO_RESPONSE]` prefix — if it matches, the turn is dropped silently with zero UI bubble flicker.\n\n### Q13: How do whiteboard PNG snapshots and graph linting work together?\n**A:** `HldCanvas.tsx` sends both Excalidraw JSON and a PNG snapshot on `diagram_update`. `graph_extractor.py` + `arch_lint.py` deterministically detect SPOFs, direct Client→DB edges, and orphan nodes. Meanwhile, `image_png BLOB` is persisted to `diagram_snapshots` and attached via `types.Part.from_bytes(..., \"image/png\")` in `GeminiProvider.send_turn()` (`83:87:backend/app/providers/gemini_provider.py`), while the full `system_prompt` stays pinned across every stateless Gemini turn (`342:345:backend/app/session_actor.py`).\n\n### Q14: How do you prevent LLM grade inflation and fair FPM scoring?\n**A:**\n1. **Rubrics**: Trimmed to calibrated `Entry`, `Junior`, `Mid`, and `Senior` levels (`frontend/src/types/index.ts`, `backend/app/report_generator.py`) with few-shot anchors and programmatic `[QUOTE: \"...\"]` / `[COMPONENT: \"...\"]` verification (`validate_report_citations()`).\n2. **FPM**: `FillerWordTracker` divides by **Active Candidate Speaking Minutes** (`duration_sec`), not wall-clock session time, and disambiguates contextual words (`like`, `right`, `well`).\n\n---\n\n## 💾 Section 4: Persistence, Deployment & CI/CD\n\n### Q15: Walk through your SQLite schema and WAL hardening.\n- **Current Implementation**: 5 tables in `backend/app/db/database.py` (`sessions`, `turns`, `code_snapshots`, `diagram_snapshots` with `image_png BLOB`, `evaluations`), `SCHEMA_VERSION = 1`, `ON DELETE CASCADE`, and 4 secondary indexes (`idx_sessions_created_at`, `idx_turns_session_id`, `idx_code_snapshots_session_id`, `idx_diagram_snapshots_session_id`). Every `get_db_connection()` sets `foreign_keys = ON`, `busy_timeout = 10000`, `synchronous = NORMAL`, `temp_store = MEMORY`; `lifespan` runs `PRAGMA wal_checkpoint(TRUNCATE)` on shutdown.\n- **Failure Analysis**: Without per-connection `foreign_keys = ON`, SQLite silently ignores `ON DELETE CASCADE`; without `busy_timeout = 10000`, concurrent turn + diagram snapshot writes can raise `SQLITE_BUSY`; without shutdown checkpointing, an abrupt container stop leaves an unmerged `-wal` file.\n- **Production Hardening**: Add periodic online backups (e.g., Litestream to S3/Tigris) or migrate to Managed Postgres when scaling beyond one Machine.\n\n### Q16: Why Fly.io single-Machine (`--ha=false`) + persistent volume instead of Vercel Serverless?\n**A:** Vercel Serverless Functions cap WebSocket lifetimes (`maxDuration: 300s` on Hobby) and wipe ephemeral `/tmp/sd_interview.db` on cold starts. Fly.io runs our multi-stage `Dockerfile` (Node 20 + Python 3.12) on a single `shared-cpu-1x` Machine with a 1 GB encrypted volume at `/data/sd_interview.db`, giving uninterrupted 45-minute WebSockets, durable Past Sessions, and single-node actor affinity (`--ha=false`).\n\n### Q17: How does your GitHub Actions CI/CD pipeline guard production?\n**A:** `.github/workflows/ci-cd.yml` runs `backend-test` (57 unit + E2E tests on Python 3.12) and `frontend-build` (`tsc && vite build` on Node 20) in parallel on pushes/PRs to `main` (ignoring `**.md`). The `deploy` job (`flyctl deploy --remote-only --ha=false`) is gated on both CI jobs passing, uses non-cancelling `deploy-production` concurrency, and runs a 5-attempt live health check against `https://sd-interview.fly.dev/api/health`.\n\n### Q18: If rebuilding tomorrow, what would you cut or change?\n**A:**\n1. **Move PNG snapshots out of SQLite**: Store `image_png` in object storage (Tigris/S3) and keep only metadata/URLs in SQLite so the DB stays tiny and fast to back up.\n2. **Add bounded semaphore around `SandboxRunner` & `/api/tts`**: Prevents bursty code-run or TTS spikes from saturating the 1 GB Fly Machine.\n3. **Add Playwright browser E2E smoke test**: Currently CI tests backend + TS build (57 tests) but does not drive a real headless browser through Excalidraw/Monaco.\n\n---\n\n## 📈 Section 5: Architectural Scaling, Bottlenecks & Message Queues\n\n### Core Scaling Pattern\nCurrently: **Single-Node Stateful Actor + Embedded SQLite WAL**.  \nTarget multi-node pattern: **Consistent-Hashed Stateful WebSocket Tier + Redis Pub/Sub / Streams + Managed Postgres + Isolated Sandbox Worker Pool**.\n\n### Tiered Bottleneck Ladder (First-Principles Math)\n\n| Tier | Concurrent Interviews | Application Layer (RAM / Event Loop) | Network / Upstream API Layer | Persistence & Sandbox Layer |\n| :--- | :--- | :--- | :--- | :--- |\n| **1× (Current)** | 1–10 | ~150 MB base + ~2 MB/actor (ring buffer + latest PNG) = **~170 MB** (fits 1 GB Fly VM easily). | ~1–3 Gemini RPM/session; `/api/tts` ~1–2 req/s. | SQLite WAL (~10–20 writes/s) well below ~2,000 writes/s ceiling; 1–2 concurrent sandboxes. |\n| **10×** | 50–100 | ~350–500 MB RAM; event loop fine (<100 WS), **FIRST BREAK: Sandbox CPU/RAM** — 20 simultaneous `Run Code` clicks × 256 MB = **5 GB RAM OOM** on a 1 GB VM. | Upstream Gemini TPM/RPM limits & `edge-tts` rate throttling. | SQLite `SQLITE_BUSY` write contention under heavy PNG blob inserts (`image_png` ~100–300 KB each → ~10–30 MB/s WAL churn). |\n| **100×** | 1,000 | Horizontal fleet: 5–10 FastAPI pods (~100–200 active WS/pod, ~1–2 GB RAM/pod); Envoy/NGINX consistent-hash routing by `session_id`. | Dedicated Gemini Enterprise quota + token-bucket limiter; self-hosted/streaming TTS (Cartesia/Piper). | **Single-node SQLite impossible**: migrate to Managed Postgres (connection pooling via PgBouncer) + S3/Tigris for PNG/audio blobs + Redis for ephemeral `jti`/resume buffers. |\n| **1,000×** | 10,000 | 50+ regional WS pods across regions; dedicated media edge (WebRTC SFU) for audio. | Multi-provider LLM router (region failover + quota sharding) + dedicated GPU Whisper/TTS fleet. | Partitioned Postgres by `session_id`/`created_at`; autoscaled Firecracker microVM pool for untrusted Python runs. |\n\n### Message Queues — When and Which One?\n- **Today**: In-memory `asyncio.Queue` per `SessionActor` is optimal for 1:1 sessions (zero serialization/broker hops).\n- **Task Queue (RabbitMQ / Celery / BullMQ) — Add at ~10×**: Offload heavy, non-realtime or bursty jobs: sandboxed Python execution (bounded worker pool), async evaluation dossier generation, and PNG compression/S3 upload.\n- **Durable Streaming Log (Kafka / Redpanda / Redis Streams) — Add at ~100×**: Use when you need cross-instance actor handoff/replay, audit logs of every turn/evaluation, and decoupled analytics pipelines (FPM aggregation, model quality evals) without slowing the live interview hot path.\n\n---\n\n## 🔭 Section 6: Real-Time Observability, Monitoring & Cost Strategy\n\n### Layer-by-Layer Telemetry Mapped to Bottlenecks\n| Layer | Key Signals to Instrument | What Failure It Catches |\n| :--- | :--- | :--- |\n| **Application (FastAPI / Actor)** | Event-loop lag histogram (`p50/p95/p99`), `active_sessions` gauge, per-actor inbox queue depth, WS close-code counter (`1008`, `1006`), TTFT & Time-To-First-Audio histograms. | Sync I/O blocking the event loop, actor inbox starvation, render-loop reconnect storms, CSWSH probes. |\n| **Upstream LLM / TTS** | Provider request latency & error-rate by `(provider, model, status_class)`, `[NO_RESPONSE]` suppression ratio, `/api/tts` 503 fallback rate. | Gemini 429/503 degradation, Edge-TTS throttling, prompt regressions. |\n| **Sandbox** | Active sandbox concurrency gauge, execution duration histogram, `SIGKILL` timeout & `RLIMIT` OOM counters. | Fork-bomb/memory-bomb abuse and CPU saturation before VM OOM. |\n| **Persistence (SQLite → Postgres)** | Query latency histogram (`p95/p99`), `SQLITE_BUSY` retry count, WAL file size (`sd_interview.db-wal`), `/data` volume disk utilization. | Uncheckpointed WAL bloat, disk exhaustion from PNG blobs, lock contention. |\n\n### Build vs. Managed Trade-Off & Pricing Traps\n- **Early Stage (Fly.io built-in Prometheus + Grafana Cloud Free / Self-hosted OTel)**: Near-zero cost, fast to ship; Fly.io already scrapes `/metrics` and provides machine CPU/RAM/volume dashboards.\n- **Scale Stage (Managed APM like Datadog/Honeycomb vs. Self-Hosted OTel + Prometheus + Tempo)**: Managed APMs win on time-to-ship and trace correlation, but introduce two classic pricing traps:\n  1. **Metric Cardinality Explosion**: **Never** attach unbounded IDs (`session_id`, `jti`, `problem_id` if user-generated) as Prometheus/Datadog metric labels — 100k sessions × 10 metrics = 1M active time series = runaway bills/OOM. Restrict labels to finite dimensions (`region`, `track`, `difficulty`, `provider`, `error_type`).\n  2. **High-Frequency Span Volume**: Tracing every WebSocket token delta (`interviewer_delta`) generates 50–100 spans/turn. Apply **head-based sampling** (e.g., `1%` of normal turns, `100%` of errors / slow turns >2s) and emit turn-level spans rather than per-token spans.\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/Desktop/sd-interview/NOTES2.md"
+}
+```
+
+#### 🔧 Tool Output (Step 164 — `2026-12-11T06:12:15Z`)
+
+```text
+Created At: 2026-12-11T11:42:15+05:30
+Completed At: 2026-12-11T11:44:16+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 165 — `2026-12-11T06:13:01Z`)
+
+```text
+Created At: 2026-12-11T11:43:01+05:30
+Completed At: 2026-12-11T11:44:16+05:30
+Created file.
+```
+
+#### 🔧 Tool Output (Step 166 — `2026-12-11T06:13:35Z`)
+
+```text
+Created At: 2026-12-11T11:43:35+05:30
+Completed At: 2026-12-11T11:44:16+05:30
+Created file.
+```
+
+#### 🔧 Tool Output (Step 167 — `2026-12-11T06:14:15Z`)
+
+```text
+Created At: 2026-12-11T11:44:15+05:30
+Completed At: 2026-12-11T11:44:16+05:30
+Created file.
+```
+
+### 🤖 Agent Turn (Step 168 — `2026-12-11T06:14:16Z`)
+*Tokens: input=18,196, cache_read=141,122, output=627*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Executing verification checks across core documentation and source references. Initial assumption that deleted symbols might persist in historical notes is disproven by zero matching hits for renamed entities. Line range citations align with source files, confirming reference accuracy.
+
+</details>
+
+Updated [NOTES.md](file:///home/singhvi28/Desktop/sd-interview/NOTES.md), [NOTES1.md](file:///home/singhvi28/Desktop/sd-interview/NOTES1.md), and [NOTES2.md](file:///home/singhvi28/Desktop/sd-interview/NOTES2.md). Next, running the zero-stale-reference check and spot-checking line citations.
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Read blueprints and audit git history"
+    },
+    {
+      "status": "done",
+      "title": "Inspect current ARCH.md and NOTES*.md"
+    },
+    {
+      "status": "done",
+      "title": "Update ARCH.md to match codebase"
+    },
+    {
+      "status": "done",
+      "title": "Sync-update NOTES.md, NOTES1.md, NOTES2.md"
+    },
+    {
+      "status": "in_progress",
+      "title": "Verify zero stale references and citations"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "grep -nE 'personas|sarah_chen|Vance|Rostova|Staff\\+|gemini-3\\.8|49 unit|49 automated|busy_timeout=5000|fly-deploy\\.yml|image_sha' ARCH.md NOTES.md NOTES1.md NOTES2.md || echo \"ZERO STALE REFERENCES\"; echo \"---SPOT CHECK---\"; sed -n '26,30p' backend/app/main.py; echo \"---\"; sed -n '32,35p' backend/app/auth.py; echo \"---\"; sed -n '37,42p' backend/app/providers/gemini_provider.py; echo \"---\"; sed -n '24,28p' backend/app/db/database.py",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Verify zero stale references and spot-check citations"
+}
+```
+
+#### 🔧 Tool Output (Step 169 — `2026-12-11T06:14:24Z`)
+
+```text
+Created At: 2026-12-11T11:44:24+05:30
+Completed At: 2026-12-11T11:44:26+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 170 — `2026-12-11T06:14:25Z`)
+
+```text
+Created At: 2026-12-11T11:44:25+05:30
+Completed At: 2026-12-11T11:44:26+05:30
+Command exited with code 0.
+
+Command output:
+ZERO STALE REFERENCES
+---SPOT CHECK---
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await init_db()
+    yield
+    for actor in list(active_sessions.values()):
+---
+def issue_ws_token(ttl_seconds: float = 60.0) -> str:
+    """
+    Generates an ephemeral HMAC-signed token for WebSocket authentication.
+    Verifies across serverless instances sharing AUTH_SECRET/GEMINI_API_KEY while
+---
+    async def transcribe_audio(
+        self,
+        audio_bytes: bytes,
+        mime_type: str = "audio/webm"
+    ) -> str:
+        """
+---
+async def get_db_connection(db_path: Optional[str] = None) -> AsyncIterator[aiosqlite.Connection]:
+    """
+    Opens an aiosqlite connection with production-hardened per-connection PRAGMAs:
+    - foreign_keys = ON (enforces ON DELETE CASCADE on every connection)
+    - busy_timeout = 10000 (retries up to 10s on SQLITE_BUSY write contention)
+```
+
+### 🤖 Agent Turn (Step 171 — `2026-12-11T06:14:26Z`)
+*Tokens: input=2,980, cache_read=157,269, output=151*
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Read blueprints and audit git history"
+    },
+    {
+      "status": "done",
+      "title": "Inspect current ARCH.md and NOTES*.md"
+    },
+    {
+      "status": "done",
+      "title": "Update ARCH.md to match codebase"
+    },
+    {
+      "status": "done",
+      "title": "Sync-update NOTES.md, NOTES1.md, NOTES2.md"
+    },
+    {
+      "status": "done",
+      "title": "Verify zero stale references and citations"
+    }
+  ]
+}
+```
+
+#### 🔧 Tool Output (Step 172 — `2026-12-11T06:14:32Z`)
+
+```text
+Created At: 2026-12-11T11:44:32+05:30
+Completed At: 2026-12-11T11:44:32+05:30
+OK
+```
+
+### 🤖 Agent Turn (Step 173 — `2026-12-11T06:14:33Z`)
+*Tokens: input=2,221, cache_read=158,200, output=667*
+
+Sync-updated all four architecture and interview-prep documents against the current codebase with zero stale references:
+
+### Files Updated
+- [ARCH.md](file:///home/singhvi28/Desktop/sd-interview/ARCH.md) (v3.0.0) — Updated system diagram, multimodal Gemini 3 Flash (`gemini-3-flash-preview`) gateway, native audio STT + server-side Edge-TTS (`/api/tts`), multimodal HLD PNG snapshots, hardened SQLite WAL persistence, stateless HMAC-SHA256 WS auth, Fly.io single-Machine + `/data` volume deployment, GitHub Actions CI/CD, and repo tree.
+- [NOTES.md](file:///home/singhvi28/Desktop/sd-interview/NOTES.md) — Synced REST & WebSocket Protocol v2 contracts, config defaults table, exact 5-table SQLite schema (`image_png BLOB`, 4 indexes, `SCHEMA_VERSION = 1`, per-connection PRAGMAs, shutdown `wal_checkpoint(TRUNCATE)`), 57-test coverage table, Fly.io/CI-CD section, trade-offs matrix, file map, and one-page day-of cheat sheet.
+- [NOTES1.md](file:///home/singhvi28/Desktop/sd-interview/NOTES1.md) — Updated citations and added 5-part deep-dives for Stateless HMAC-SHA256 Capability Tokens, Multimodal Whiteboard + Native Audio/Edge-TTS pipeline, Hardened SQLite WAL, Store/Table Catalog, Concepts Not Present (honest boundaries), and Interview Closer.
+- [NOTES2.md](file:///home/singhvi28/Desktop/sd-interview/NOTES2.md) — Updated Q&As with 3-part depth (Current Implementation / Failure Analysis / Production Hardening), added Fly.io, SQLite WAL, multimodal PNG, and CI/CD Q&As, plus the two synthesis sections: **Architectural Scaling, Bottlenecks & Message Queues** (1×/10×/100×/1000× math) and **Real-Time Observability, Monitoring & Cost Strategy** (layer telemetry, cardinality explosions, head-based sampling).
+
+### Verification
+- **Zero stale references**: Confirmed 0 hits across all four files for removed `personas.py` (`sarah_chen`/Vance/Rostova), `Staff+`, `gemini-3.8`, old test count (`49`), `busy_timeout=5000`, `image_sha`, and `fly-deploy.yml`.
+- **Omitted**: Dedicated benchmark/stress-sweep section in `NOTES.md` (no recorded load-benchmark numbers exist in the repo; scaling numbers in `NOTES2.md` are explicitly labeled as first-principles math).
+
+Let me know if you'd like me to commit and push these doc updates to `main` (since `**.md` is in `paths-ignore`, pushing won't trigger an unnecessary Fly.io redeploy).
+
+<a id="s3-user-prompt-12-step-174"></a>
+## 👤 User Prompt #12 (Step 174 — `2026-12-12T14:05:47Z`)
+
+<USER_REQUEST>
+/plan plan to improve the UX flow of the project but still keep it minimal with a landing page and some other very simple basic minimal stuff... use `https://www.shadcn.io/demos/lightbox` as inspiration but change the themes to the existing colours of the project
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-12T19:35:47+05:30.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+/plan is a [Slash Command]:
+<PLAN>The user is requesting that you think and plan carefully before executing the upcoming task.
+Carefully research the task, make sure that you and the user are aligned on the goals and requirements,
+create a detailed implementation plan artifact, and get user approval on the plan before making any code changes (besides artifacts)
+or running any modifying commands.
+
+# Guidelines
+- Establish a shared understanding of the task with the user. If there are any ambiguities, underspecified requirements,
+or implicit assumptions, clarify them with the user before proceeding.
+- Thoroughly research the codebase to establish a solid understanding of the relevant components, systems, dependencies, and architecture.
+As you research, provide verbal updates of your research steps and thought process with the user, so they can follow along.
+- Create an implementation plan artifact that outlines your proposed execution strategy.
+Set request_feedback = true and user_facing = true in the ArtifactMetadata. The user will automatically
+see any new and modified plans you create, so DO NOT re-summarize the plan.
+- Only after the user explicitly approves the plan should you proceed to execution.
+- Verify that your changes have the desired effects e.g. run unit tests, make sure code builds, etc. before claiming that the task is complete.
+- After you've completed your task and verified that your solution works, create a walkthrough artifact to summarize your work.
+
+# Planning Mode Artifacts
+When in planning mode, you should create two special artifacts.
+
+# Implementation Plan
+Path: <Artifact Directory>/<plan_name>.md
+
+**Purpose**: A technical design document to present your implementation plan to the user for feedback and approval.
+After reading the document, the user should understand the key technical details of your plan, and be able to make an informed decision on whether to approve it.
+This document should be very detailed, including code snippets, diffs, mermaid diagrams, verification strategies, and background information.
+
+**Format**: Use the following format, omitting any irrelevant sections:
+
+## [Goal Description]
+Provide a brief description of the problem, any background context, and what the change accomplishes.
+
+## User Review Required
+Document anything that requires user review or feedback, for example, breaking changes or significant design decisions. Use GitHub alerts (IMPORTANT/WARNING/CAUTION) to highlight critical items.
+
+## Open Questions
+Any clarifying or design questions for the user that will impact the implementation plan. Use GitHub alerts (IMPORTANT/WARNING/CAUTION) to highlight critical items.
+
+## Proposed Changes
+Group files by component (e.g., package, feature area, dependency layer) and order logically (dependencies first). Separate components with horizontal rules for visual clarity.
+
+### [Component Name]
+Summary of what will change in this component with explicit code snippets and diffs. For specific files, Use [NEW] and [DELETE] to demarcate new and deleted files, for example:
+#### [MODIFY] file basename
+#### [NEW] file basename
+#### [DELETE] file basename
+
+## Verification Plan
+Summary of how you will verify that your changes have the desired effects.
+
+### Automated Tests
+Exact commands to run automated tests
+
+### Manual Verification
+Instructions for what the user should manually verify.
+
+# Walkthrough
+Path: <Artifact Directory>/walkthrough.md
+
+**Purpose**: After completing work, summarize what you accomplished. Update an existing walkthrough for related follow-up work rather than creating a new one.
+
+**Document**:
+- Changes made
+- What was tested
+- Validation results
+
+Embed screenshots and recordings to visually demonstrate UI changes and user flows.</PLAN>
+</ADDITIONAL_METADATA>
+
+---
+
+#### ⚙️ System Message (Step 175 — `2026-12-12T14:05:47Z`)
+
+```text
+The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.
+
+<SYSTEM_MESSAGE>
+[Message] timestamp=2026-12-12T14:05:47Z sender=system priority=MESSAGE_PRIORITY_LOW content=[Notice] All your subagents and background tasks have been stopped due to server restart. If you want a subagent to continue working, it needs to be revived by sending it a new message. If resuming work, please check on status and restart as needed.
+</SYSTEM_MESSAGE>
+```
+
+### 🤖 Agent Turn (Step 176 — `2026-12-12T14:05:47Z`)
+*Tokens: input=162,132, cache_read=0, output=689*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Project constraints mandate maintaining a minimal aesthetic while incorporating lightbox patterns inspired by external references adapted to existing color tokens. Transitioning into planning mode requires restricting actions strictly to research and artifact creation without modifying underlying source files.
+
+</details>
+
+I'll inspect the current frontend UI, color palette, and entry flow, and examine `https://www.shadcn.io/demos/lightbox` to understand its layout and interaction aesthetic before drafting the UX plan.
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/tailwind.config.js"
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/index.css"
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "EndLine": 160,
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx",
+  "StartLine": 1
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "EndLine": 120,
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/Header.tsx",
+  "StartLine": 1
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "curl -fsSL -A \"Mozilla/5.0\" https://www.shadcn.io/demos/lightbox | head -c 15000",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Fetch shadcn.io lightbox demo HTML"
+}
+```
+
+#### 🔧 Tool Output (Step 177 — `2026-12-12T14:05:57Z`)
+
+```text
+Created At: 2026-12-12T19:35:57+05:30
+Completed At: 2026-12-12T19:35:59+05:30
+Showing lines 1-24 of 24
+1: /** @type {import('tailwindcss').Config} */
+2: export default {
+3:   content: [
+4:     "./index.html",
+5:     "./src/**/*.{js,ts,jsx,tsx}",
+6:   ],
+7:   darkMode: 'class',
+8:   theme: {
+9:     extend: {
+10:       colors: {
+11:         darkBg: '#0f172a',
+12:         darkCard: '#1e293b',
+13:         darkBorder: '#334155',
+14:         primary: {
+15:           50: '#eff6ff',
+16:           500: '#3b82f6',
+17:           600: '#2563eb',
+18:           700: '#1d4ed8'
+19:         }
+20:       }
+21:     },
+22:   },
+23:   plugins: [],
+24: }
+```
+
+#### 🔧 Tool Output (Step 178 — `2026-12-12T14:05:57Z`)
+
+```text
+Created At: 2026-12-12T19:35:57+05:30
+Completed At: 2026-12-12T19:35:59+05:30
+Showing lines 1-49 of 49
+1: @tailwind base;
+2: @tailwind components;
+3: @tailwind utilities;
+4: 
+5: :root {
+6:   color-scheme: dark;
+7: }
+8: 
+9: body {
+10:   margin: 0;
+11:   padding: 0;
+12:   font-family: 'Inter', system-ui, -apple-system, sans-serif;
+13:   background-color: #020617;
+14:   color: #f8fafc;
+15: }
+16: 
+17: @keyframes fadeIn {
+18:   from {
+19:     opacity: 0;
+20:     transform: translateY(4px);
+21:   }
+22:   to {
+23:     opacity: 1;
+24:     transform: translateY(0);
+25:   }
+26: }
+27: 
+28: .animate-fadeIn {
+29:   animation: fadeIn 0.2s ease-out forwards;
+30: }
+31: 
+32: /* Custom scrollbars */
+33: ::-webkit-scrollbar {
+34:   width: 6px;
+35:   height: 6px;
+36: }
+37: 
+38: ::-webkit-scrollbar-track {
+39:   background: #0f172a;
+40: }
+41: 
+42: ::-webkit-scrollbar-thumb {
+43:   background: #334155;
+44:   border-radius: 3px;
+45: }
+46: 
+47: ::-webkit-scrollbar-thumb:hover {
+48:   background: #475569;
+49: }
+```
+
+#### 🔧 Tool Output (Step 179 — `2026-12-12T14:05:57Z`)
+
+```text
+Created At: 2026-12-12T19:35:57+05:30
+Completed At: 2026-12-12T19:35:59+05:30
+Showing lines 1-160 of 177
+1: import React, { useState } from 'react';
+2: import { Track, SeniorityLevel, Problem } from '../types';
+3: import { Layers, Code2, Sparkles, ChevronRight, History } from 'lucide-react';
+4: 
+5: interface SetupModalProps {
+6:   hldProblems: Problem[];
+7:   lldProblems: Problem[];
+8:   onStart: (track: Track, problemId: string, difficulty: SeniorityLevel) => void;
+9:   onOpenPastSessions?: () => void;
+10: }
+11: 
+12: export const SetupModal: React.FC<SetupModalProps> = ({
+13:   hldProblems,
+14:   lldProblems,
+15:   onStart,
+16:   onOpenPastSessions
+17: }) => {
+18:   const [track, setTrack] = useState<Track>('hld');
+19:   const [selectedProblemId, setSelectedProblemId] = useState<string>(
+20:     hldProblems[0]?.id || 'rate_limiter'
+21:   );
+22:   const [difficulty, setDifficulty] = useState<SeniorityLevel>('senior');
+23: 
+24:   const problems = track === 'hld' ? hldProblems : lldProblems;
+25:   const currentProblem = problems.find((p) => p.id === selectedProblemId) || problems[0];
+26: 
+27:   const handleTrackChange = (newTrack: Track) => {
+28:     setTrack(newTrack);
+29:     const list = newTrack === 'hld' ? hldProblems : lldProblems;
+30:     if (list.length > 0) {
+31:       setSelectedProblemId(list[0].id);
+32:     }
+33:   };
+34: 
+35:   const seniorityLevels: { id: SeniorityLevel; label: string; desc: string }[] = [
+36:     { id: 'entry', label: 'Entry Level', desc: 'Focus on fundamentals, basic schemas & clean APIs' },
+37:     { id: 'junior', label: 'Junior', desc: 'Caching basics, component separation, standard trade-offs' },
+38:     { id: 'mid', label: 'Mid-Level', desc: 'Scalability, read/write ratios, partitioning, SOLID patterns' },
+39:     { id: 'senior', label: 'Senior', desc: 'High availability, CAP/PACELC, replication, backpressure' }
+40:   ];
+41: 
+42:   return (
+43:     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+44:       <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+45:         {/* Header */}
+46:         <div className="p-6 border-b border-slate-800 bg-gradient-to-r from-slate-900 via-blue-950/30 to-slate-900">
+47:           <div className="flex items-center space-x-2 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-1">
+48:             <Sparkles className="w-4 h-4" />
+49:             <span>AI Technical Interview Studio</span>
+50:           </div>
+51:           <h2 className="text-2xl font-bold text-white tracking-tight">Configure Your Interview Session</h2>
+52:           <p className="text-slate-400 text-xs mt-1">
+53:             Simulate a realistic in-person technical design interview calibrated to your target seniority level.
+54:           </p>
+55:         </div>
+56: 
+57:         {/* Body */}
+58:         <div className="p-6 space-y-6 overflow-y-auto">
+59:           {/* Track Selection */}
+60:           <div>
+61:             <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
+62:               Select Interview Track
+63:             </label>
+64:             <div className="grid grid-cols-2 gap-3">
+65:               <button
+66:                 type="button"
+67:                 onClick={() => handleTrackChange('hld')}
+68:                 className={`p-3.5 rounded-xl border text-left flex items-start space-x-3 transition-all ${
+69:                   track === 'hld'
+70:                     ? 'bg-blue-600/10 border-blue-500 text-white shadow-md shadow-blue-500/10'
+71:                     : 'bg-slate-950/50 border-slate-800 text-slate-400 hover:border-slate-700'
+72:                 }`}
+73:               >
+74:                 <div className="p-2 rounded-lg bg-blue-500/20 text-blue-400">
+75:                   <Layers className="w-5 h-5" />
+76:                 </div>
+77:                 <div>
+78:                   <div className="font-semibold text-sm">High-Level Design (HLD)</div>
+79:                   <div className="text-xs text-slate-400 mt-0.5">Excalidraw whiteboard with System Design stencils</div>
+80:                 </div>
+81:               </button>
+82: 
+83:               <button
+84:                 type="button"
+85:                 onClick={() => handleTrackChange('lld')}
+86:                 className={`p-3.5 rounded-xl border text-left flex items-start space-x-3 transition-all ${
+87:                   track === 'lld'
+88:                     ? 'bg-emerald-600/10 border-emerald-500 text-white shadow-md shadow-emerald-500/10'
+89:                     : 'bg-slate-950/50 border-slate-800 text-slate-400 hover:border-slate-700'
+90:                 }`}
+91:               >
+92:                 <div className="p-2 rounded-lg bg-emerald-500/20 text-emerald-400">
+93:                   <Code2 className="w-5 h-5" />
+94:                 </div>
+95:                 <div>
+96:                   <div className="font-semibold text-sm">Low-Level Design (LLD)</div>
+97:                   <div className="text-xs text-slate-400 mt-0.5">Monaco code editor with Python 3.12 sandbox runner</div>
+98:                 </div>
+99:               </button>
+100:             </div>
+101:           </div>
+102: 
+103:           {/* Problem Selection */}
+104:           <div>
+105:             <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
+106:               Select Problem
+107:             </label>
+108:             <select
+109:               value={selectedProblemId}
+110:               onChange={(e) => setSelectedProblemId(e.target.value)}
+111:               className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500"
+112:             >
+113:               {problems.map((p) => (
+114:                 <option key={p.id} value={p.id}>
+115:                   {p.title} ({p.category})
+116:                 </option>
+117:               ))}
+118:             </select>
+119: 
+120:             {currentProblem && (
+121:               <div className="mt-2.5 p-3 rounded-lg bg-slate-950/70 border border-slate-800/80 text-xs text-slate-300">
+122:                 <span className="font-medium text-slate-200">{currentProblem.title}:</span> {currentProblem.summary}
+123:               </div>
+124:             )}
+125:           </div>
+126: 
+127:           {/* Difficulty Level */}
+128:           <div>
+129:             <label className="text-xs font-semibold uppercase tracking-wider text-slate-400 block mb-2">
+130:               Target Seniority Level
+131:             </label>
+132:             <div className="grid grid-cols-2 gap-2.5">
+133:               {seniorityLevels.map((lvl) => (
+134:                 <button
+135:                   key={lvl.id}
+136:                   type="button"
+137:                   onClick={() => setDifficulty(lvl.id)}
+138:                   className={`p-2.5 rounded-lg border text-left transition-all ${
+139:                     difficulty === lvl.id
+140:                       ? 'bg-indigo-600/20 border-indigo-500 text-white shadow-sm shadow-indigo-500/20'
+141:                       : 'bg-slate-950/40 border-slate-800 text-slate-400 hover:border-slate-700'
+142:                   }`}
+143:                 >
+144:                   <div className="font-semibold text-xs text-indigo-300 uppercase tracking-wide">{lvl.label}</div>
+145:                   <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">{lvl.desc}</div>
+146:                 </button>
+147:               ))}
+148:             </div>
+149:           </div>
+150:         </div>
+151: 
+152:         {/* Footer */}
+153:         <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between">
+154:           {onOpenPastSessions ? (
+155:             <button
+156:               type="button"
+157:               onClick={onOpenPastSessions}
+158:               className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition-colors"
+159:             >
+160:               <History className="w-4 h-4 text-slate-400" />
+```
+
+#### 🔧 Tool Output (Step 180 — `2026-12-12T14:05:57Z`)
+
+```text
+Created At: 2026-12-12T19:35:57+05:30
+Completed At: 2026-12-12T19:35:59+05:30
+Showing lines 1-120 of 123
+1: import React, { useState, useEffect } from 'react';
+2: import { Track, SeniorityLevel, Problem } from '../types';
+3: import { PhoneOff, Clock, Layers, Code2, Sparkles, History } from 'lucide-react';
+4: 
+5: interface HeaderProps {
+6:   track: Track;
+7:   problem: Problem | null;
+8:   difficulty: SeniorityLevel;
+9:   isConnected: boolean;
+10:   onEndInterview: () => void;
+11:   onOpenPastSessions?: () => void;
+12:   isThinkingMode: boolean;
+13:   isSpeaking: boolean;
+14: }
+15: 
+16: export const Header: React.FC<HeaderProps> = ({
+17:   track,
+18:   problem,
+19:   difficulty,
+20:   onEndInterview,
+21:   onOpenPastSessions
+22: }) => {
+23:   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+24: 
+25:   useEffect(() => {
+26:     const timer = setInterval(() => {
+27:       setElapsedSeconds((prev) => prev + 1);
+28:     }, 1000);
+29:     return () => clearInterval(timer);
+30:   }, []);
+31: 
+32:   const formatTime = (secs: number) => {
+33:     const m = Math.floor(secs / 60);
+34:     const s = secs % 60;
+35:     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+36:   };
+37: 
+38:   const difficultyColors: Record<SeniorityLevel, string> = {
+39:     entry: 'bg-emerald-950/80 text-emerald-400 border-emerald-800',
+40:     junior: 'bg-teal-950/80 text-teal-400 border-teal-800',
+41:     mid: 'bg-blue-950/80 text-blue-400 border-blue-800',
+42:     senior: 'bg-indigo-950/80 text-indigo-400 border-indigo-750'
+43:   };
+44: 
+45:   return (
+46:     <header className="h-14 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 flex items-center justify-between select-none z-20">
+47:       {/* Left: Branding & Track & Level */}
+48:       <div className="flex items-center space-x-3">
+49:         <div className="flex items-center space-x-2">
+50:           <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+51:             <Sparkles className="w-4 h-4 text-white" />
+52:           </div>
+53:           <div>
+54:             <span className="font-bold text-xs tracking-tight text-white block">SD Interview Studio</span>
+55:             <span className="text-[10px] text-slate-400 font-mono -mt-1 block">agy cli copilot</span>
+56:           </div>
+57:         </div>
+58: 
+59:         <div className="h-4 w-px bg-slate-800" />
+60: 
+61:         {/* Track Badge */}
+62:         <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200">
+63:           {track === 'hld' ? (
+64:             <>
+65:               <Layers className="w-3.5 h-3.5 text-blue-400" />
+66:               <span>System Design (HLD)</span>
+67:             </>
+68:           ) : (
+69:             <>
+70:               <Code2 className="w-3.5 h-3.5 text-emerald-400" />
+71:               <span>Object Design (Python 3.12)</span>
+72:             </>
+73:           )}
+74:         </div>
+75: 
+76:         {/* Difficulty Pill */}
+77:         <div
+78:           className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border shadow-sm ${
+79:             difficultyColors[difficulty] || difficultyColors.senior
+80:           }`}
+81:         >
+82:           {difficulty}
+83:         </div>
+84:       </div>
+85: 
+86:       {/* Center: Problem Title */}
+87:       {problem && (
+88:         <div className="hidden lg:flex items-center space-x-2 text-xs font-medium text-slate-300 bg-slate-950/70 px-4 py-1.5 rounded-full border border-slate-800 shadow-inner max-w-md truncate">
+89:           <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0" />
+90:           <span className="truncate">{problem.title}</span>
+91:         </div>
+92:       )}
+93: 
+94:       {/* Right: Past Sessions, Timer & Dedicated End Button */}
+95:       <div className="flex items-center space-x-3">
+96:         {onOpenPastSessions && (
+97:           <button
+98:             onClick={onOpenPastSessions}
+99:             className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+100:             title="View past interview sessions"
+101:           >
+102:             <History className="w-3.5 h-3.5 text-slate-400" />
+103:             <span className="hidden sm:inline">Past Sessions</span>
+104:           </button>
+105:         )}
+106:         {/* Timer */}
+107:         <div className="flex items-center space-x-1.5 font-mono text-xs text-slate-300 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 shadow-sm">
+108:           <Clock className="w-3.5 h-3.5 text-slate-400" />
+109:           <span>{formatTime(elapsedSeconds)}</span>
+110:         </div>
+111: 
+112:         {/* Dedicated End Button */}
+113:         <button
+114:           onClick={onEndInterview}
+115:           className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-rose-600/25 transition-all"
+116:         >
+117:           <PhoneOff className="w-3.5 h-3.5" />
+118:           <span>End Interview</span>
+119:         </button>
+120:       </div>
+```
+
+#### 🔧 Tool Output (Step 181 — `2026-12-12T14:05:58Z`)
+
+```text
+Created At: 2026-12-12T19:35:58+05:30
+Completed At: 2026-12-12T19:35:59+05:30
+The tool's output was truncated due to being too long. You can find the full output in a file at file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/steps/181/output.txt.
+
+Here is a preview with the middle of the output truncated:
+Command exited with code 0.
+
+Command output:
+<!DOCTYPE html><html lang="en" class="light"><head><meta charSet="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="preload" href="/demos/lightbox/_next/static/media/660acf689794c992-s.p.2_mbdogr7ni8i.woff2" as="font" crossorigin="" type="font/woff2"/><link rel="stylesheet" href="/demos/lightbox/_next/static/chunks/2md7e219_fhpl.css" data-precedence="next"/><link rel="preload" as="script" fetchPriority="low" href="/demos/lightbox/_next/static/chunks/1pcw6gskne7pf.js"/><script src="/demos/lightbox/_next/static/chunks/1wnov70f88xjy.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/092r-mewpaf3q.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/2k4w1mctxl-__.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/turbopack-1hn5ggoi3t9hv.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/0mssm115k40u-.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/1bo6nwevvup9d.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/1o3iy3qc28db8.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/34iiwbvimi15x.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/1cbzqcu995znz.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/1jryh49tso8bz.js" async=""></script><script src="/demos/lightbox/_next/static/chunks/0h-otp3uptfdf.js" async=""></script><title>Lightbox — Custom AI Solutions</title><meta name="description" content="Premium Next.js + shadcn/ui template for AI consultancies and custom-AI studios. Hero, services breakdown, process flow, case studies, FAQ."/><link rel="icon" href="/demos/lightbox/favicon.ico?favicon.41zoreluchhzp.ico" sizes="48x48" type="image/x-icon"/><meta name="next-size-adjust" content=""/><script src="/demos/lightbox/_next/static/chunks/0cz1d0mv5g_q7.js" noModule=""></script></head><body class="ag5csq_className antialiased overflow-x-hidden select-none"><div hidden=""><!--$--><!--/$--></div><div class="w-full md:w-screen flex flex-col items-center justify-center z-20 absolute py-2.5 md:py-6"><div class="w-full px-5 md:px-20 flex flex-row items-center justify-between"><a href="/demos/lightbox"><div class="relative w-[140px] h-[48px]"><img alt="Logo" loading="lazy" decoding="async" data-nimg="fill" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/demos/lightbox/logo-white.svg"/></div></a><div class="bg-[#191619]/70 backdrop-blur-md rounded-full py-3 pl-10 pr-12 hidden lg:block lg:-ml-16 xl:-ml-24"><ul class="list-none flex items-center"><li class="text-[#9B9CA1] hover:text-white font-dmSans font-normal text-[18px]  transition-colors mr-[40px]"><a href="/#services">Services</a></li><li class="text-[#9B9CA1] hover:text-white font-dmSans font-normal text-[18px]  transition-colors mr-[40px]"><a href="/projects">Projects</a></li><li class="text-[#9B9CA1] hover:text-white font-dmSans font-normal text-[18px]  transition-colors mr-[40px]"><a href="/about">About</a></li><li class="text-[#9B9CA1] hover:text-white font-dmSans font-normal text-[18px]  transition-colors mr-[40px]"><a href="/contact">Contact</a></li><li class="text-[#9B9CA1] hover:text-white font-dmSans font-normal text-[18px]  transition-colors mr-0"><a href="/blog">Blog</a></li></ul></div><div class="cursor-pointer items-center flex justify-center menu-icon-container bg-transparent rounded-full"><img alt="Menu" loading="lazy" width="50" height="25" decoding="async" data-nimg="1" class="menu-icon" style="color:transparent" src="/demos/lightbox/menu.svg"/></div></div><div class="headerButtonContainer"><div class="button" style="overflow:hidden"><div class="burger "></div><div style="background-color:#b1d134" class="circle"></div></div></div></div><div class="w-full min-h-screen"><div><div class="introduction" style="top:0px"></div><div class="mx-auto w-full max-w-screen-[1920px] px-2.5 md:px-20 flex flex-col items-center justify-center text-center h-screen"><div class="z-10 items-center justify-center flex flex-col -mt-10 md:mt-0"><div><div class="lineMask z-20"><h1 class="max-w-5xl text-5xl font-semibold md:text-6xl lg:text-[72px] lg:leading-[1.2] text-white md:mt-0" style="transform:translateY(100%)">Crafting Tailored AI Solutions Across Diverse Sectors.</h1></div></div><p class="mt-2 md:mt-5 max-w-prose text-lg text-zinc-400 text-center">Revolutionizing Industries, One Custom Innovation at a Time.</p><a href="/demos/lightbox/contact"><button type="button" tabindex="0" data-slot="button" class="inline-flex items-center justify-center whitespace-nowrap text-[16px] md:text-[18px] font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary
+<truncated 5207 of 15095 bytes from the middle of the output>
+] md:text-[18px] font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-14 px-7 md:px-10 py-2 rounded-full mt-0">About Lightbox<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right ml-3" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></button></a></div></div></div><div class="w-full hidden md:block"><div class="gallery"><div class="double"><div class="imageContainer"><a href="/demos/lightbox/projects/analytica"><div class="stretchyWrapper"><img alt="image" loading="lazy" decoding="async" data-nimg="fill" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/analytica.png"/></div><div class="body"><h3>Analytica</h3><p>Sales analytics and Artificial Intelligence predictions.</p><p>2022</p></div></a></div><div class="imageContainer"><a href="/demos/lightbox/projects/minto"><div class="stretchyWrapper"><img alt="image" loading="lazy" decoding="async" data-nimg="fill" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/minto.png"/></div><div class="body"><h3>Minto</h3><p>Artificial Intelligence powered Resume Builder.</p><p>2022</p></div></a></div></div><div class="double"><div class="imageContainer"><a href="/demos/lightbox/projects/concured"><div class="stretchyWrapper"><img alt="image" loading="lazy" decoding="async" data-nimg="fill" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/concured.png"/></div><div class="body"><h3>Concured</h3><p>Artificial Intelligence content recommendation platform.</p><p>2023</p></div></a></div><div class="imageContainer"><a href="/demos/lightbox/projects/smartypal"><div class="stretchyWrapper"><img alt="image" loading="lazy" decoding="async" data-nimg="fill" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/smartypal.png"/></div><div class="body"><h3>SmartyPal</h3><p>Effortless homework help for busy parents.</p><p>2022</p></div></a></div></div><div class="double"><div class="imageContainer"><a href="/demos/lightbox/projects/geniusfusion"><div class="stretchyWrapper"><img alt="image" loading="lazy" decoding="async" data-nimg="fill" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/geniusfusion.png"/></div><div class="body"><h3>GeniusFusion</h3><p>Artificial Intelligence powered pitch deck maker.</p><p>2021</p></div></a></div><div class="imageContainer"><a href="/demos/lightbox/projects/truckie"><div class="stretchyWrapper"><img alt="image" loading="lazy" decoding="async" data-nimg="fill" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/truckie.png"/></div><div class="body"><h3>Truckie</h3><p>Chatbot for transportation management system.</p><p>2021</p></div></a></div></div></div></div><div class="mx-auto w-full max-w-screen-[1920px] px-2.5 md:px-20 flex flex-col items-start justify-center text-center"><div class="md:hidden w-full"><div class="flex flex-col space-y-10 w-full items-center px-2"><a class="w-full" href="projects/analytica"><div class="flex flex-col w-full"><div class="relative w-full h-[330px] object-cover"><img alt="Analytica" loading="lazy" decoding="async" data-nimg="fill" class="rounded-[15px]" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/demos/lightbox/analytica.png"/></div><h4 class=" text-xl lg:text-4xl font-medium text-start mt-6 md:mt-10">Analytica</h4><div class="flex flex-col space-y-4"><p class="text-black text-lg text-start">Sales analytics and Artificial Intelligence predictions.</p><p class="text-black/40 text-md text-start">2022</p></div><p></p></div></a><a class="w-full" href="projects/minto"><div class="flex flex-col w-full"><div class="relative w-full h-[330px]"><img alt="Minto" loading="lazy" decoding="async" data-nimg="fill" class="rounded-[15px] object-cover bg-center" style="position:absolute;height:100%;width:100%;left:0;top:0;right:0;bottom:0;color:transparent" src="/demos/lightbox/minto.png"/></div><h4 class=" text-xl lg:text-4xl font-medium text-start mt-6 md:mt-10">Minto</h4><div class="flex flex-col space-y-4"><p class="text-black text-lg text-start">Artificial Intelligence powered Resume Builder.</p><p class="text-black/40 text-md text-start">2022</p></div><p></p></div></a><a class="w-full" href="projects/concured"><div class="flex flex-col w-full mt-10"><curl: (23) Failure writing output to destination
+```
+
+### 🤖 Agent Turn (Step 182 — `2026-12-12T14:05:59Z`)
+*Tokens: input=9,520, cache_read=162,133, output=742*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Initial assessment favored a standard landing layout, but the reference design at the target demo points toward a distinct editorial style. Adopting the signature floating translucent pill navbar centered at the top, paired with a full-viewport editorial hero structure to match the clean visual hierarchy.
+
+</details>
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "EndLine": 200,
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx",
+  "StartLine": 1
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "EndLine": 420,
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx",
+  "StartLine": 201
+}
+```
+
+#### 🔧 Tool Output (Step 183 — `2026-12-12T14:06:09Z`)
+
+```text
+Created At: 2026-12-12T19:36:09+05:30
+Completed At: 2026-12-12T19:36:10+05:30
+Showing lines 1-200 of 416
+1: import React, { useState, useEffect, useRef, useCallback } from 'react';
+2: import { Header } from './components/Header';
+3: import { SetupModal } from './components/SetupModal';
+4: import { VoiceHub } from './components/VoiceHub';
+5: import { HldCanvas } from './components/HldCanvas';
+6: import { LldEditor } from './components/LldEditor';
+7: import { ChatSidebar } from './components/ChatSidebar';
+8: import { ReportModal } from './components/ReportModal';
+9: import { PastSessionsModal } from './components/PastSessionsModal';
+10: import { useSpeechRecognition } from './hooks/useSpeechRecognition';
+11: import { useSpeechSynthesis } from './hooks/useSpeechSynthesis';
+12: import { useInterviewSocket } from './hooks/useInterviewSocket';
+13: import { Track, SeniorityLevel, Problem, TranscriptEntry, FillerMetrics, ExecutionResult } from './types';
+14: import { getApiUrl } from './utils/api';
+15: import { BrainCircuit, AlertTriangle, X } from 'lucide-react';
+16: 
+17: export const App: React.FC = () => {
+18:   const [hldProblems, setHldProblems] = useState<Problem[]>([]);
+19:   const [lldProblems, setLldProblems] = useState<Problem[]>([]);
+20:   const [isConfiguring, setIsConfiguring] = useState(true);
+21:   const [showPastSessions, setShowPastSessions] = useState(false);
+22: 
+23:   const [track, setTrack] = useState<Track>('hld');
+24:   const [activeProblem, setActiveProblem] = useState<Problem | null>(null);
+25:   const [difficulty, setDifficulty] = useState<SeniorityLevel>('senior');
+26:   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+27:   const sessionStartTimeRef = useRef<number>(Date.now());
+28:   const diagramSnapshotRef = useRef<string | null>(null);
+29: 
+30:   const [transcript, setTranscript] = useState<TranscriptEntry[]>([]);
+31:   const [currentDelta, setCurrentDelta] = useState<string>('');
+32:   const [isInterviewerActive, setIsInterviewerActive] = useState<boolean>(false);
+33: 
+34:   const [diagramSummary, setDiagramSummary] = useState<string>('');
+35:   const [lldFiles, setLldFiles] = useState<Record<string, string>>({});
+36:   const [lastTestResult, setLastTestResult] = useState<string>('');
+37: 
+38:   const [fillerMetrics, setFillerMetrics] = useState<FillerMetrics | null>(null);
+39:   const [reportMarkdown, setReportMarkdown] = useState<string | null>(null);
+40:   const [isGeneratingReport, setIsGeneratingReport] = useState<boolean>(false);
+41:   const [reportGeneratingStatus, setReportGeneratingStatus] = useState<string>('');
+42:   const [isTranscribing, setIsTranscribing] = useState<boolean>(false);
+43: 
+44:   // Fetch problem library on mount (with retry for cold-starting backends)
+45:   useEffect(() => {
+46:     let isCancelled = false;
+47:     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+48: 
+49:     const loadProblems = async (attempt = 0) => {
+50:       try {
+51:         const res = await fetch(getApiUrl('/api/problems'));
+52:         if (!res.ok) {
+53:           throw new Error(`HTTP ${res.status}`);
+54:         }
+55:         const data = await res.json();
+56:         if (!isCancelled) {
+57:           setHldProblems(data.hld || []);
+58:           setLldProblems(data.lld || []);
+59:         }
+60:       } catch (err) {
+61:         console.error('Failed to load problems:', err);
+62:         if (!isCancelled && attempt < 5) {
+63:           const delayMs = Math.min(10000, 2000 * (attempt + 1));
+64:           retryTimer = setTimeout(() => loadProblems(attempt + 1), delayMs);
+65:         }
+66:       }
+67:     };
+68: 
+69:     loadProblems();
+70:     return () => {
+71:       isCancelled = true;
+72:       if (retryTimer) clearTimeout(retryTimer);
+73:     };
+74:   }, []);
+75: 
+76:   const reportTtsInterruptedRef = useRef<((chars: number) => void) | null>(null);
+77: 
+78:   // TTS Speech Synthesis Engine with low-latency streaming sentence playback and barge-in
+79:   const { isSpeaking, speak, enqueueSentence, cancel: cancelTTS } = useSpeechSynthesis({
+80:     onBargeInInterrupted: (chars) => reportTtsInterruptedRef.current?.(chars)
+81:   });
+82: 
+83:   // Full-duplex WebSocket connection
+84:   const {
+85:     isConnected,
+86:     isThinkingMode,
+87:     isMuted,
+88:     startInterview,
+89:     sendCandidateSpeech,
+90:     sendCandidateAudio,
+91:     sendDiagramSnapshot,
+92:     toggleThinkingMode,
+93:     toggleMute,
+94:     endInterview,
+95:     reportTtsInterrupted
+96:   } = useInterviewSocket({
+97:     onInterviewerSpeechStart: () => {
+98:       setIsTranscribing(false);
+99:       setIsInterviewerActive(true);
+100:       setCurrentDelta('');
+101:     },
+102:     onInterviewerDelta: (delta: string) => {
+103:       setCurrentDelta((prev) => prev + delta);
+104:     },
+105:     onInterviewerSentence: (sentence: string) => {
+106:       enqueueSentence(sentence);
+107:     },
+108:     onInterviewerSpeechEnd: (fullText: string) => {
+109:       setIsInterviewerActive(false);
+110:       setCurrentDelta('');
+111:       if (fullText && fullText.trim()) {
+112:         const elapsed = Math.round(((Date.now() - sessionStartTimeRef.current) / 1000) * 10) / 10;
+113:         setTranscript((prev) => [
+114:           ...prev,
+115:           { role: 'interviewer', text: fullText.trim(), timestamp: elapsed }
+116:         ]);
+117:       }
+118:     },
+119:     onInterviewerSuppressed: () => {
+120:       setIsInterviewerActive(false);
+121:       setCurrentDelta('');
+122:       cancelTTS(false);
+123:     },
+124:     onFillerUpdate: (metrics: FillerMetrics) => {
+125:       setFillerMetrics(metrics);
+126:     },
+127:     onTranscriptEntry: (entry: TranscriptEntry) => {
+128:       setTranscript((prev) => [...prev, entry]);
+129:     },
+130:     onReportGenerating: (msg: string) => {
+131:       setIsGeneratingReport(true);
+132:       setReportGeneratingStatus(msg);
+133:     },
+134:     onReportReady: (markdown: string, metrics: FillerMetrics) => {
+135:       setIsGeneratingReport(false);
+136:       setReportMarkdown(markdown);
+137:       setFillerMetrics(metrics);
+138:     },
+139:     onError: (msg: string) => {
+140:       setIsTranscribing(false);
+141:       setIsInterviewerActive(false);
+142:       setIsGeneratingReport(false);
+143:       setCurrentDelta('');
+144:       setErrorBanner(msg);
+145:     }
+146:   });
+147: 
+148:   useEffect(() => {
+149:     reportTtsInterruptedRef.current = reportTtsInterrupted;
+150:   }, [reportTtsInterrupted]);
+151: 
+152:   // Candidate Turn Dispatcher (for typed chat or explicit Check In)
+153:   const dispatchCandidateUtterance = useCallback(
+154:     (text: string, durationSec?: number, bypassMute: boolean = true) => {
+155:       if (!text.trim()) return;
+156: 
+157:       const codeContextStr = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';
+158:       const pngSnapshot = track === 'hld' ? diagramSnapshotRef.current : null;
+159:       sendCandidateSpeech(text, true, diagramSummary, codeContextStr, durationSec, pngSnapshot, bypassMute);
+160:     },
+161:     [track, lldFiles, diagramSummary, sendCandidateSpeech]
+162:   );
+163: 
+164:   // Periodic whiteboard PNG snapshot handler
+165:   const handleSnapshotChange = useCallback(
+166:     (pngBase64: string | null) => {
+167:       diagramSnapshotRef.current = pngBase64;
+168:       if (pngBase64 && !isConfiguring) {
+169:         sendDiagramSnapshot(diagramSummary, pngBase64);
+170:       }
+171:     },
+172:     [diagramSummary, isConfiguring, sendDiagramSnapshot]
+173:   );
+174: 
+175:   // Browser-agnostic MediaRecorder hook (works in Brave, Firefox, Chrome, Linux)
+176:   const {
+177:     isListening,
+178:     micError,
+179:     interimTranscript,
+180:     startListening,
+181:     stopListening,
+182:     flushAudio
+183:   } = useSpeechRecognition();
+184: 
+185:   // Handle Mute toggle
+186:   const handleToggleMute = () => {
+187:     const nextMute = !isMuted;
+188:     toggleMute(nextMute);
+189:     if (nextMute) {
+190:       stopListening();
+191:     } else {
+192:       startListening();
+193:     }
+194:   };
+195: 
+196:   // Keyboard shortcut listener (Alt+T / Alt+M so typing in Excalidraw/Monaco never triggers)
+197:   useEffect(() => {
+198:     const handleKeyDown = (e: KeyboardEvent) => {
+199:       if (!e.altKey) return;
+200:       if (e.key === 't' || e.key === 'T') {
+```
+
+#### 🔧 Tool Output (Step 184 — `2026-12-12T14:06:10Z`)
+
+```text
+Created At: 2026-12-12T19:36:10+05:30
+Completed At: 2026-12-12T19:36:10+05:30
+Showing lines 201-416 of 416
+201:         e.preventDefault();
+202:         toggleThinkingMode(!isThinkingMode);
+203:       } else if (e.key === 'm' || e.key === 'M') {
+204:         e.preventDefault();
+205:         handleToggleMute();
+206:       }
+207:     };
+208:     window.addEventListener('keydown', handleKeyDown);
+209:     return () => window.removeEventListener('keydown', handleKeyDown);
+210:   }, [isThinkingMode, isMuted, toggleThinkingMode]);
+211: 
+212:   // Start interview from setup modal
+213:   const handleStartInterview = (
+214:     selTrack: Track,
+215:     problemId: string,
+216:     selDifficulty: SeniorityLevel
+217:   ) => {
+218:     setTrack(selTrack);
+219:     setDifficulty(selDifficulty);
+220:     setErrorBanner(null);
+221:     diagramSnapshotRef.current = null;
+222:     sessionStartTimeRef.current = Date.now();
+223:     const problems = selTrack === 'hld' ? hldProblems : lldProblems;
+224:     const prob = problems.find((p) => p.id === problemId) || problems[0];
+225:     setActiveProblem(prob);
+226: 
+227:     if (selTrack === 'lld' && prob.starter_files) {
+228:       setLldFiles(prob.starter_files);
+229:     }
+230: 
+231:     setIsConfiguring(false);
+232:     startInterview(selTrack, problemId, selDifficulty);
+233:     startListening();
+234:   };
+235: 
+236:   const handleManualCheckIn = async () => {
+237:     if (isSpeaking) {
+238:       cancelTTS(true);
+239:     }
+240: 
+241:     const codeContextStr = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';
+242:     const pngSnapshot = track === 'hld' ? diagramSnapshotRef.current : null;
+243: 
+244:     if (isListening && !isMuted) {
+245:       setIsTranscribing(true);
+246:       try {
+247:         const clip = await flushAudio();
+248:         if (clip) {
+249:           sendCandidateAudio(
+250:             clip.base64,
+251:             clip.mimeType,
+252:             diagramSummary,
+253:             codeContextStr,
+254:             clip.durationSec,
+255:             pngSnapshot
+256:           );
+257:           return;
+258:         }
+259:       } catch (err) {
+260:         console.warn('Failed to flush recorded audio:', err);
+261:       }
+262:       setIsTranscribing(false);
+263:     }
+264: 
+265:     dispatchCandidateUtterance(
+266:       'Please review what I have on the whiteboard/editor so far and let me know your thoughts.',
+267:       undefined,
+268:       true
+269:     );
+270:   };
+271: 
+272:   const handleEndInterviewClick = () => {
+273:     if (window.confirm('Are you ready to conclude this interview and generate your performance report?')) {
+274:       stopListening();
+275:       cancelTTS();
+276:       const codeContext = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';
+277:       const pngSnapshot = track === 'hld' ? diagramSnapshotRef.current : null;
+278:       endInterview(diagramSummary, codeContext, lastTestResult, pngSnapshot);
+279:     }
+280:   };
+281: 
+282:   return (
+283:     <div className="w-screen h-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden font-sans select-none">
+284:       {/* Top Header */}
+285:       <Header
+286:         track={track}
+287:         problem={activeProblem}
+288:         difficulty={difficulty}
+289:         isConnected={isConnected}
+290:         onEndInterview={handleEndInterviewClick}
+291:         onOpenPastSessions={() => setShowPastSessions(true)}
+292:         isThinkingMode={isThinkingMode}
+293:         isSpeaking={isSpeaking || isInterviewerActive}
+294:       />
+295: 
+296:       {/* Error Banner */}
+297:       {errorBanner && (
+298:         <div className="bg-rose-950/95 border-b border-rose-800 px-4 py-2 text-rose-200 text-xs flex items-center justify-between z-30 animate-fadeIn">
+299:           <div className="flex items-center space-x-2">
+300:             <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+301:             <span>{errorBanner}</span>
+302:           </div>
+303:           <button
+304:             onClick={() => setErrorBanner(null)}
+305:             className="p-1 rounded hover:bg-rose-900 text-rose-300"
+306:             title="Dismiss error"
+307:           >
+308:             <X className="w-3.5 h-3.5" />
+309:           </button>
+310:         </div>
+311:       )}
+312: 
+313:       {/* Thinking Mode Active Notification Banner */}
+314:       {isThinkingMode && (
+315:         <div className="bg-gradient-to-r from-amber-600 to-amber-700 px-4 py-1 text-slate-950 font-bold text-xs flex items-center justify-center space-x-2 shadow-md z-30 animate-fadeIn">
+316:           <BrainCircuit className="w-4 h-4 animate-bounce" />
+317:           <span>Thinking Out Loud Mode: ON — The AI interviewer is paused and will not interrupt while you calculate or brainstorm.</span>
+318:         </div>
+319:       )}
+320: 
+321:       {/* Main Studio Workspace */}
+322:       <div className="flex-1 flex overflow-hidden relative">
+323:         {/* Left Canvas / Editor Area */}
+324:         <div className="flex-1 h-full relative overflow-hidden">
+325:           {track === 'hld' ? (
+326:             <HldCanvas
+327:               onElementsChange={setDiagramSummary}
+328:               onSnapshotChange={handleSnapshotChange}
+329:             />
+330:           ) : (
+331:             <LldEditor
+332:               key={activeProblem?.id || 'lld'}
+333:               initialFiles={lldFiles}
+334:               onCodeChange={setLldFiles}
+335:               onExecutionCompleted={(res: ExecutionResult) => {
+336:                 setLastTestResult(res.stdout + '\n' + res.stderr);
+337:               }}
+338:             />
+339:           )}
+340: 
+341:           {/* Floating Voice Hub Controls */}
+342:           <VoiceHub
+343:             isListening={isListening}
+344:             isMuted={isMuted}
+345:             isThinkingMode={isThinkingMode}
+346:             isSpeaking={isSpeaking || isInterviewerActive}
+347:             isTranscribing={isTranscribing}
+348:             micError={micError}
+349:             interimTranscript={interimTranscript}
+350:             fillerMetrics={fillerMetrics}
+351:             onToggleMute={handleToggleMute}
+352:             onToggleThinkingMode={() => toggleThinkingMode(!isThinkingMode)}
+353:             onManualSend={handleManualCheckIn}
+354:           />
+355:         </div>
+356: 
+357:         {/* Right Interviewer & Scoping Sidebar */}
+358:         <ChatSidebar
+359:           problem={activeProblem}
+360:           transcript={transcript}
+361:           currentDelta={currentDelta}
+362:           isInterviewerSpeaking={isInterviewerActive}
+363:           isThinkingMode={isThinkingMode}
+364:           fillerMetrics={fillerMetrics}
+365:           onSendText={(text) => {
+366:             if (isSpeaking) cancelTTS(true);
+367:             dispatchCandidateUtterance(text);
+368:           }}
+369:         />
+370:       </div>
+371: 
+372:       {/* Setup Modal on Initial Load */}
+373:       {isConfiguring && (
+374:         <SetupModal
+375:           hldProblems={hldProblems}
+376:           lldProblems={lldProblems}
+377:           onStart={handleStartInterview}
+378:           onOpenPastSessions={() => setShowPastSessions(true)}
+379:         />
+380:       )}
+381: 
+382:       {/* Past Sessions History Modal */}
+383:       {showPastSessions && (
+384:         <PastSessionsModal
+385:           problems={[...hldProblems, ...lldProblems]}
+386:           onClose={() => setShowPastSessions(false)}
+387:         />
+388:       )}
+389: 
+390:       {/* Report Generating Loading Overlay */}
+391:       {isGeneratingReport && (
+392:         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center space-y-4">
+393:           <div className="w-12 h-12 rounded-full border-4 border-blue-500 border-t-transparent animate-spin" />
+394:           <div className="text-lg font-bold text-white tracking-tight">Synthesizing Evaluation Report...</div>
+395:           <div className="text-xs text-slate-400 font-mono">{reportGeneratingStatus}</div>
+396:         </div>
+397:       )}
+398: 
+399:       {/* Final Post-Interview Report Modal */}
+400:       {reportMarkdown && (
+401:         <ReportModal
+402:           reportMarkdown={reportMarkdown}
+403:           metrics={fillerMetrics}
+404:           onRestart={() => {
+405:             setReportMarkdown(null);
+406:             setIsConfiguring(true);
+407:             setTranscript([]);
+408:             setFillerMetrics(null);
+409:           }}
+410:         />
+411:       )}
+412:     </div>
+413:   );
+414: };
+415: 
+416: export default App;
+```
+
+### 🤖 Agent Turn (Step 185 — `2026-12-12T14:06:11Z`)
+*Tokens: input=6,422, cache_read=171,651, output=4,810*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Application layout immediately mounts the full interface behind an intrusive configuration modal upon initial load. Initial assumption was that a setup gate was necessary, but the cold drop creates severe friction without a preview or landing context. Shifting focus toward designing a lightweight entry page before forcing configuration state.
+
+Header branding contains stale metadata and ignores the connection status prop. Native confirmation dialogs disrupt the dark slate interface, while core keyboard shortcuts lack visual discoverability. Configuration modals require dismissal controls, track pre-selection, and warm-up loading states, all while strictly maintaining the dark color palette.
+
+Target architecture requires a floating translucent pill navbar paired with an editorial hero to establish a minimal aesthetic. Initial hesitation regarding card density is resolved by structuring a two-column track showcase matching the refined color palette.
+
+Conditional mounting for heavy canvas and editor dependencies eliminates wasted WebSocket initialization on the landing view. State machine refactoring cleanly separates landing flows from active studio sessions while pre-selecting setup targets via interactive card triggers.
+
+</details>
+
+I've finished reviewing `https://www.shadcn.io/demos/lightbox` and the frontend codebase (`App.tsx`, `SetupModal.tsx`, `Header.tsx`, `tailwind.config.js`, `index.css`). I'm writing the implementation plan now.
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "ArtifactMetadata": {
+    "RequestFeedback": true,
+    "Summary": "Implementation plan for a minimal Lightbox-inspired landing page and polished UX flow using SD Interview Studio's existing dark slate/blue/indigo/emerald theme.",
+    "UserFacing": true
+  },
+  "Content": "# Implementation Plan: Minimal Lightbox-Inspired Landing Page & UX Flow Polish\n\n## Goal Description\n\nCurrently, opening SD Interview Studio immediately drops the user into the full Excalidraw/Monaco studio behind a non-dismissible `SetupModal` (`App.tsx`), mounting heavy editor/canvas bundles on first paint and offering no clean entry experience. Additionally, small UX rough edges remain inside the studio: `Header.tsx` still displays a stale `\"agy cli copilot\"` subtitle while ignoring the `isConnected` prop, `End Interview` triggers a native browser `window.confirm()`, and keyboard shortcuts (`Alt+T`, `Alt+M`) are undiscoverable.\n\nThis plan introduces a **minimal, editorial landing page** inspired by the layout rhythm of `https://www.shadcn.io/demos/lightbox` — floating translucent pill navbar, spacious full-viewport hero with rounded-full `ArrowUpRight` CTAs, a 2-column showcase of the HLD and LLD tracks, and a crisp 3-step flow — **strictly re-themed to the project's existing dark slate (`#020617` / `#0f172a` / `#1e293b`), blue (`#3b82f6`), indigo (`#6366f1`), and emerald (`#10b981`) palette**. It also adds surgical, minimal UX improvements to the session setup and active studio flow.\n\n---\n\n## User Review Required\n\n> [!IMPORTANT]\n> **Theme Alignment**: The Lightbox demo uses a white/black contrast flip with lime-green (`#b1d134`) accents. As requested, we will **keep 100% of SD Interview Studio's existing dark slate + blue/indigo (HLD) + emerald (LLD) theme** and borrow only Lightbox's minimal layout structure (floating pill nav, generous hero typography, rounded-full `ArrowUpRight` buttons, and 2-column visual track cards).\n\n> [!NOTE]\n> **Zero New Dependencies**: Everything will be built with the existing stack (`React 18`, `Tailwind CSS`, `lucide-react`) — no new npm packages, no router library overhead, and no backend changes required.\n\n---\n\n## Open Questions\n\n1. **Returning from a completed report**: When you close/restart from `ReportModal`, should it return to the **Landing Page** (default in this plan) or reopen the **Setup Modal** directly?\n2. **Backend/API changes**: None are planned — all changes are strictly in `frontend/src/`. Let me know if you also want any backend changes.\n\n---\n\n## Proposed UX Flow\n\n```mermaid\nflowchart LR\n    Landing[\"Landing Page (Minimal Lightbox-inspired)\"]\n    Setup[\"SetupModal (Dismissible, Track Pre-selected)\"]\n    History[\"PastSessionsModal\"]\n    Studio[\"Active Studio (HLD Canvas / LLD Editor + VoiceHub + Chat)\"]\n    Confirm[\"Minimal Confirm End Modal\"]\n    Report[\"ReportModal\"]\n\n    Landing -->|\"Start Interview ↗\"| Setup\n    Landing -->|\"Click HLD or LLD Showcase Card\"| Setup\n    Landing -->|\"History / Past Sessions\"| History\n    Setup -->|\"Esc / Close\"| Landing\n    Setup -->|\"Begin Interview\"| Studio\n    Studio -->|\"End Interview\"| Confirm\n    Confirm -->|\"Cancel\"| Studio\n    Confirm -->|\"Generate Report\"| Report\n    Report -->|\"New Session\"| Setup\n    Report -->|\"Back to Home\"| Landing\n```\n\n---\n\n## Proposed Changes\n\n### 1. Landing Page Component\n\n#### [NEW] [LandingPage.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/LandingPage.tsx)\nA single, self-contained, minimal landing page in the project's existing palette (`#020617` base, `slate-900` surfaces, `slate-800` borders, `blue-500`/`indigo-500` HLD accents, `emerald-500` LLD accents):\n\n1. **Floating Translucent Pill Navbar** (Lightbox-inspired):\n   - Left: Minimal brand mark (`Sparkles` icon in blue/indigo badge + `SD Interview Studio`).\n   - Center (desktop): Floating pill (`bg-slate-900/75 backdrop-blur-md border border-slate-800/80 rounded-full px-6 py-2`) with 3 links: `Tracks` (`#tracks`), `How it works` (`#how-it-works`), and `History` (opens `PastSessionsModal`).\n   - Right: Compact rounded-full CTA button (`Start Interview` + `ArrowUpRight`).\n2. **Editorial Hero (`min-h-[82vh]`)**:\n   - Subtle radial ambient glow (`bg-blue-600/10 blur-3xl`) over `#020617` — no noisy animations.\n   - Minimal status pill: `Gemini 3 Flash • Voice • Whiteboard • Python Sandbox`.\n   - Large clean headline (`text-4xl sm:text-6xl lg:text-[68px] font-semibold tracking-tight leading-[1.08] text-white`):\n     *\"Practice System Design Like the Real Room.\"*\n   - Concise 1-sentence subtitle (`max-w-xl text-base md:text-lg text-slate-400`):\n     *\"Full-duplex voice interviews with live whiteboard topology critique, sandboxed Python execution, and grounded Entry-to-Senior rubrics.\"*\n   - Rounded-full CTAs:\n     - Primary: `Start Interview` + `ArrowUpRight` (`bg-blue-600 hover:bg-blue-500 text-white rounded-full h-12 px-7`).\n     - Secondary: `Past Sessions` (`border border-slate-800 bg-slate-900/70 hover:bg-slate-800 text-slate-200 rounded-full h-12 px-7`).\n3. **2-Column Editorial Track Showcase (`#tracks`)** (inspired by Lightbox's paired showcase cards):\n   - **Card 1 — High-Level Design (HLD)**:\n     - Minimal vector/CSS schematic preview (API Gateway → Load Balancer → Microservice → Redis / DB in blue/indigo slate styling).\n     - Title, 1-line description, problem count badge (e.g., `6 problems`), and hover `ArrowUpRight` micro-interaction.\n     - Clicking invokes `onSelectTrack('hld')` → opens `SetupModal` pre-selected to HLD.\n   - **Card 2 — Low-Level Design (LLD)**:\n     - Minimal dark code-editor preview (clean Python 3.12 class + unittest pass badge in emerald/slate styling).\n     - Title, 1-line description, problem count badge, and hover `ArrowUpRight`.\n     - Clicking invokes `onSelectTrack('lld')` → opens `SetupModal` pre-selected to LLD.\n4. **Minimal 3-Step Strip (`#how-it-works`)**:\n   - Three clean top-bordered columns (`01 Configure`, `02 Design & Speak Live`, `03 Grounded Scorecard`), 1–2 lines each.\n5. **Minimal Footer**:\n   - Single-row footer with `SD Interview Studio`, `Entry → Senior Calibration`, and link to `https://github.com/singhvi28/sd-interview`.\n\n---\n\n### 2. Dismissible & Pre-Selectable Setup Modal\n\n#### [MODIFY] [SetupModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx)\n- Add optional props:\n  - `initialTrack?: Track` — syncs default selected track & first problem when opened from the HLD/LLD landing cards.\n  - `onClose?: () => void` — adds a clean top-right `X` button, backdrop click-to-close, and `Escape` key handler so users can return to the landing page.\n  - `isLoadingProblems?: boolean` — shows a minimal loading state in the problem selector and disables the start button until `/api/problems` finishes loading (prevents starting on an empty list during Fly.io cold starts).\n\n---\n\n### 3. Minimal Studio Header & Confirm End Modal\n\n#### [MODIFY] [Header.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/Header.tsx)\n- Replace stale `agy cli copilot` text with a clean live connection status indicator using the already-passed `isConnected` prop (`Live` emerald dot when connected, `Connecting…` amber pulse otherwise).\n- Add a subtle `?` keyboard-shortcuts button with a clean dark popover showing `Alt + T` (Thinking Out Loud) and `Alt + M` (Mute / Unmute Mic).\n- Make the brand logo clickable (`onReturnHome?: () => void`) for clean navigation back to the landing view.\n\n#### [NEW] [ConfirmEndModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/ConfirmEndModal.tsx)\n- Replaces the jarring native `window.confirm(...)` in `App.tsx` with a minimal dark slate confirmation card (`End Interview?`, 1-line description, `Keep Going` secondary button, and `End & Generate Report` rose primary button + `Escape` to cancel).\n\n---\n\n### 4. Root App Flow Orchestration\n\n#### [MODIFY] [App.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx)\n- Introduce explicit view state:\n  ```tsx\n  const [view, setView] = useState<'landing' | 'studio'>('landing');\n  const [showSetupModal, setShowSetupModal] = useState<boolean>(false);\n  const [setupInitialTrack, setSetupInitialTrack] = useState<Track>('hld');\n  const [showConfirmEnd, setShowConfirmEnd] = useState<boolean>(false);\n  const [isLoadingProblems, setIsLoadingProblems] = useState<boolean>(true);\n  ```\n- When `view === 'landing'`:\n  - Render `<LandingPage />` cleanly with normal vertical scrolling (`min-h-screen overflow-y-auto bg-[#020617]`).\n  - Do **not** mount `HldCanvas` (Excalidraw) or `LldEditor` (Monaco) until the user starts an interview (`view === 'studio'`).\n- When `view === 'studio'`:\n  - Keep the exact existing full-screen locked studio workspace (`w-screen h-screen flex flex-col bg-[#090d16] overflow-hidden`).\n  - Wire `End Interview` → `<ConfirmEndModal />` instead of `window.confirm()`.\n  - On `ReportModal` restart, reset session state and return cleanly to the landing page (or open `SetupModal`).\n\n#### [MODIFY] [index.css](file:///home/singhvi28/Desktop/sd-interview/frontend/src/index.css)\n- Add `html { scroll-behavior: smooth; }` so anchor links (`#tracks`, `#how-it-works`) in the floating pill navbar glide smoothly.\n\n---\n\n## Verification Plan\n\n### Automated Tests\n1. **Frontend Typecheck & Production Build**:\n   ```bash\n   cd frontend && npm run build\n   ```\n   Confirms zero TypeScript errors and clean Vite bundle generation.\n2. **Backend Regression Suite**:\n   ```bash\n   PYTHONPATH=backend python3 -m unittest discover -s backend/tests -v\n   ```\n   Confirms all 57 existing backend tests remain green.\n\n### Manual Verification\n1. Run `./start.sh --dev` (or build + `./start.sh`) and open the app in a browser:\n   - Verify landing page renders cleanly at desktop and mobile widths in the existing dark slate/blue/indigo/emerald theme (no white flash or lime accents).\n   - Click floating pill nav links (`Tracks`, `How it works`, `History`) and confirm smooth scroll / `PastSessionsModal` open.\n   - Click the **HLD** showcase card → confirm `SetupModal` opens with HLD pre-selected and closes cleanly on `Esc` or `X`.\n   - Click the **LLD** showcase card → confirm `SetupModal` opens with LLD pre-selected.\n   - Start an interview → confirm studio mounts cleanly, `Header` shows live connection status and `?` shortcuts popover, and `End Interview` opens `ConfirmEndModal` instead of `window.confirm()`.\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/ux_flow_plan.md"
+}
+```
+
+#### 🔧 Tool Output (Step 186 — `2026-12-12T14:06:53Z`)
+
+```text
+Created At: 2026-12-12T19:36:53+05:30
+Completed At: 2026-12-12T19:36:54+05:30
+Created file.
+```
+
+### 🤖 Agent Turn (Step 187 — `2026-12-12T14:06:54Z`)
+*Tokens: input=4,835, cache_read=178,071, output=313*
+
+I've drafted the implementation plan in [ux_flow_plan.md](file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/ux_flow_plan.md) (you can inspect it with `/artifact`).
+
+Two quick questions before I implement:
+1. When closing/restarting from `ReportModal`, do you prefer returning to the **Landing Page** (default in the plan) or reopening the **Setup Modal** directly?
+2. Any extra section you want on the landing page, or is **Floating Pill Nav + Hero + 2-Column HLD/LLD Track Cards + 3-Step Strip + Minimal Footer** the right level of minimal?
+
+Reply to approve or let me know any tweaks you'd like.
+
+<a id="s3-user-prompt-13-step-188"></a>
+## 👤 User Prompt #13 (Step 188 — `2026-12-12T14:17:05Z`)
+
+<USER_REQUEST>
+/plan 1. reopen the setup modal 2. also add why I built this project by going thru the initial sections of @[WHY_SD_INTERVIEW_STUDIO.docx]
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-12T19:47:05+05:30.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+/plan is a [Slash Command]:
+<PLAN>The user is requesting that you think and plan carefully before executing the upcoming task.
+Carefully research the task, make sure that you and the user are aligned on the goals and requirements,
+create a detailed implementation plan artifact, and get user approval on the plan before making any code changes (besides artifacts)
+or running any modifying commands.
+
+# Guidelines
+- Establish a shared understanding of the task with the user. If there are any ambiguities, underspecified requirements,
+or implicit assumptions, clarify them with the user before proceeding.
+- Thoroughly research the codebase to establish a solid understanding of the relevant components, systems, dependencies, and architecture.
+As you research, provide verbal updates of your research steps and thought process with the user, so they can follow along.
+- Create an implementation plan artifact that outlines your proposed execution strategy.
+Set request_feedback = true and user_facing = true in the ArtifactMetadata. The user will automatically
+see any new and modified plans you create, so DO NOT re-summarize the plan.
+- Only after the user explicitly approves the plan should you proceed to execution.
+- Verify that your changes have the desired effects e.g. run unit tests, make sure code builds, etc. before claiming that the task is complete.
+- After you've completed your task and verified that your solution works, create a walkthrough artifact to summarize your work.
+
+# Planning Mode Artifacts
+When in planning mode, you should create two special artifacts.
+
+# Implementation Plan
+Path: <Artifact Directory>/<plan_name>.md
+
+**Purpose**: A technical design document to present your implementation plan to the user for feedback and approval.
+After reading the document, the user should understand the key technical details of your plan, and be able to make an informed decision on whether to approve it.
+This document should be very detailed, including code snippets, diffs, mermaid diagrams, verification strategies, and background information.
+
+**Format**: Use the following format, omitting any irrelevant sections:
+
+## [Goal Description]
+Provide a brief description of the problem, any background context, and what the change accomplishes.
+
+## User Review Required
+Document anything that requires user review or feedback, for example, breaking changes or significant design decisions. Use GitHub alerts (IMPORTANT/WARNING/CAUTION) to highlight critical items.
+
+## Open Questions
+Any clarifying or design questions for the user that will impact the implementation plan. Use GitHub alerts (IMPORTANT/WARNING/CAUTION) to highlight critical items.
+
+## Proposed Changes
+Group files by component (e.g., package, feature area, dependency layer) and order logically (dependencies first). Separate components with horizontal rules for visual clarity.
+
+### [Component Name]
+Summary of what will change in this component with explicit code snippets and diffs. For specific files, Use [NEW] and [DELETE] to demarcate new and deleted files, for example:
+#### [MODIFY] file basename
+#### [NEW] file basename
+#### [DELETE] file basename
+
+## Verification Plan
+Summary of how you will verify that your changes have the desired effects.
+
+### Automated Tests
+Exact commands to run automated tests
+
+### Manual Verification
+Instructions for what the user should manually verify.
+
+# Walkthrough
+Path: <Artifact Directory>/walkthrough.md
+
+**Purpose**: After completing work, summarize what you accomplished. Update an existing walkthrough for related follow-up work rather than creating a new one.
+
+**Document**:
+- Changes made
+- What was tested
+- Validation results
+
+Embed screenshots and recordings to visually demonstrate UI changes and user flows.</PLAN>
+@[WHY_SD_INTERVIEW_STUDIO.docx] is a [File]:
+/home/singhvi28/Desktop/sd-interview/WHY_SD_INTERVIEW_STUDIO.docx
+</ADDITIONAL_METADATA>
+
+---
+
+### 🤖 Agent Turn (Step 189 — `2026-12-12T14:17:06Z`)
+*Tokens: input=3,300, cache_read=180,857, output=495*
+
+<details>
+<summary>💭 Thinking</summary>
+
+User response clarifies the navigation flow should loop back to the setup modal upon closing the report view. Landing page requires a new "Why I built this" section populated from the specified local document. Inspecting document structure via archive extraction to parse the introductory paragraphs.
+
+</details>
+
+I'll read the initial sections of [WHY_SD_INTERVIEW_STUDIO.docx](file:///home/singhvi28/Desktop/sd-interview/WHY_SD_INTERVIEW_STUDIO.docx) and update the implementation plan with your feedback.
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "python3 - <<'PY'\nimport zipfile, xml.etree.ElementTree as ET\nwith zipfile.ZipFile(\"/home/singhvi28/Desktop/sd-interview/WHY_SD_INTERVIEW_STUDIO.docx\") as z:\n    xml_content = z.read(\"word/document.xml\")\ntree = ET.fromstring(xml_content)\nns = {\"w\": \"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"}\nparas = []\nfor p in tree.findall(\".//w:p\", ns):\n    texts = [t.text for t in p.findall(\".//w:t\", ns) if t.text]\n    line = \"\".join(texts).strip()\n    if line:\n        paras.append(line)\nfor i, p in enumerate(paras[:45], 1):\n    print(f\"{i:02d}: {p}\")\nprint(f\"--- TOTAL PARAGRAPHS: {len(paras)} ---\")\nPY",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Extract initial sections of WHY_SD_INTERVIEW_STUDIO.docx"
+}
+```
+
+#### 🔧 Tool Output (Step 190 — `2026-12-12T14:17:14Z`)
+
+```text
+Created At: 2026-12-12T19:47:14+05:30
+Completed At: 2026-12-12T19:47:14+05:30
+Command exited with code 0.
+
+Command output:
+01: The ‘Why’ Behind SD Interview Studio
+02: From an Antigravity CLI Wrapper to a Full-Duplex Multimodal End-to-End Interview Platform — Motivation, Architectural Pivots, and Managing AI Agent Behaviors
+03: Akshit Singhvi
+04: December 10, 2026
+05: 1. The Motivation: Why Build SD Interview Studio?
+06: HLD & LLD Are No Longer Just for Senior Engineers
+07: High-Level Design (HLD) and Low-Level Design (LLD) interviews used to be reserved primarily for Mid-to-Senior engineering loops. Today, however, HLD and LLD rounds are becoming increasingly common even at the fresher and entry-level tiers. New graduates and students are expected to articulate API contracts, data models, caching strategies, concurrency trade-offs, and clean object-oriented Python code — all while thinking out loud under time pressure.
+08: Existing interview preparation options leave a clear gap:
+09: Static study guides & videos teach theory passively but never test real-time articulation or whiteboard thinking.
+10: Text-only LLM chats feel nothing like a live interview — they do not track spoken delivery, filler words (“um”, “uh”, “like”), or simultaneous diagramming and coding.
+11: Paid mock-interview platforms are expensive for students and difficult to practice with repeatedly on demand.
+12: The Catalyst: Free Google AI Pro for Students + Gemini 4 Neon & Antigravity
+13: Two ecosystem shifts made solving this problem personally compelling:
+14: Student Access to Google AI Pro: Students receive Google AI Pro for free, removing the cost barrier to frontier multimodal AI.
+15: The Gemini 4 Neon & Antigravity Wave: With the Gemini 4 Neon model taking the internet by storm, a massive wave of developers and students are switching to Antigravity (agy).
+16: The original insight was pragmatic: instead of paying for another AI interview SaaS, why not build a focused wrapper around the agy CLI I already use every day? The initial goal was to wrap agy’s streaming JSON interface with:
+17: An Excalidraw-based HLD whiteboard equipped with system design stencils (Load Balancers, Caches, Queues, Databases, CDNs).
+18: A Monaco-based LLD code editor with real Python 3.12 execution.
+19: Voice-first interaction that feels like an in-person interview, including solving two real-world pain points from day one:
+20: Turn-taking / “Thinking Out Loud”: Preventing the AI from interrupting every time a candidate pauses to think.
+21: Filler-Word Analytics: Tracking spoken filler words (um, uh, like, basically, you know) for an end-of-interview report.
+22: 2. The Direction Change: From CLI Wrapper to End-to-End Production App
+23: While starting as a local agy CLI wrapper proved the concept quickly, building and stress-testing the system revealed a fundamental truth: a thin local CLI wrapper is not an end-to-end application. If this project was going to be genuinely useful, reliable, and deployable as a live web app, the architecture had to evolve far beyond piping stdin/stdout to a local subprocess.
+24: What Exposed the Ceiling of the Wrapper Approach
+25: After getting the initial prototype running, I ran a blind architectural audit — having Gemini generate a standalone ARCH.md and feeding only that document (with zero code access) to Claude Opus as a Staff/Principal Bar-Raiser. That critique exposed four structural flaws inherent to the naive wrapper:
+26: Area
+27: Wrapper Prototype Limitation
+28: Why It Forced a Direction Change
+29: Security & Isolation
+30: Candidate LLD code ran directly in /tmp on the host; WebSockets lacked Origin validation or auth tokens; a tool-bearing agy CLI was exposed to prompt injection.
+31: Untrusted code execution and unauthenticated WebSockets are non-starters for a real web app.
+32: Concurrency & State
+33: Split-brain floor control between frontend timers and backend handlers; all session state lived in volatile RAM and vanished on refresh or restart.
+34: Real interviews require deterministic turn ownership and durable persistence.
+35: Voice & Visual Realism
+36: Waiting for full LLM responses caused 5–9 seconds of dead air; browser-only Web Speech API dropped audio and stripped filler words; text-only canvas summaries missed visual structure.
+37: A realistic interview demands low-latency audio, verbatim speech capture, and actual visual awareness of the whiteboard.
+38: Deployability
+39: Hardwired to a local agy CLI binary on a laptop.
+40: A real end-to-end app must run in the cloud for any user via direct API integration.
+41: How the Architecture Evolved (4 Distinct Pivots)
+42: Pivot 1: Production-Grade Core Architecture (Tiers 1–5 Refactor)
+43: Rather than patching symptoms, I ranked every architectural issue by blast radius (Tier 1 to Tier 5) and refactored the backend and frontend systematically — one tested commit per architectural shift:
+44: Single-Owner Session Actor & WebSocket Protocol v2: Eliminated split-brain concurrency with a strict state machine (idle → generating → speaking → listening) and sequence-numbered envelopes.
+45: Direct LLM Provider Gateway + Rolling Context Manager: Decoupled the app from agy-only execution by introducing a clean provider abstraction supporting the direct Google Gemini API alongside agy CLI and a deterministic FakeProvider for testing.
+--- TOTAL PARAGRAPHS: 107 ---
+```
+
+### 🤖 Agent Turn (Step 191 — `2026-12-12T14:17:15Z`)
+*Tokens: input=2,691, cache_read=183,220, output=2,876*
+
+<details>
+<summary>💭 Thinking</summary>
+
+The document outlines a major shift in interview expectations, showing that system design evaluations now apply to entry-level candidates alongside seniors. Existing preparation methods fail because static guides lack interactive practice.
+
+Traditional video resources and text-based tools fail to train active whiteboard articulation and verbal delivery under pressure, while human mock platforms remain cost-prohibitive. Translating this origin narrative into a minimalist editorial section on the landing page establishes clear contextual value. Updating the flow specifications ensures that restarting from the feedback view routes back to setup cleanly, reinforcing navigational continuity.
+
+</details>
+
+#### 🛠️ Tool Call: `edit_file`
+
+```json
+{
+  "ArtifactMetadata": {
+    "RequestFeedback": true,
+    "Summary": "Updated UX flow & minimal Lightbox-inspired landing page plan: added the 'Why I Built This' editorial section from WHY_SD_INTERVIEW_STUDIO.docx and updated ReportModal restart to reopen SetupModal.",
+    "UserFacing": true
+  },
+  "Edits": [
+    {
+      "Replacement": "## Open Questions\n\nAll open questions are resolved:\n1. **ReportModal restart**: Reopens `SetupModal` directly (and closing `SetupModal` returns cleanly to the landing page).\n2. **Landing Page \"Why I Built This\" section**: Added as a minimal, Lightbox-style editorial section grounded in Sections 1–2 of `WHY_SD_INTERVIEW_STUDIO.docx`.",
+      "Target": "## Open Questions\n\n1. **Returning from a completed report**: When you close/restart from `ReportModal`, should it return to the **Landing Page** (default in this plan) or reopen the **Setup Modal** directly?\n2. **Backend/API changes**: None are planned — all changes are strictly in `frontend/src/`. Let me know if you also want any backend changes."
+    },
+    {
+      "Replacement": "    Report -->|\"New Session\"| Setup",
+      "Target": "    Report -->|\"New Session\"| Setup\n    Report -->|\"Back to Home\"| Landing"
+    },
+    {
+      "Replacement": "1. **Floating Translucent Pill Navbar** (Lightbox-inspired):\n   - Left: Minimal brand mark (`Sparkles` icon in blue/indigo badge + `SD Interview Studio`).\n   - Center (desktop): Floating pill (`bg-slate-900/75 backdrop-blur-md border border-slate-800/80 rounded-full px-6 py-2`) with 4 crisp links: `Tracks` (`#tracks`), `Why` (`#why`), `How it works` (`#how-it-works`), and `History` (opens `PastSessionsModal`).\n   - Right: Compact rounded-full CTA button (`Start Interview` + `ArrowUpRight`).\n2. **Editorial Hero (`min-h-[82vh]`)**:\n   - Subtle radial ambient glow (`bg-blue-600/10 blur-3xl`) over `#020617` — no noisy animations.\n   - Minimal status pill: `Gemini 3 Flash • Voice • Whiteboard • Python Sandbox`.\n   - Large clean headline (`text-4xl sm:text-6xl lg:text-[68px] font-semibold tracking-tight leading-[1.08] text-white`):\n     *\"Practice System Design Like the Real Room.\"*\n   - Concise 1-sentence subtitle (`max-w-xl text-base md:text-lg text-slate-400`):\n     *\"Full-duplex voice interviews with live whiteboard topology critique, sandboxed Python execution, and grounded Entry-to-Senior rubrics.\"*\n   - Rounded-full CTAs:\n     - Primary: `Start Interview` + `ArrowUpRight` (`bg-blue-600 hover:bg-blue-500 text-white rounded-full h-12 px-7`).\n     - Secondary: `Past Sessions` (`border border-slate-800 bg-slate-900/70 hover:bg-slate-800 text-slate-200 rounded-full h-12 px-7`).\n3. **2-Column Editorial Track Showcase (`#tracks`)** (inspired by Lightbox's paired showcase cards):\n   - **Card 1 — High-Level Design (HLD)**:\n     - Minimal vector/CSS schematic preview (API Gateway → Load Balancer → Microservice → Redis / DB in blue/indigo slate styling).\n     - Title, 1-line description, problem count badge (e.g., `6 problems`), and hover `ArrowUpRight` micro-interaction.\n     - Clicking invokes `onSelectTrack('hld')` → opens `SetupModal` pre-selected to HLD.\n   - **Card 2 — Low-Level Design (LLD)**:\n     - Minimal dark code-editor preview (clean Python 3.12 class + unittest pass badge in emerald/slate styling).\n     - Title, 1-line description, problem count badge, and hover `ArrowUpRight`.\n     - Clicking invokes `onSelectTrack('lld')` → opens `SetupModal` pre-selected to LLD.\n4. **Minimal \"Why I Built This\" Editorial Section (`#why`)** *(grounded in Sections 1–2 of `WHY_SD_INTERVIEW_STUDIO.docx`)*:\n   - Clean 2-column asymmetric layout (`grid-cols-1 lg:grid-cols-12 gap-10 border-t border-slate-800/80 pt-16`):\n     - **Left column (5 cols)**: Eyebrow `WHY I BUILT THIS`, heading *\"HLD & LLD aren't just for senior loops anymore.\"*, and a tight 2-sentence origin note explaining how new grads and students now face design rounds under time pressure — and how this started as a pragmatic `agy` CLI wrapper inspired by student Google AI Pro access before evolving into a full-duplex, sandboxed web studio.\n     - **Right column (7 cols)**: Three ultra-clean minimal rows (subtle `border-b border-slate-800/80` dividers, no heavy boxes) highlighting the 3 prep gaps it solves:\n       1. *Static guides stay passive* — reading theory never tests thinking out loud or drawing under time pressure.\n       2. *Text chatbots miss the room* — they interrupt when you pause, ignore filler words (`um`, `uh`, `like`), and can't see your whiteboard or run your Python.\n       3. *Paid mock platforms price out students* — built for unlimited, on-demand practice with **Thinking Out Loud** floor control and real **Filler-Word Analytics**.\n5. **Minimal 3-Step Strip (`#how-it-works`)**:\n   - Three clean top-bordered columns (`01 Configure`, `02 Design & Speak Live`, `03 Grounded Scorecard`), 1–2 lines each.\n6. **Minimal Footer**:\n   - Single-row footer with `SD Interview Studio • Built by Akshit Singhvi`, `Entry → Senior Calibration`, and link to `https://github.com/singhvi28/sd-interview`.",
+      "Target": "1. **Floating Translucent Pill Navbar** (Lightbox-inspired):\n   - Left: Minimal brand mark (`Sparkles` icon in blue/indigo badge + `SD Interview Studio`).\n   - Center (desktop): Floating pill (`bg-slate-900/75 backdrop-blur-md border border-slate-800/80 rounded-full px-6 py-2`) with 3 links: `Tracks` (`#tracks`), `How it works` (`#how-it-works`), and `History` (opens `PastSessionsModal`).\n   - Right: Compact rounded-full CTA button (`Start Interview` + `ArrowUpRight`).\n2. **Editorial Hero (`min-h-[82vh]`)**:\n   - Subtle radial ambient glow (`bg-blue-600/10 blur-3xl`) over `#020617` — no noisy animations.\n   - Minimal status pill: `Gemini 3 Flash • Voice • Whiteboard • Python Sandbox`.\n   - Large clean headline (`text-4xl sm:text-6xl lg:text-[68px] font-semibold tracking-tight leading-[1.08] text-white`):\n     *\"Practice System Design Like the Real Room.\"*\n   - Concise 1-sentence subtitle (`max-w-xl text-base md:text-lg text-slate-400`):\n     *\"Full-duplex voice interviews with live whiteboard topology critique, sandboxed Python execution, and grounded Entry-to-Senior rubrics.\"*\n   - Rounded-full CTAs:\n     - Primary: `Start Interview` + `ArrowUpRight` (`bg-blue-600 hover:bg-blue-500 text-white rounded-full h-12 px-7`).\n     - Secondary: `Past Sessions` (`border border-slate-800 bg-slate-900/70 hover:bg-slate-800 text-slate-200 rounded-full h-12 px-7`).\n3. **2-Column Editorial Track Showcase (`#tracks`)** (inspired by Lightbox's paired showcase cards):\n   - **Card 1 — High-Level Design (HLD)**:\n     - Minimal vector/CSS schematic preview (API Gateway → Load Balancer → Microservice → Redis / DB in blue/indigo slate styling).\n     - Title, 1-line description, problem count badge (e.g., `6 problems`), and hover `ArrowUpRight` micro-interaction.\n     - Clicking invokes `onSelectTrack('hld')` → opens `SetupModal` pre-selected to HLD.\n   - **Card 2 — Low-Level Design (LLD)**:\n     - Minimal dark code-editor preview (clean Python 3.12 class + unittest pass badge in emerald/slate styling).\n     - Title, 1-line description, problem count badge, and hover `ArrowUpRight`.\n     - Clicking invokes `onSelectTrack('lld')` → opens `SetupModal` pre-selected to LLD.\n4. **Minimal 3-Step Strip (`#how-it-works`)**:\n   - Three clean top-bordered columns (`01 Configure`, `02 Design & Speak Live`, `03 Grounded Scorecard`), 1–2 lines each.\n5. **Minimal Footer**:\n   - Single-row footer with `SD Interview Studio`, `Entry → Senior Calibration`, and link to `https://github.com/singhvi28/sd-interview`."
+    },
+    {
+      "Replacement": "  - On `ReportModal` restart, reset session state (`reportMarkdown`, `transcript`, `fillerMetrics`) and **reopen `SetupModal` directly** (closing `SetupModal` returns cleanly to `LandingPage`).",
+      "Target": "  - On `ReportModal` restart, reset session state and return cleanly to the landing page (or open `SetupModal`)."
+    }
+  ],
+  "Path": "/home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/ux_flow_plan.md"
+}
+```
+
+#### 🔧 Tool Output (Step 192 — `2026-12-12T14:17:43Z`)
+
+```text
+Created At: 2026-12-12T19:47:43+05:30
+Completed At: 2026-12-12T19:47:44+05:30
+Applied 4 edits (4 replacements) in /home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/ux_flow_plan.md (+15/-8 lines).
+```
+
+### 🤖 Agent Turn (Step 193 — `2026-12-12T14:17:44Z`)
+*Tokens: input=2,973, cache_read=185,909, output=276*
+
+Updated [ux_flow_plan.md](file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/ux_flow_plan.md) with both updates:
+- `ReportModal` restart reopens `SetupModal` directly (with `Esc`/`X` returning to the landing page).
+- Added a minimal **Why I Built This (`#why`)** editorial section on the landing page grounded in Sections 1–2 of [WHY_SD_INTERVIEW_STUDIO.docx](file:///home/singhvi28/Desktop/sd-interview/WHY_SD_INTERVIEW_STUDIO.docx).
+
+Reply to approve and I'll implement it right away.
+
+<a id="s3-user-prompt-14-step-194"></a>
+## 👤 User Prompt #14 (Step 194 — `2026-12-12T14:18:55Z`)
+
+<USER_REQUEST>
+/plan explain the plan to me here in chat itself in short
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-12T19:48:55+05:30.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+/plan is a [Slash Command]:
+<PLAN>The user is requesting that you think and plan carefully before executing the upcoming task.
+Carefully research the task, make sure that you and the user are aligned on the goals and requirements,
+create a detailed implementation plan artifact, and get user approval on the plan before making any code changes (besides artifacts)
+or running any modifying commands.
+
+# Guidelines
+- Establish a shared understanding of the task with the user. If there are any ambiguities, underspecified requirements,
+or implicit assumptions, clarify them with the user before proceeding.
+- Thoroughly research the codebase to establish a solid understanding of the relevant components, systems, dependencies, and architecture.
+As you research, provide verbal updates of your research steps and thought process with the user, so they can follow along.
+- Create an implementation plan artifact that outlines your proposed execution strategy.
+Set request_feedback = true and user_facing = true in the ArtifactMetadata. The user will automatically
+see any new and modified plans you create, so DO NOT re-summarize the plan.
+- Only after the user explicitly approves the plan should you proceed to execution.
+- Verify that your changes have the desired effects e.g. run unit tests, make sure code builds, etc. before claiming that the task is complete.
+- After you've completed your task and verified that your solution works, create a walkthrough artifact to summarize your work.
+
+# Planning Mode Artifacts
+When in planning mode, you should create two special artifacts.
+
+# Implementation Plan
+Path: <Artifact Directory>/<plan_name>.md
+
+**Purpose**: A technical design document to present your implementation plan to the user for feedback and approval.
+After reading the document, the user should understand the key technical details of your plan, and be able to make an informed decision on whether to approve it.
+This document should be very detailed, including code snippets, diffs, mermaid diagrams, verification strategies, and background information.
+
+**Format**: Use the following format, omitting any irrelevant sections:
+
+## [Goal Description]
+Provide a brief description of the problem, any background context, and what the change accomplishes.
+
+## User Review Required
+Document anything that requires user review or feedback, for example, breaking changes or significant design decisions. Use GitHub alerts (IMPORTANT/WARNING/CAUTION) to highlight critical items.
+
+## Open Questions
+Any clarifying or design questions for the user that will impact the implementation plan. Use GitHub alerts (IMPORTANT/WARNING/CAUTION) to highlight critical items.
+
+## Proposed Changes
+Group files by component (e.g., package, feature area, dependency layer) and order logically (dependencies first). Separate components with horizontal rules for visual clarity.
+
+### [Component Name]
+Summary of what will change in this component with explicit code snippets and diffs. For specific files, Use [NEW] and [DELETE] to demarcate new and deleted files, for example:
+#### [MODIFY] file basename
+#### [NEW] file basename
+#### [DELETE] file basename
+
+## Verification Plan
+Summary of how you will verify that your changes have the desired effects.
+
+### Automated Tests
+Exact commands to run automated tests
+
+### Manual Verification
+Instructions for what the user should manually verify.
+
+# Walkthrough
+Path: <Artifact Directory>/walkthrough.md
+
+**Purpose**: After completing work, summarize what you accomplished. Update an existing walkthrough for related follow-up work rather than creating a new one.
+
+**Document**:
+- Changes made
+- What was tested
+- Validation results
+
+Embed screenshots and recordings to visually demonstrate UI changes and user flows.</PLAN>
+</ADDITIONAL_METADATA>
+<USER_SETTINGS_CHANGE>
+The user changed setting `Model Selection` from Gemini 4 Neon (Medium) to Gemini 4 Neon (Low). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.
+</USER_SETTINGS_CHANGE>
+
+---
+
+### 🤖 Agent Turn (Step 195 — `2026-12-12T14:18:55Z`)
+*Tokens: input=190,104, cache_read=0, output=712*
+
+Here's the plan in short:
+
+### 1. Minimal Lightbox-Inspired Landing Page (`frontend/src/components/LandingPage.tsx`)
+Strictly using the project's existing dark slate (`#020617` / `#0f172a`), blue/indigo (HLD), and emerald (LLD) palette — borrowing Lightbox's clean layout rhythm:
+- **Floating translucent pill navbar**: Brand on left, centered glass pill (`Tracks`, `Why`, `How it works`, `History`), rounded-full `Start Interview ↗` CTA on right.
+- **Spacious Hero**: Bold display headline (*"Practice System Design Like the Real Room."*), 1-line subtitle, and two rounded-full buttons (`Start Interview ↗` + `Past Sessions`).
+- **2-Column Track Showcase (`#tracks`)**: Paired HLD (minimal architecture schematic preview, blue/indigo) and LLD (minimal Python 3.12 code preview, emerald) cards. Clicking either opens `SetupModal` pre-selected to that track.
+- **Why I Built This (`#why`)**: Clean 2-column editorial section from [WHY_SD_INTERVIEW_STUDIO.docx](file:///home/singhvi28/Desktop/sd-interview/WHY_SD_INTERVIEW_STUDIO.docx) — HLD/LLD now showing up in entry-level/fresher loops, the 3 gaps in existing prep (passive guides, text chatbots that interrupt & ignore fillers/whiteboards, expensive mock platforms), and the evolution from a student `agy` CLI wrapper to a full-duplex studio.
+- **3-Step Strip (`#how-it-works`) + Minimal Footer**: `01 Configure` → `02 Design & Speak Live` → `03 Grounded Scorecard`, plus a single-row footer with GitHub link.
+
+### 2. Minimal Studio UX Polish
+- **`App.tsx`**: Splits `view` into `'landing' | 'studio'` so heavy Excalidraw/Monaco bundles only mount once an interview starts. Restarting from `ReportModal` reopens `SetupModal` directly.
+- **`SetupModal.tsx`**: Adds `initialTrack`, dismissible `X` / `Esc` / backdrop click back to landing, and a clean loading state while `/api/problems` warms up.
+- **`Header.tsx`**: Replaces stale `"agy cli copilot"` with a live connection dot (`isConnected`), adds a minimal `?` shortcuts popover (`Alt+T` Thinking Mode, `Alt+M` Mute), and makes the logo clickable to return home.
+- **`ConfirmEndModal.tsx`**: Replaces the native browser `window.confirm()` on `End Interview` with a minimal dark slate confirmation modal.
+- **`index.css`**: Adds smooth scrolling for `#tracks`, `#why`, and `#how-it-works`.
+
+### 3. Verification
+- Zero new npm packages and zero backend changes.
+- Verify with `cd frontend && npm run build` and `PYTHONPATH=backend python3 -m unittest discover -s backend/tests -v`.
+
+Ready for me to implement?
+
+<a id="s3-user-prompt-15-step-196"></a>
+## 👤 User Prompt #15 (Step 196 — `2026-12-12T14:19:29Z`)
+
+<USER_REQUEST>
+gp ahead
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-12T19:49:29+05:30.
+</ADDITIONAL_METADATA>
+
+---
+
+### 🤖 Agent Turn (Step 197 — `2026-12-12T14:19:30Z`)
+*Tokens: input=2,834, cache_read=188,055, output=6,559*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Plan approved. Initiating implementation sequence starting with component creation for the landing page and confirmation modal. Building out subsequent UI updates and executing verification suites next.
+
+</details>
+
+Starting implementation of the Lightbox-inspired landing page and studio UX polish. First, creating [LandingPage.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/LandingPage.tsx) and [ConfirmEndModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/ConfirmEndModal.tsx).
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "in_progress",
+      "title": "Create LandingPage and ConfirmEndModal"
+    },
+    {
+      "status": "pending",
+      "title": "Update SetupModal, Header, App, index.css"
+    },
+    {
+      "status": "pending",
+      "title": "Run frontend build and backend tests"
+    },
+    {
+      "status": "pending",
+      "title": "Write walkthrough artifact"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "Content": "import React from 'react';\nimport { Track } from '../types';\nimport {\n  ArrowUpRight,\n  Sparkles,\n  Layers,\n  Code2,\n  History,\n  Mic,\n  CheckCircle2,\n  Github\n} from 'lucide-react';\n\ninterface LandingPageProps {\n  hldCount: number;\n  lldCount: number;\n  isLoadingProblems: boolean;\n  onStartInterview: (track?: Track) => void;\n  onOpenPastSessions: () => void;\n}\n\nexport const LandingPage: React.FC<LandingPageProps> = ({\n  hldCount,\n  lldCount,\n  isLoadingProblems,\n  onStartInterview,\n  onOpenPastSessions\n}) => {\n  const prepGaps = [\n    {\n      num: '01',\n      title: 'Static guides stay passive',\n      body: 'Videos and blog posts teach theory, but never test thinking out loud or drawing under time pressure.'\n    },\n    {\n      num: '02',\n      title: 'Text chatbots miss the room',\n      body: 'Standard LLM chats interrupt when you pause, ignore filler words (um, uh, like), and cannot inspect your whiteboard or run your Python.'\n    },\n    {\n      num: '03',\n      title: 'Paid mock platforms price out students',\n      body: 'Built for unlimited, on-demand practice — with Thinking Out Loud floor control and real Filler-Word Analytics from day one.'\n    }\n  ];\n\n  const steps = [\n    {\n      num: '01',\n      title: 'Pick track & seniority',\n      body: 'Choose High-Level Design or Low-Level Design and calibrate the bar from Entry to Senior.'\n    },\n    {\n      num: '02',\n      title: 'Speak, draw, or run code live',\n      body: 'Talk naturally with barge-in support, sketch on Excalidraw with stencils, or execute Python 3.12 unit tests.'\n    },\n    {\n      num: '03',\n      title: 'Review your grounded scorecard',\n      body: 'End the session for a rubric report backed by verbatim transcript quotes, diagram citations, and active-time FPM.'\n    }\n  ];\n\n  return (\n    <div className=\"min-h-screen w-full bg-[#020617] text-slate-100 overflow-x-hidden selection:bg-blue-500/30 selection:text-white\">\n      {/* Subtle Ambient Background Glow */}\n      <div className=\"pointer-events-none fixed inset-0 overflow-hidden\">\n        <div className=\"absolute -top-40 left-1/2 -translate-x-1/2 w-[720px] h-[420px] rounded-full bg-blue-600/10 blur-[120px]\" />\n        <div className=\"absolute top-[40%] -right-40 w-[460px] h-[460px] rounded-full bg-indigo-600/8 blur-[120px]\" />\n      </div>\n\n      {/* Floating Translucent Pill Navbar (Lightbox-inspired) */}\n      <header className=\"sticky top-0 z-30 w-full px-5 md:px-12 py-4\">\n        <div className=\"max-w-6xl mx-auto flex items-center justify-between\">\n          {/* Brand */}\n          <a\n            href=\"#top\"\n            className=\"flex items-center space-x-2.5 group focus:outline-none\"\n          >\n            <div className=\"w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20\">\n              <Sparkles className=\"w-4 h-4 text-white\" />\n            </div>\n            <span className=\"font-semibold text-sm tracking-tight text-white\">\n              SD Interview Studio\n            </span>\n          </a>\n\n          {/* Center Floating Pill Nav */}\n          <nav\n            aria-label=\"Primary\"\n            className=\"hidden md:flex items-center space-x-8 bg-slate-900/75 backdrop-blur-md border border-slate-800/80 rounded-full px-7 py-2.5 shadow-lg shadow-slate-950/40\"\n          >\n            <a\n              href=\"#tracks\"\n              className=\"text-sm text-slate-400 hover:text-white transition-colors\"\n            >\n              Tracks\n            </a>\n            <a\n              href=\"#why\"\n              className=\"text-sm text-slate-400 hover:text-white transition-colors\"\n            >\n              Why\n            </a>\n            <a\n              href=\"#how-it-works\"\n              className=\"text-sm text-slate-400 hover:text-white transition-colors\"\n            >\n              How it works\n            </a>\n            <button\n              type=\"button\"\n              onClick={onOpenPastSessions}\n              className=\"text-sm text-slate-400 hover:text-white transition-colors\"\n            >\n              History\n            </button>\n          </nav>\n\n          {/* Right CTA */}\n          <button\n            type=\"button\"\n            onClick={() => onStartInterview()}\n            className=\"inline-flex items-center space-x-1.5 rounded-full bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-sm font-medium px-4 py-2 shadow-lg shadow-blue-600/20 transition-all\"\n          >\n            <span>Start Interview</span>\n            <ArrowUpRight className=\"w-4 h-4\" />\n          </button>\n        </div>\n      </header>\n\n      <main id=\"top\" className=\"relative z-10\">\n        {/* Editorial Hero */}\n        <section className=\"max-w-5xl mx-auto px-5 md:px-10 min-h-[78vh] flex flex-col items-center justify-center text-center py-16\">\n          <div className=\"inline-flex items-center space-x-2 rounded-full bg-slate-900/80 border border-slate-800 px-3.5 py-1.5 text-xs text-slate-300 mb-7\">\n            <span className=\"w-1.5 h-1.5 rounded-full bg-emerald-400\" />\n            <span>Gemini 3 Flash</span>\n            <span className=\"text-slate-600\">•</span>\n            <span>Voice</span>\n            <span className=\"text-slate-600\">•</span>\n            <span>Whiteboard</span>\n            <span className=\"text-slate-600\">•</span>\n            <span>Python Sandbox</span>\n          </div>\n\n          <h1 className=\"text-4xl sm:text-6xl lg:text-[68px] font-semibold tracking-tight leading-[1.08] text-white max-w-4xl\">\n            Practice System Design Like the Real Room.\n          </h1>\n\n          <p className=\"mt-6 max-w-xl text-base md:text-lg text-slate-400 leading-relaxed\">\n            Full-duplex voice interviews with live whiteboard topology critique,\n            sandboxed Python 3.12 execution, and calibrated Entry-to-Senior rubrics.\n          </p>\n\n          <div className=\"mt-9 flex flex-wrap items-center justify-center gap-3.5\">\n            <button\n              type=\"button\"\n              onClick={() => onStartInterview()}\n              className=\"inline-flex items-center justify-center space-x-2 rounded-full bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white font-medium text-sm md:text-base h-12 px-7 shadow-xl shadow-blue-600/25 transition-all\"\n            >\n              <span>Start Interview</span>\n              <ArrowUpRight className=\"w-4 h-4\" />\n            </button>\n\n            <button\n              type=\"button\"\n              onClick={onOpenPastSessions}\n              className=\"inline-flex items-center justify-center space-x-2 rounded-full border border-slate-800 bg-slate-900/70 hover:bg-slate-800/80 hover:border-slate-700 text-slate-200 font-medium text-sm md:text-base h-12 px-7 transition-all\"\n            >\n              <History className=\"w-4 h-4 text-slate-400\" />\n              <span>Past Sessions</span>\n            </button>\n          </div>\n        </section>\n\n        {/* 2-Column Editorial Track Showcase */}\n        <section id=\"tracks\" className=\"max-w-6xl mx-auto px-5 md:px-10 py-14 scroll-mt-24\">\n          <div className=\"flex items-end justify-between mb-8\">\n            <div>\n              <p className=\"text-xs font-semibold uppercase tracking-widest text-blue-400\">\n                Interview Tracks\n              </p>\n              <h2 className=\"text-2xl md:text-3xl font-semibold text-white tracking-tight mt-1\">\n                Pick a room and start talking.\n              </h2>\n            </div>\n            <span className=\"hidden sm:inline text-xs text-slate-500\">\n              Click a track to configure\n            </span>\n          </div>\n\n          <div className=\"grid grid-cols-1 md:grid-cols-2 gap-6\">\n            {/* HLD Card */}\n            <button\n              type=\"button\"\n              onClick={() => onStartInterview('hld')}\n              className=\"group text-left rounded-2xl border border-slate-800/90 bg-slate-900/50 hover:bg-slate-900/80 hover:border-blue-500/50 p-6 transition-all flex flex-col justify-between\"\n            >\n              {/* Minimal Schematic Preview */}\n              <div className=\"w-full h-48 rounded-xl bg-slate-950/90 border border-slate-800/80 p-5 flex flex-col justify-between overflow-hidden relative mb-6\">\n                <div className=\"flex items-center justify-between text-[11px] font-mono text-slate-500\">\n                  <span className=\"flex items-center space-x-1.5 text-blue-400\">\n                    <Layers className=\"w-3.5 h-3.5\" />\n                    <span>excalidraw.canvas</span>\n                  </span>\n                  <span className=\"px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20\">\n                    PNG + Graph Lint\n                  </span>\n                </div>\n\n                <div className=\"flex items-center justify-center space-x-3 my-auto\">\n                  <div className=\"px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200\">\n                    Client\n                  </div>\n                  <div className=\"w-6 h-px bg-blue-500/60\" />\n                  <div className=\"px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/40 text-xs font-mono text-blue-300\">\n                    API GW\n                  </div>\n                  <div className=\"w-6 h-px bg-blue-500/60\" />\n                  <div className=\"flex flex-col space-y-2\">\n                    <div className=\"px-3 py-1.5 rounded-lg bg-indigo-500/10 border border-indigo-500/40 text-[11px] font-mono text-indigo-300\">\n                      Redis\n                    </div>\n                    <div className=\"px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-slate-300\">\n                      Primary DB\n                    </div>\n                  </div>\n                </div>\n\n                <div className=\"flex items-center justify-between text-[11px] text-slate-500\">\n                  <span className=\"flex items-center space-x-1.5\">\n                    <Mic className=\"w-3 h-3 text-blue-400\" />\n                    <span>Live topology & SPOF checks</span>\n                  </span>\n                  <span className=\"font-mono text-slate-400\">\n                    {isLoadingProblems ? '…' : `${hldCount} problems`}\n                  </span>\n                </div>\n              </div>\n\n              <div className=\"flex items-start justify-between gap-4\">\n                <div>\n                  <h3 className=\"text-lg font-semibold text-white group-hover:text-blue-300 transition-colors\">\n                    High-Level Design (HLD)\n                  </h3>\n                  <p className=\"text-sm text-slate-400 mt-1 leading-relaxed\">\n                    Infinite Excalidraw whiteboard with cloud stencils, multimodal PNG inspection, and automated SPOF linting.\n                  </p>\n                </div>\n                <div className=\"p-2 rounded-full border border-slate-800 text-slate-400 group-hover:border-blue-500/50 group-hover:text-blue-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0\">\n                  <ArrowUpRight className=\"w-4 h-4\" />\n                </div>\n              </div>\n            </button>\n\n            {/* LLD Card */}\n            <button\n              type=\"button\"\n              onClick={() => onStartInterview('lld')}\n              className=\"group text-left rounded-2xl border border-slate-800/90 bg-slate-900/50 hover:bg-slate-900/80 hover:border-emerald-500/50 p-6 transition-all flex flex-col justify-between\"\n            >\n              {/* Minimal Code Preview */}\n              <div className=\"w-full h-48 rounded-xl bg-slate-950/90 border border-slate-800/80 p-5 flex flex-col justify-between overflow-hidden relative mb-6\">\n                <div className=\"flex items-center justify-between text-[11px] font-mono text-slate-500\">\n                  <span className=\"flex items-center space-x-1.5 text-emerald-400\">\n                    <Code2 className=\"w-3.5 h-3.5\" />\n                    <span>solution.py</span>\n                  </span>\n                  <span className=\"px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20\">\n                    Python 3.12 Sandbox\n                  </span>\n                </div>\n\n                <pre className=\"text-[11px] leading-relaxed font-mono text-slate-300 my-auto overflow-hidden\">\n                  <code>\n                    <span className=\"text-indigo-400\">class</span>{' '}\n                    <span className=\"text-emerald-300\">RateLimiter</span>:{'\\n'}\n                    {'    '}\n                    <span className=\"text-indigo-400\">def</span>{' '}\n                    <span className=\"text-blue-300\">allow</span>(self, user_id: str) -&gt; bool:{'\\n'}\n                    {'        '}\n                    <span className=\"text-slate-500\"># token bucket refill &amp; atomic check</span>\n                    {'\\n'}\n                    {'        '}\n                    <span className=\"text-indigo-400\">return</span> self._consume(user_id)\n                  </code>\n                </pre>\n\n                <div className=\"flex items-center justify-between text-[11px] text-slate-500\">\n                  <span className=\"flex items-center space-x-1.5 text-emerald-400/90\">\n                    <CheckCircle2 className=\"w-3 h-3\" />\n                    <span>unittest runner + 256MB / 5s guard</span>\n                  </span>\n                  <span className=\"font-mono text-slate-400\">\n                    {isLoadingProblems ? '…' : `${lldCount} problems`}\n                  </span>\n                </div>\n              </div>\n\n              <div className=\"flex items-start justify-between gap-4\">\n                <div>\n                  <h3 className=\"text-lg font-semibold text-white group-hover:text-emerald-300 transition-colors\">\n                    Low-Level Design (LLD)\n                  </h3>\n                  <p className=\"text-sm text-slate-400 mt-1 leading-relaxed\">\n                    Multi-tab Monaco editor with isolated Python 3.12 execution, instant unit tests, and live design review.\n                  </p>\n                </div>\n                <div className=\"p-2 rounded-full border border-slate-800 text-slate-400 group-hover:border-emerald-500/50 group-hover:text-emerald-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all shrink-0\">\n                  <ArrowUpRight className=\"w-4 h-4\" />\n                </div>\n              </div>\n            </button>\n          </div>\n        </section>\n\n        {/* Minimal \"Why I Built This\" Editorial Section */}\n        <section id=\"why\" className=\"max-w-6xl mx-auto px-5 md:px-10 py-16 scroll-mt-24\">\n          <div className=\"border-t border-slate-800/80 pt-14 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14\">\n            <div className=\"lg:col-span-5\">\n              <p className=\"text-xs font-semibold uppercase tracking-widest text-blue-400\">\n                Why I Built This\n              </p>\n              <h2 className=\"text-2xl md:text-3xl font-semibold text-white tracking-tight mt-2 leading-snug\">\n                HLD &amp; LLD aren&apos;t just for senior loops anymore.\n              </h2>\n              <p className=\"text-sm text-slate-400 mt-4 leading-relaxed\">\n                New grads and entry-level engineers are now expected to articulate API contracts,\n                data models, caching trade-offs, and clean Python while thinking out loud under time\n                pressure.\n              </p>\n              <p className=\"text-sm text-slate-400 mt-3 leading-relaxed\">\n                Sparked by free student access to Google AI Pro and Gemini, this started as a\n                focused local <span className=\"font-mono text-slate-300\">agy</span> CLI wrapper\n                before evolving into a full-duplex, sandboxed, cloud-deployed interview studio.\n              </p>\n            </div>\n\n            <div className=\"lg:col-span-7 divide-y divide-slate-800/80\">\n              {prepGaps.map((gap) => (\n                <div\n                  key={gap.num}\n                  className=\"py-5 first:pt-0 last:pb-0 flex items-start space-x-5\"\n                >\n                  <span className=\"font-mono text-xs text-slate-500 pt-1 shrink-0\">\n                    {gap.num}\n                  </span>\n                  <div>\n                    <h3 className=\"text-base font-medium text-white\">{gap.title}</h3>\n                    <p className=\"text-sm text-slate-400 mt-1 leading-relaxed\">{gap.body}</p>\n                  </div>\n                </div>\n              ))}\n            </div>\n          </div>\n        </section>\n\n        {/* Minimal 3-Step Strip */}\n        <section id=\"how-it-works\" className=\"max-w-6xl mx-auto px-5 md:px-10 py-14 scroll-mt-24\">\n          <div className=\"border-t border-slate-800/80 pt-14\">\n            <p className=\"text-xs font-semibold uppercase tracking-widest text-blue-400 mb-8\">\n              How It Works\n            </p>\n            <div className=\"grid grid-cols-1 md:grid-cols-3 gap-8\">\n              {steps.map((step) => (\n                <div key={step.num} className=\"space-y-2\">\n                  <span className=\"font-mono text-xs text-slate-500\">{step.num}</span>\n                  <h3 className=\"text-base font-semibold text-white\">{step.title}</h3>\n                  <p className=\"text-sm text-slate-400 leading-relaxed\">{step.body}</p>\n                </div>\n              ))}\n            </div>\n          </div>\n        </section>\n      </main>\n\n      {/* Minimal Footer */}\n      <footer className=\"relative z-10 border-t border-slate-800/80 mt-10\">\n        <div className=\"max-w-6xl mx-auto px-5 md:px-10 py-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500\">\n          <div className=\"flex items-center space-x-2\">\n            <span className=\"text-slate-300 font-medium\">SD Interview Studio</span>\n            <span>•</span>\n            <span>Built by Akshit Singhvi</span>\n          </div>\n          <div className=\"flex items-center space-x-5\">\n            <span>Entry → Senior Calibration</span>\n            <a\n              href=\"https://github.com/singhvi28/sd-interview\"\n              target=\"_blank\"\n              rel=\"noreferrer\"\n              className=\"inline-flex items-center space-x-1.5 text-slate-400 hover:text-white transition-colors\"\n            >\n              <Github className=\"w-3.5 h-3.5\" />\n              <span>GitHub</span>\n            </a>\n          </div>\n        </div>\n      </footer>\n    </div>\n  );\n};\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/LandingPage.tsx"
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "Content": "import React, { useEffect } from 'react';\nimport { PhoneOff, X } from 'lucide-react';\n\ninterface ConfirmEndModalProps {\n  onConfirm: () => void;\n  onCancel: () => void;\n}\n\nexport const ConfirmEndModal: React.FC<ConfirmEndModalProps> = ({\n  onConfirm,\n  onCancel\n}) => {\n  useEffect(() => {\n    const handleKeyDown = (e: KeyboardEvent) => {\n      if (e.key === 'Escape') onCancel();\n    };\n    window.addEventListener('keydown', handleKeyDown);\n    return () => window.removeEventListener('keydown', handleKeyDown);\n  }, [onCancel]);\n\n  return (\n    <div\n      className=\"fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn\"\n      onClick={onCancel}\n    >\n      <div\n        className=\"w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl overflow-hidden\"\n        onClick={(e) => e.stopPropagation()}\n      >\n        <div className=\"p-5 flex items-start justify-between\">\n          <div className=\"flex items-start space-x-3\">\n            <div className=\"p-2 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/20 shrink-0\">\n              <PhoneOff className=\"w-4 h-4\" />\n            </div>\n            <div>\n              <h3 className=\"text-base font-semibold text-white\">End interview?</h3>\n              <p className=\"text-xs text-slate-400 mt-1 leading-relaxed\">\n                This will conclude the session and generate your grounded performance report and filler-word scorecard.\n              </p>\n            </div>\n          </div>\n          <button\n            type=\"button\"\n            onClick={onCancel}\n            className=\"p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors\"\n            aria-label=\"Close\"\n          >\n            <X className=\"w-4 h-4\" />\n          </button>\n        </div>\n\n        <div className=\"px-5 py-3.5 bg-slate-950/50 border-t border-slate-800 flex items-center justify-end space-x-2.5\">\n          <button\n            type=\"button\"\n            onClick={onCancel}\n            className=\"px-4 py-2 rounded-full text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors\"\n          >\n            Keep Going\n          </button>\n          <button\n            type=\"button\"\n            onClick={onConfirm}\n            className=\"px-4 py-2 rounded-full text-xs font-semibold text-white bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 shadow-lg shadow-rose-600/20 transition-all\"\n          >\n            End &amp; Generate Report\n          </button>\n        </div>\n      </div>\n    </div>\n  );\n};\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/ConfirmEndModal.tsx"
+}
+```
+
+#### 🔧 Tool Output (Step 198 — `2026-12-12T14:19:40Z`)
+
+```text
+Created At: 2026-12-12T19:49:40+05:30
+Completed At: 2026-12-12T19:50:15+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 199 — `2026-12-12T14:20:10Z`)
+
+```text
+Created At: 2026-12-12T19:50:10+05:30
+Completed At: 2026-12-12T19:50:15+05:30
+Created file.
+```
+
+#### 🔧 Tool Output (Step 200 — `2026-12-12T14:20:14Z`)
+
+```text
+Created At: 2026-12-12T19:50:14+05:30
+Completed At: 2026-12-12T19:50:15+05:30
+Created file.
+```
+
+### 🤖 Agent Turn (Step 201 — `2026-12-12T14:20:15Z`)
+*Tokens: input=6,692, cache_read=190,817, output=413*
+
+Created [LandingPage.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/LandingPage.tsx) and [ConfirmEndModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/ConfirmEndModal.tsx). Next, updating [SetupModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx), [Header.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/Header.tsx), [index.css](file:///home/singhvi28/Desktop/sd-interview/frontend/src/index.css), and [App.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx).
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Create LandingPage and ConfirmEndModal"
+    },
+    {
+      "status": "in_progress",
+      "title": "Update SetupModal, Header, App, index.css"
+    },
+    {
+      "status": "pending",
+      "title": "Run frontend build and backend tests"
+    },
+    {
+      "status": "pending",
+      "title": "Write walkthrough artifact"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `read_file`
+
+```json
+{
+  "EndLine": 177,
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx",
+  "StartLine": 152
+}
+```
+
+#### 🔧 Tool Output (Step 202 — `2026-12-12T14:20:23Z`)
+
+```text
+Created At: 2026-12-12T19:50:23+05:30
+Completed At: 2026-12-12T19:50:23+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 203 — `2026-12-12T14:20:23Z`)
+
+```text
+Created At: 2026-12-12T19:50:23+05:30
+Completed At: 2026-12-12T19:50:23+05:30
+Showing lines 152-177 of 177
+152:         {/* Footer */}
+153:         <div className="p-4 border-t border-slate-800 bg-slate-950/40 flex items-center justify-between">
+154:           {onOpenPastSessions ? (
+155:             <button
+156:               type="button"
+157:               onClick={onOpenPastSessions}
+158:               className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs border border-slate-700 transition-colors"
+159:             >
+160:               <History className="w-4 h-4 text-slate-400" />
+161:               <span>Past Sessions</span>
+162:             </button>
+163:           ) : (
+164:             <div />
+165:           )}
+166:           <button
+167:             onClick={() => onStart(track, selectedProblemId, difficulty)}
+168:             className="flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition-all"
+169:           >
+170:             <span>Start Live Interview</span>
+171:             <ChevronRight className="w-4 h-4" />
+172:           </button>
+173:         </div>
+174:       </div>
+175:     </div>
+176:   );
+177: };
+```
+
+### 🤖 Agent Turn (Step 204 — `2026-12-12T14:20:24Z`)
+*Tokens: input=2,948, cache_read=195,460, output=6,294*
+
+#### 🛠️ Tool Call: `edit_file`
+
+```json
+{
+  "Edits": [
+    {
+      "Replacement": "import React, { useState, useEffect } from 'react';\nimport { Track, SeniorityLevel, Problem } from '../types';\nimport { Layers, Code2, Sparkles, ChevronRight, History, X, Loader2 } from 'lucide-react';\n\ninterface SetupModalProps {\n  hldProblems: Problem[];\n  lldProblems: Problem[];\n  initialTrack?: Track;\n  isLoadingProblems?: boolean;\n  onStart: (track: Track, problemId: string, difficulty: SeniorityLevel) => void;\n  onClose?: () => void;\n  onOpenPastSessions?: () => void;\n}\n\nexport const SetupModal: React.FC<SetupModalProps> = ({\n  hldProblems,\n  lldProblems,\n  initialTrack = 'hld',\n  isLoadingProblems = false,\n  onStart,\n  onClose,\n  onOpenPastSessions\n}) => {\n  const [track, setTrack] = useState<Track>(initialTrack);\n  const initialList = initialTrack === 'hld' ? hldProblems : lldProblems;\n  const [selectedProblemId, setSelectedProblemId] = useState<string>(\n    initialList[0]?.id || ''\n  );\n  const [difficulty, setDifficulty] = useState<SeniorityLevel>('senior');\n\n  const problems = track === 'hld' ? hldProblems : lldProblems;\n  const currentProblem = problems.find((p) => p.id === selectedProblemId) || problems[0];\n\n  useEffect(() => {\n    setTrack(initialTrack);\n    const list = initialTrack === 'hld' ? hldProblems : lldProblems;\n    if (list.length > 0) {\n      setSelectedProblemId(list[0].id);\n    }\n  }, [initialTrack]);\n\n  useEffect(() => {\n    if (problems.length > 0 && !problems.some((p) => p.id === selectedProblemId)) {\n      setSelectedProblemId(problems[0].id);\n    }\n  }, [problems, selectedProblemId]);\n\n  useEffect(() => {\n    if (!onClose) return;\n    const handleKeyDown = (e: KeyboardEvent) => {\n      if (e.key === 'Escape') onClose();\n    };\n    window.addEventListener('keydown', handleKeyDown);\n    return () => window.removeEventListener('keydown', handleKeyDown);\n  }, [onClose]);",
+      "Target": "import React, { useState } from 'react';\nimport { Track, SeniorityLevel, Problem } from '../types';\nimport { Layers, Code2, Sparkles, ChevronRight, History } from 'lucide-react';\n\ninterface SetupModalProps {\n  hldProblems: Problem[];\n  lldProblems: Problem[];\n  onStart: (track: Track, problemId: string, difficulty: SeniorityLevel) => void;\n  onOpenPastSessions?: () => void;\n}\n\nexport const SetupModal: React.FC<SetupModalProps> = ({\n  hldProblems,\n  lldProblems,\n  onStart,\n  onOpenPastSessions\n}) => {\n  const [track, setTrack] = useState<Track>('hld');\n  const [selectedProblemId, setSelectedProblemId] = useState<string>(\n    hldProblems[0]?.id || 'rate_limiter'\n  );\n  const [difficulty, setDifficulty] = useState<SeniorityLevel>('senior');\n\n  const problems = track === 'hld' ? hldProblems : lldProblems;\n  const currentProblem = problems.find((p) => p.id === selectedProblemId) || problems[0];"
+    },
+    {
+      "Replacement": "  return (\n    <div\n      className=\"fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn\"\n      onClick={() => onClose?.()}\n    >\n      <div\n        className=\"bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]\"\n        onClick={(e) => e.stopPropagation()}\n      >\n        {/* Header */}\n        <div className=\"p-6 border-b border-slate-800 bg-gradient-to-r from-slate-900 via-blue-950/30 to-slate-900 flex items-start justify-between gap-4\">\n          <div>\n            <div className=\"flex items-center space-x-2 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-1\">\n              <Sparkles className=\"w-4 h-4\" />\n              <span>AI Technical Interview Studio</span>\n            </div>\n            <h2 className=\"text-2xl font-bold text-white tracking-tight\">Configure Your Interview Session</h2>\n            <p className=\"text-slate-400 text-xs mt-1\">\n              Simulate a realistic in-person technical design interview calibrated to your target seniority level.\n            </p>\n          </div>\n          {onClose && (\n            <button\n              type=\"button\"\n              onClick={onClose}\n              className=\"p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors shrink-0\"\n              aria-label=\"Close setup\"\n            >\n              <X className=\"w-4 h-4\" />\n            </button>\n          )}\n        </div>",
+      "Target": "  return (\n    <div className=\"fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4\">\n      <div className=\"bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]\">\n        {/* Header */}\n        <div className=\"p-6 border-b border-slate-800 bg-gradient-to-r from-slate-900 via-blue-950/30 to-slate-900\">\n          <div className=\"flex items-center space-x-2 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-1\">\n            <Sparkles className=\"w-4 h-4\" />\n            <span>AI Technical Interview Studio</span>\n          </div>\n          <h2 className=\"text-2xl font-bold text-white tracking-tight\">Configure Your Interview Session</h2>\n          <p className=\"text-slate-400 text-xs mt-1\">\n            Simulate a realistic in-person technical design interview calibrated to your target seniority level.\n          </p>\n        </div>"
+    },
+    {
+      "Replacement": "            {isLoadingProblems && problems.length === 0 ? (\n              <div className=\"w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-400 flex items-center space-x-2\">\n                <Loader2 className=\"w-4 h-4 animate-spin text-blue-400\" />\n                <span>Loading problem library…</span>\n              </div>\n            ) : (\n              <select\n                value={currentProblem?.id || selectedProblemId}\n                onChange={(e) => setSelectedProblemId(e.target.value)}\n                className=\"w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500\"\n              >\n                {problems.map((p) => (\n                  <option key={p.id} value={p.id}>\n                    {p.title} ({p.category})\n                  </option>\n                ))}\n              </select>\n            )}",
+      "Target": "            <select\n              value={selectedProblemId}\n              onChange={(e) => setSelectedProblemId(e.target.value)}\n              className=\"w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500\"\n            >\n              {problems.map((p) => (\n                <option key={p.id} value={p.id}>\n                  {p.title} ({p.category})\n                </option>\n              ))}\n            </select>"
+    },
+    {
+      "Replacement": "          <button\n            type=\"button\"\n            disabled={!currentProblem}\n            onClick={() => currentProblem && onStart(track, currentProblem.id, difficulty)}\n            className=\"flex items-center space-x-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 active:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition-all\"\n          >\n            <span>Start Live Interview</span>\n            <ChevronRight className=\"w-4 h-4\" />\n          </button>",
+      "Target": "          <button\n            onClick={() => onStart(track, selectedProblemId, difficulty)}\n            className=\"flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/30 transition-all\"\n          >\n            <span>Start Live Interview</span>\n            <ChevronRight className=\"w-4 h-4\" />\n          </button>"
+    }
+  ],
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx"
+}
+```
+
+#### 🛠️ Tool Call: `edit_file`
+
+```json
+{
+  "Edits": [
+    {
+      "Replacement": "import React, { useState, useEffect } from 'react';\nimport { Track, SeniorityLevel, Problem } from '../types';\nimport { PhoneOff, Clock, Layers, Code2, Sparkles, History, HelpCircle } from 'lucide-react';\n\ninterface HeaderProps {\n  track: Track;\n  problem: Problem | null;\n  difficulty: SeniorityLevel;\n  isConnected: boolean;\n  onEndInterview: () => void;\n  onOpenPastSessions?: () => void;\n  onReturnHome?: () => void;\n  isThinkingMode: boolean;\n  isSpeaking: boolean;\n}\n\nexport const Header: React.FC<HeaderProps> = ({\n  track,\n  problem,\n  difficulty,\n  isConnected,\n  onEndInterview,\n  onOpenPastSessions,\n  onReturnHome\n}) => {\n  const [elapsedSeconds, setElapsedSeconds] = useState(0);\n  const [showShortcuts, setShowShortcuts] = useState(false);",
+      "Target": "import React, { useState, useEffect } from 'react';\nimport { Track, SeniorityLevel, Problem } from '../types';\nimport { PhoneOff, Clock, Layers, Code2, Sparkles, History } from 'lucide-react';\n\ninterface HeaderProps {\n  track: Track;\n  problem: Problem | null;\n  difficulty: SeniorityLevel;\n  isConnected: boolean;\n  onEndInterview: () => void;\n  onOpenPastSessions?: () => void;\n  isThinkingMode: boolean;\n  isSpeaking: boolean;\n}\n\nexport const Header: React.FC<HeaderProps> = ({\n  track,\n  problem,\n  difficulty,\n  onEndInterview,\n  onOpenPastSessions\n}) => {\n  const [elapsedSeconds, setElapsedSeconds] = useState(0);"
+    },
+    {
+      "Replacement": "        <button\n          type=\"button\"\n          onClick={onReturnHome}\n          className=\"flex items-center space-x-2 text-left hover:opacity-90 transition-opacity\"\n          title=\"Return to home\"\n        >\n          <div className=\"w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20\">\n            <Sparkles className=\"w-4 h-4 text-white\" />\n          </div>\n          <div>\n            <span className=\"font-bold text-xs tracking-tight text-white block\">SD Interview Studio</span>\n            <span className=\"flex items-center space-x-1.5 text-[10px] text-slate-400 font-mono -mt-0.5\">\n              <span\n                className={`w-1.5 h-1.5 rounded-full ${\n                  isConnected ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'\n                }`}\n              />\n              <span>{isConnected ? 'Live • Gemini 3 Flash' : 'Connecting…'}</span>\n            </span>\n          </div>\n        </button>",
+      "Target": "        <div className=\"flex items-center space-x-2\">\n          <div className=\"w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20\">\n            <Sparkles className=\"w-4 h-4 text-white\" />\n          </div>\n          <div>\n            <span className=\"font-bold text-xs tracking-tight text-white block\">SD Interview Studio</span>\n            <span className=\"text-[10px] text-slate-400 font-mono -mt-1 block\">agy cli copilot</span>\n          </div>\n        </div>"
+    },
+    {
+      "Replacement": "      {/* Right: Shortcuts, Past Sessions, Timer & Dedicated End Button */}\n      <div className=\"flex items-center space-x-2.5 relative\">\n        <div className=\"relative\">\n          <button\n            type=\"button\"\n            onClick={() => setShowShortcuts((prev) => !prev)}\n            className=\"p-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700/80 transition-colors\"\n            title=\"Keyboard shortcuts\"\n            aria-label=\"Keyboard shortcuts\"\n          >\n            <HelpCircle className=\"w-4 h-4\" />\n          </button>\n          {showShortcuts && (\n            <div className=\"absolute right-0 mt-2 w-56 rounded-xl bg-slate-900 border border-slate-800 shadow-2xl p-3 z-50 text-xs animate-fadeIn\">\n              <div className=\"text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-2\">\n                Shortcuts\n              </div>\n              <div className=\"space-y-2 text-slate-300\">\n                <div className=\"flex items-center justify-between\">\n                  <span>Thinking Mode</span>\n                  <kbd className=\"px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-200\">\n                    Alt + T\n                  </kbd>\n                </div>\n                <div className=\"flex items-center justify-between\">\n                  <span>Mute / Unmute</span>\n                  <kbd className=\"px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[10px] text-slate-200\">\n                    Alt + M\n                  </kbd>\n                </div>\n              </div>\n            </div>\n          )}\n        </div>",
+      "Target": "      {/* Right: Past Sessions, Timer & Dedicated End Button */}\n      <div className=\"flex items-center space-x-3\">"
+    }
+  ],
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/Header.tsx"
+}
+```
+
+#### 🛠️ Tool Call: `edit_file`
+
+```json
+{
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/index.css",
+  "Replacement": ":root {\n  color-scheme: dark;\n}\n\nhtml {\n  scroll-behavior: smooth;\n}",
+  "Target": ":root {\n  color-scheme: dark;\n}"
+}
+```
+
+#### 🛠️ Tool Call: `edit_file`
+
+```json
+{
+  "Edits": [
+    {
+      "Replacement": "import { Header } from './components/Header';\nimport { LandingPage } from './components/LandingPage';\nimport { SetupModal } from './components/SetupModal';\nimport { ConfirmEndModal } from './components/ConfirmEndModal';\nimport { VoiceHub } from './components/VoiceHub';",
+      "Target": "import { Header } from './components/Header';\nimport { SetupModal } from './components/SetupModal';\nimport { VoiceHub } from './components/VoiceHub';"
+    },
+    {
+      "Replacement": "  const [hldProblems, setHldProblems] = useState<Problem[]>([]);\n  const [lldProblems, setLldProblems] = useState<Problem[]>([]);\n  const [isLoadingProblems, setIsLoadingProblems] = useState<boolean>(true);\n  const [view, setView] = useState<'landing' | 'studio'>('landing');\n  const [showSetupModal, setShowSetupModal] = useState<boolean>(false);\n  const [setupInitialTrack, setSetupInitialTrack] = useState<Track>('hld');\n  const [showConfirmEnd, setShowConfirmEnd] = useState<boolean>(false);\n  const [showPastSessions, setShowPastSessions] = useState(false);",
+      "Target": "  const [hldProblems, setHldProblems] = useState<Problem[]>([]);\n  const [lldProblems, setLldProblems] = useState<Problem[]>([]);\n  const [isConfiguring, setIsConfiguring] = useState(true);\n  const [showPastSessions, setShowPastSessions] = useState(false);"
+    },
+    {
+      "Replacement": "        if (!isCancelled) {\n          setHldProblems(data.hld || []);\n          setLldProblems(data.lld || []);\n          setIsLoadingProblems(false);\n        }",
+      "Target": "        if (!isCancelled) {\n          setHldProblems(data.hld || []);\n          setLldProblems(data.lld || []);\n        }"
+    },
+    {
+      "Replacement": "      if (pngBase64 && view === 'studio' && !showSetupModal) {\n        sendDiagramSnapshot(diagramSummary, pngBase64);\n      }\n    },\n    [diagramSummary, view, showSetupModal, sendDiagramSnapshot]\n  );",
+      "Target": "      if (pngBase64 && !isConfiguring) {\n        sendDiagramSnapshot(diagramSummary, pngBase64);\n      }\n    },\n    [diagramSummary, isConfiguring, sendDiagramSnapshot]\n  );"
+    },
+    {
+      "Replacement": "    setShowSetupModal(false);\n    setView('studio');\n    startInterview(selTrack, problemId, selDifficulty);\n    startListening();\n  };\n\n  const openSetupForTrack = (initialTrack?: Track) => {\n    if (initialTrack) {\n      setSetupInitialTrack(initialTrack);\n    }\n    setShowSetupModal(true);\n  };\n\n  const handleReturnHome = () => {\n    stopListening();\n    cancelTTS();\n    setShowConfirmEnd(false);\n    setShowSetupModal(false);\n    setView('landing');\n  };",
+      "Target": "    setIsConfiguring(false);\n    startInterview(selTrack, problemId, selDifficulty);\n    startListening();\n  };"
+    },
+    {
+      "Replacement": "  const handleEndInterviewClick = () => {\n    setShowConfirmEnd(true);\n  };\n\n  const handleConfirmEndInterview = () => {\n    setShowConfirmEnd(false);\n    stopListening();\n    cancelTTS();\n    const codeContext = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';\n    const pngSnapshot = track === 'hld' ? diagramSnapshotRef.current : null;\n    endInterview(diagramSummary, codeContext, lastTestResult, pngSnapshot);\n  };\n\n  if (view === 'landing') {\n    return (\n      <>\n        <LandingPage\n          hldCount={hldProblems.length}\n          lldCount={lldProblems.length}\n          isLoadingProblems={isLoadingProblems}\n          onStartInterview={openSetupForTrack}\n          onOpenPastSessions={() => setShowPastSessions(true)}\n        />\n\n        {showSetupModal && (\n          <SetupModal\n            hldProblems={hldProblems}\n            lldProblems={lldProblems}\n            initialTrack={setupInitialTrack}\n            isLoadingProblems={isLoadingProblems}\n            onStart={handleStartInterview}\n            onClose={() => setShowSetupModal(false)}\n            onOpenPastSessions={() => {\n              setShowSetupModal(false);\n              setShowPastSessions(true);\n            }}\n          />\n        )}\n\n        {showPastSessions && (\n          <PastSessionsModal\n            problems={[...hldProblems, ...lldProblems]}\n            onClose={() => setShowPastSessions(false)}\n          />\n        )}\n      </>\n    );\n  }\n\n  return (\n    <div className=\"w-screen h-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden font-sans select-none\">\n      {/* Top Header */}\n      <Header\n        track={track}\n        problem={activeProblem}\n        difficulty={difficulty}\n        isConnected={isConnected}\n        onEndInterview={handleEndInterviewClick}\n        onOpenPastSessions={() => setShowPastSessions(true)}\n        onReturnHome={handleReturnHome}\n        isThinkingMode={isThinkingMode}\n        isSpeaking={isSpeaking || isInterviewerActive}\n      />",
+      "Target": "  const handleEndInterviewClick = () => {\n    if (window.confirm('Are you ready to conclude this interview and generate your performance report?')) {\n      stopListening();\n      cancelTTS();\n      const codeContext = track === 'lld' ? JSON.stringify(lldFiles, null, 2) : '';\n      const pngSnapshot = track === 'hld' ? diagramSnapshotRef.current : null;\n      endInterview(diagramSummary, codeContext, lastTestResult, pngSnapshot);\n    }\n  };\n\n  return (\n    <div className=\"w-screen h-screen flex flex-col bg-[#090d16] text-slate-100 overflow-hidden font-sans select-none\">\n      {/* Top Header */}\n      <Header\n        track={track}\n        problem={activeProblem}\n        difficulty={difficulty}\n        isConnected={isConnected}\n        onEndInterview={handleEndInterviewClick}\n        onOpenPastSessions={() => setShowPastSessions(true)}\n        isThinkingMode={isThinkingMode}\n        isSpeaking={isSpeaking || isInterviewerActive}\n      />"
+    },
+    {
+      "Replacement": "      {/* Setup Modal (when reopened from ReportModal) */}\n      {showSetupModal && (\n        <SetupModal\n          hldProblems={hldProblems}\n          lldProblems={lldProblems}\n          initialTrack={setupInitialTrack}\n          isLoadingProblems={isLoadingProblems}\n          onStart={handleStartInterview}\n          onClose={() => {\n            setShowSetupModal(false);\n            setView('landing');\n          }}\n          onOpenPastSessions={() => setShowPastSessions(true)}\n        />\n      )}\n\n      {/* Confirm End Interview Modal */}\n      {showConfirmEnd && (\n        <ConfirmEndModal\n          onConfirm={handleConfirmEndInterview}\n          onCancel={() => setShowConfirmEnd(false)}\n        />\n      )}\n\n      {/* Past Sessions History Modal */}\n      {showPastSessions && (\n        <PastSessionsModal\n          problems={[...hldProblems, ...lldProblems]}\n          onClose={() => setShowPastSessions(false)}\n        />\n      )}\n\n      {/* Report Generating Loading Overlay */}\n      {isGeneratingReport && (\n        <div className=\"fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center space-y-4\">\n          <div className=\"w-12 h-12 rounded-full border-4 border-blue-500 border-t-transparent animate-spin\" />\n          <div className=\"text-lg font-bold text-white tracking-tight\">Synthesizing Evaluation Report...</div>\n          <div className=\"text-xs text-slate-400 font-mono\">{reportGeneratingStatus}</div>\n        </div>\n      )}\n\n      {/* Final Post-Interview Report Modal */}\n      {reportMarkdown && (\n        <ReportModal\n          reportMarkdown={reportMarkdown}\n          metrics={fillerMetrics}\n          onRestart={() => {\n            setReportMarkdown(null);\n            setTranscript([]);\n            setFillerMetrics(null);\n            setShowSetupModal(true);\n          }}\n        />\n      )}",
+      "Target": "      {/* Setup Modal on Initial Load */}\n      {isConfiguring && (\n        <SetupModal\n          hldProblems={hldProblems}\n          lldProblems={lldProblems}\n          onStart={handleStartInterview}\n          onOpenPastSessions={() => setShowPastSessions(true)}\n        />\n      )}\n\n      {/* Past Sessions History Modal */}\n      {showPastSessions && (\n        <PastSessionsModal\n          problems={[...hldProblems, ...lldProblems]}\n          onClose={() => setShowPastSessions(false)}\n        />\n      )}\n\n      {/* Report Generating Loading Overlay */}\n      {isGeneratingReport && (\n        <div className=\"fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center space-y-4\">\n          <div className=\"w-12 h-12 rounded-full border-4 border-blue-500 border-t-transparent animate-spin\" />\n          <div className=\"text-lg font-bold text-white tracking-tight\">Synthesizing Evaluation Report...</div>\n          <div className=\"text-xs text-slate-400 font-mono\">{reportGeneratingStatus}</div>\n        </div>\n      )}\n\n      {/* Final Post-Interview Report Modal */}\n      {reportMarkdown && (\n        <ReportModal\n          reportMarkdown={reportMarkdown}\n          metrics={fillerMetrics}\n          onRestart={() => {\n            setReportMarkdown(null);\n            setIsConfiguring(true);\n            setTranscript([]);\n            setFillerMetrics(null);\n          }}\n        />\n      )}"
+    }
+  ],
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx"
+}
+```
+
+#### 🔧 Tool Output (Step 205 — `2026-12-12T14:20:42Z`)
+
+```text
+Created At: 2026-12-12T19:50:42+05:30
+Completed At: 2026-12-12T19:51:04+05:30
+Applied 4 edits (4 replacements) in /home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx (+85/-28 lines).
+```
+
+#### 🔧 Tool Output (Step 206 — `2026-12-12T14:20:50Z`)
+
+```text
+Created At: 2026-12-12T19:50:50+05:30
+Completed At: 2026-12-12T19:51:04+05:30
+Applied 3 edits (3 replacements) in /home/singhvi28/Desktop/sd-interview/frontend/src/components/Header.tsx (+56/-8 lines).
+```
+
+#### 🔧 Tool Output (Step 207 — `2026-12-12T14:20:51Z`)
+
+```text
+Created At: 2026-12-12T19:50:51+05:30
+Completed At: 2026-12-12T19:51:04+05:30
+Made 1 replacement in /home/singhvi28/Desktop/sd-interview/frontend/src/index.css starting at line 5 (+4/-0 lines).
+```
+
+#### 🔧 Tool Output (Step 208 — `2026-12-12T14:21:03Z`)
+
+```text
+Created At: 2026-12-12T19:51:03+05:30
+Completed At: 2026-12-12T19:51:04+05:30
+Applied 7 edits (7 replacements) in /home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx (+93/-16 lines).
+```
+
+### 🤖 Agent Turn (Step 209 — `2026-12-12T14:21:04Z`)
+*Tokens: input=6,526, cache_read=198,406, output=388*
+
+Updated [SetupModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx), [Header.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/Header.tsx), [index.css](file:///home/singhvi28/Desktop/sd-interview/frontend/src/index.css), and [App.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx). Next, running the frontend TypeScript/Vite build and backend test suite to verify.
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Create LandingPage and ConfirmEndModal"
+    },
+    {
+      "status": "done",
+      "title": "Update SetupModal, Header, App, index.css"
+    },
+    {
+      "status": "in_progress",
+      "title": "Run frontend build and backend tests"
+    },
+    {
+      "status": "pending",
+      "title": "Write walkthrough artifact"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "cd frontend && npm run build",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Run frontend TypeScript and Vite build"
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "PYTHONPATH=backend python3 -m unittest discover -s backend/tests 2>&1 | tail -n 15",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Run backend regression test suite"
+}
+```
+
+#### 🔧 Tool Output (Step 210 — `2026-12-12T14:21:11Z`)
+
+```text
+Created At: 2026-12-12T19:51:11+05:30
+Completed At: 2026-12-12T19:51:12+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 211 — `2026-12-12T14:21:12Z`)
+
+```text
+Created At: 2026-12-12T19:51:12+05:30
+Completed At: 2026-12-12T19:51:16+05:30
+Command exited with code 2.
+
+Command output:
+
+> sd-interview-studio-frontend@1.0.0 build
+> tsc && vite build
+
+src/components/LandingPage.tsx:11:3 - error TS2305: Module '"lucide-react"' has no exported member 'Github'.
+
+11   Github
+     ~~~~~~
+
+
+Found 1 error in src/components/LandingPage.tsx:11
+
+npm notice
+npm notice New major version of npm available! 10.9.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+```
+
+#### 🔧 Tool Output (Step 212 — `2026-12-12T14:21:12Z`)
+
+```text
+Created At: 2026-12-12T19:51:12+05:30
+Completed At: 2026-12-12T19:51:22+05:30
+Command exited with code 0.
+
+Command output:
+INFO:session_actor:SessionActor [test_error_envelope] loop cancelled.
+.INFO:session_actor:Actor [test_sess_01] transition: idle -> listening
+.INFO:session_actor:SessionActor [test_sys_prompt_persist] loop started.
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: idle -> generating
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: generating -> speaking
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: speaking -> listening
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: listening -> generating
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: generating -> speaking
+INFO:session_actor:Actor [test_sys_prompt_persist] transition: speaking -> listening
+INFO:session_actor:SessionActor [test_sys_prompt_persist] loop cancelled.
+.
+----------------------------------------------------------------------
+Ran 57 tests in 4.698s
+
+OK (skipped=2)
+```
+
+### 🤖 Agent Turn (Step 213 — `2026-12-12T14:21:23Z`)
+*Tokens: input=2,919, cache_read=202,883, output=407*
+
+#### 🛠️ Tool Call: `edit_file`
+
+```json
+{
+  "Edits": [
+    {
+      "Replacement": "  Mic,\n  CheckCircle2\n} from 'lucide-react';",
+      "Target": "  Mic,\n  CheckCircle2,\n  Github\n} from 'lucide-react';"
+    },
+    {
+      "Replacement": "            <a\n              href=\"https://github.com/singhvi28/sd-interview\"\n              target=\"_blank\"\n              rel=\"noreferrer\"\n              className=\"inline-flex items-center space-x-1 text-slate-400 hover:text-white transition-colors\"\n            >\n              <span>GitHub</span>\n              <ArrowUpRight className=\"w-3.5 h-3.5\" />\n            </a>",
+      "Target": "            <a\n              href=\"https://github.com/singhvi28/sd-interview\"\n              target=\"_blank\"\n              rel=\"noreferrer\"\n              className=\"inline-flex items-center space-x-1.5 text-slate-400 hover:text-white transition-colors\"\n            >\n              <Github className=\"w-3.5 h-3.5\" />\n              <span>GitHub</span>\n            </a>"
+    }
+  ],
+  "Path": "/home/singhvi28/Desktop/sd-interview/frontend/src/components/LandingPage.tsx"
+}
+```
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "cd frontend && npm run build",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Re-run frontend TypeScript and Vite build"
+}
+```
+
+#### 🔧 Tool Output (Step 214 — `2026-12-12T14:21:36Z`)
+
+```text
+Created At: 2026-12-12T19:51:36+05:30
+Completed At: 2026-12-12T19:51:36+05:30
+Applied 2 edits (2 replacements) in /home/singhvi28/Desktop/sd-interview/frontend/src/components/LandingPage.tsx (+4/-5 lines).
+```
+
+#### 🔧 Tool Output (Step 215 — `2026-12-12T14:21:36Z`)
+
+```text
+Created At: 2026-12-12T19:51:36+05:30
+Tool is running as a background task with task id: 1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-215
+Task Description: cd frontend && npm run build
+Task logs are available at: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-215.log
+Log output:
+<truncated 5 lines>
+sm/icons/heart-plus.mjstransforming (1033) node_modules/lucide-react/dist/esm/icons/heart-x.mjstransforming (1939) node_modules/canvas-confetti/dist/confetti.module.mjstransforming (1944) node_modules/react-dom/cjs/react-dom.production.min.jstransforming (1946) node_modules/react-dom/index.jstransforming (2041) node_modules/jotai-scope/dist/index.modern.jstransforming (2088) node_modules/@radix-ui/react-focus-guards/dist/index.mjstransforming (2107) node_modules/@monaco-editor/loader/lib/es/_virtual/_rollupPtransforming (2169) node_modules/react-remove-scroll/dist/es2015/Combination.jstransforming (2200) node_modules/vfile/lib/minpath.browser.jstransforming (2271) node_modules/mermaid/dist/chunks/mermaid.core/diagram-VX7I2transforming (2283) node_modules/mdast-util-to-hast/lib/handlers/break.jstransforming (2695) node_modules/dagre-d3-es/src/dagre/index.jstransforming (2718) node_modules/katex/dist/katex.mjstransforming (2754) node_modules/mermaid/node_modules/@braintree/sanitize-url/d
+```
+
+### 🤖 Agent Turn (Step 216 — `2026-12-12T14:21:47Z`)
+*Tokens: input=3,034, cache_read=203,753, output=58*
+
+Fixed the `lucide-react` icon import (`ArrowUpRight` instead of `Github`); waiting for the Vite production build to finish...
+
+#### ⚙️ System Message (Step 217 — `2026-12-12T14:22:02Z`)
+
+```text
+The following is a <SYSTEM_MESSAGE> not actually sent by the user. It is provided by the system as important information to pay attention to.
+
+<SYSTEM_MESSAGE>
+[Message] timestamp=2026-12-12T14:21:56Z sender=1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-215 priority=MESSAGE_PRIORITY_HIGH content=Task id "1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/task-215" finished with result:
+The tool's output was truncated due to being too long. You can find the full output in a file at file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/steps/215/output.txt.
+
+Here is a preview with the middle of the output truncated:
+Duration: 20s
+Command exited with code 0.
+
+Command output:
+
+> sd-interview-studio-frontend@1.0.0 build
+> tsc && vite build
+
+vite v6.4.4 building for production...
+transforming (1) src/main.tsxtransforming (7) node_modules/react/cjs/react-jsx-runtime.production.min.jstransforming (16) node_modules/lucide-react/dist/esm/lucide-react.mjstransforming (18) node_modules/@excalidraw/excalidraw/dist/prod/index.csstransforming (33) node_modules/lucide-react/dist/esm/icons/alarm-clock-plus.mjstransforming (1030) node_modules/lucide-react/dist/esm/icons/heart-plus.mjstransforming (1033) node_modules/lucide-react/dist/esm/icons/heart-x.mjstransforming (1939) node_modules/canvas-confetti/dist/confetti.module.mjstransforming (1944) node_modules/react-dom/cjs/react-dom.production.min.jstransforming (1946) node_modules/react-dom/index.jstransforming (2041) node_modules/jotai-scope/dist/index.modern.jstransforming (2088) node_modules/@radix-ui/react-focus-guards/dist/index.mjstransforming (2107) node_modules/@monaco-editor/loader/lib/es/_virtual/_rollupPtransforming (2169) node_modules/react-remove-scroll/dist/es2015/Combination.jstransforming (2200) node_modules/vfile/lib/minpath.browser.jstransforming (2271) node_modules/mermaid/dist/chunks/mermaid.core/diagram-VX7I2transforming (2283) node_modules/mdast-util-to-hast/lib/handlers/break.jstransforming (2695) node_modules/dagre-d3-es/src/dagre/index.jstransforming (2718) node_modules/katex/dist/katex.mjstransforming (2754) node_modules/mermaid/node_modules/@braintree/sanitize-url/dtransforming (3328) node_modules/uuid/dist/v7.jstransforming (3349) node_modules/@ungap/structured-clone/esm/types.jstransforming (3363) node_modules/use-sync-external-store/cjs/use-sync-external-transforming (3471) node_modules/d3-selection/src/selection/join.jstransforming (3637) node_modules/layout-base/layout-base.jstransforming (4063) node_modules/d3-sankey/node_modules/d3-array/src/map.jstransforming (4084) node_modules/micromark-core-commonmark/index.jstransforming (4321) node_modules/micromark-core-commonmark/lib/autolink.js✓ 4489 modules transformed.
+rendering chunks (1)...rendering chunks (2)...rendering chunks (3)...rendering chunks (4)...rendering chunks (5)...rendering chunks (6)...rendering chunks (7)...rendering chunks (8)...rendering chunks (9)...rendering chunks (10)...rendering chunks (11)...rendering chunks (12)...rendering chunks (13)...rendering chunks (14)...rendering chunks (15)...rendering chunks (16)...rendering chunks (17)...rendering chunks (18)...rendering chunks (19)...rendering chunks (20)...rendering chunks (21)...rendering chunks (22)...rendering chunks (23)...rendering chunks (24)...rendering chunks (25)...rendering chunks (26)...rendering chunks (27)...rendering chunks (28)...rendering chunks (29)...rendering chunks (30)...rendering chunks (31)...rendering chunks (32)...rendering chunks (33)...rendering chunks (34)...rendering chunks (35)...rendering chunks (36)...rendering chunks (37)...rendering chunks (38)...rendering chunks (39)...rendering chunks (40)...rendering chunks (41)...rendering chunks (42)...rendering chunks (43)...rendering chunks (44)...rendering chunks (45)...rendering chunks (46)...rendering chunks (47)...rendering chunks (48)...rendering chunks (49)...rendering chunks (50)...rendering chunks (51)...rendering chunks (52)...rendering chunks (53)...rendering chunks (54)...rendering chunks (55)...rendering chunks (56)...rendering chunks (57)...rendering chunks (58)...rendering chunks (59)...rendering chunks (60)...rendering chunks (61)...rendering chunks (62)...rendering chunks (63)...rendering chunks (64)...rendering chunks (65)...rendering chunks (66)...rendering chunks (67)...rendering chunks (68)...rendering chunks (69)...rendering chunks (70)...rendering chunks (71)...rendering chunks (72)...rendering chunks (73)...rendering chunks (74)...rendering chunks (75)...rendering chunks (76)...rendering chunks (77)...rendering chunks (78)...rendering chunks (79)...rendering chunks (80)...rendering chunks (81)...rendering chunks (82)...rendering chunks (83)...rendering chunks (84)...rendering chunks (85)...rendering chunks (86)...rendering chunks (87)...rendering chunks (88)...rendering chunks (89)...rendering chunks (90)...rendering chunks (91)...rendering chunks (92)...rendering chunks (93)...rendering chunks (94)...rendering chunks (95)...rendering chunks (96)...rendering chunks (97)...rendering chunks (98)...rendering chunks (99)...rendering chunks (100)...rendering chunks (101)...rendering chunks (102)...rendering chunks (103)...rendering chunks (104)...rendering chunks (105)...rendering chunks (106)...rendering chunks (107)...rendering chunks (108)...rendering chunks (109)...rendering chunks (110)...rendering chunks (111)...rendering chunks (112)...rendering chunks (113)...rendering chunks (114)...rendering chunks (115)...rendering chunks (116)...rendering chunks (117)...rendering chu
+<truncated 10392 of 20280 bytes from the middle of the output>
+T-D6DKBLg7.js                   21.35 kB │ gzip:   8.44 kB
+dist/assets/sl-SI-NN7IZMDC-0SvNCzLp.js                   21.36 kB │ gzip:   8.53 kB
+dist/assets/sv-SE-XGPEYMSR-Dhuox3aG.js                   21.51 kB │ gzip:   8.52 kB
+dist/assets/it-IT-JPQ66NNP-DxiiwG38.js                   22.06 kB │ gzip:   8.54 kB
+dist/assets/sk-SK-C5VTKIMK-DQseoVvL.js                   22.31 kB │ gzip:   9.06 kB
+dist/assets/pl-PL-T2D74RX3-Dgencmlb.js                   22.47 kB │ gzip:   9.18 kB
+dist/assets/ro-RO-JPDTUUEW-D2UHnI2C.js                   23.14 kB │ gzip:   8.90 kB
+dist/assets/de-DE-XR44H4JA-Bg2Og53q.js                   23.34 kB │ gzip:   8.95 kB
+dist/assets/mindmap-definition-YA3MSWOX-BpYzLveo.js      23.36 kB │ gzip:   7.88 kB
+dist/assets/sankeyDiagram-P5KCCOFB-Cvmfmx4V.js           23.38 kB │ gzip:   8.57 kB
+dist/assets/ja-JP-DBVTYXUO-ZeSXP7ge.js                   23.40 kB │ gzip:   8.79 kB
+dist/assets/fr-FR-RHASNOE6-CV9BA9cS.js                   23.44 kB │ gzip:   8.85 kB
+dist/assets/journeyDiagram-3NMN7TZE-SXVFr_5Z.js          23.56 kB │ gzip:   8.34 kB
+dist/assets/bn-BD-2XOGV67Q-CJbjhhjo.js                   23.60 kB │ gzip:   6.68 kB
+dist/assets/ko-KR-MTYHY66A-CH-RYJp4.js                   23.88 kB │ gzip:   9.15 kB
+dist/assets/fa-IR-HGAKTJCU-BjAxlUXL.js                   24.24 kB │ gzip:   8.44 kB
+dist/assets/ar-SA-G6X2FPQ2-DlQxVU9E.js                   25.66 kB │ gzip:   9.10 kB
+dist/assets/wardleyDiagram-VM6X3IG4-BrvFu1PH.js          26.09 kB │ gzip:   6.93 kB
+dist/assets/pa-IN-N4M65BXN-BMgWs_i8.js                   27.97 kB │ gzip:   7.96 kB
+dist/assets/ku-TR-6OUDTVRD-C-ZlQrgV.js                   29.32 kB │ gzip:   9.25 kB
+dist/assets/el-GR-BZB4AONW-DESa5ZFx.js                   29.67 kB │ gzip:   9.59 kB
+dist/assets/gitGraphDiagram-WWUBYQGX-C4hdDJmP.js         29.93 kB │ gzip:   8.87 kB
+dist/assets/ru-RU-B4JR7IUQ-DiUTp1UA.js                   30.74 kB │ gzip:   9.87 kB
+dist/assets/erDiagram-RLTQ6QDP-Cod2b1K7.js               30.92 kB │ gzip:  10.62 kB
+dist/assets/requirementDiagram-BXWQKSXE-kfkn1xOY.js      31.20 kB │ gzip:   9.81 kB
+dist/assets/timeline-definition-24CTP7MA-C6mWOqLJ.js     31.34 kB │ gzip:  10.42 kB
+dist/assets/uk-UA-QMV73CPH-CV5-18a4.js                   31.64 kB │ gzip:  10.10 kB
+dist/assets/hi-IN-IWLTKZ5I-DlJoMhY0.js                   32.35 kB │ gzip:   9.14 kB
+dist/assets/pica-CP7oKFcu.js                             32.64 kB │ gzip:  13.00 kB
+dist/assets/quadrantDiagram-AXDQQJYC-CxhQm8_m.js         34.49 kB │ gzip:  10.12 kB
+dist/assets/ta-IN-2NMHFXQM-C4WWxi30.js                   35.26 kB │ gzip:   8.54 kB
+dist/assets/layout-baiZWtEh.js                           35.43 kB │ gzip:  12.74 kB
+dist/assets/km-KH-HSX4SM5Z-D4OXg8g7.js                   36.64 kB │ gzip:   9.28 kB
+dist/assets/chunk-IMKFNOWR-DCeg--J9.js                   38.57 kB │ gzip:  12.65 kB
+dist/assets/mr-IN-CRQNXWMA-D9R7LI_0.js                   42.24 kB │ gzip:  10.68 kB
+dist/assets/vennDiagram-4TSXK5OY-BYHdgG0c.js             42.37 kB │ gzip:  15.79 kB
+dist/assets/blockDiagram-I7D4REHJ-Bam9HRh-.js            43.15 kB │ gzip:  13.91 kB
+dist/assets/xychartDiagram-S5SC5T6Z-BvB9nI4V.js          44.50 kB │ gzip:  12.60 kB
+dist/assets/image-blob-reduce.esm-HwCm7IZ0.js            45.93 kB │ gzip:  16.78 kB
+dist/assets/chunk-TICWLB2K-BsmfsfyM.js                   49.30 kB │ gzip:  15.77 kB
+dist/assets/flowDiagram-HODETNUW-C3CuDxGb.js             62.61 kB │ gzip:  20.04 kB
+dist/assets/c4Diagram-7LVT6UL2-CmY-OZkU.js               65.55 kB │ gzip:  18.82 kB
+dist/assets/ganttDiagram-EL5Y4UJY-Dtsfih6d.js            69.69 kB │ gzip:  23.55 kB
+dist/assets/cose-bilkent-JH36ORCC-XcIaXWs8.js            81.71 kB │ gzip:  22.47 kB
+dist/assets/swimlanes-42K2YHIH-BNOw275W.js              117.11 kB │ gzip:  42.82 kB
+dist/assets/sequenceDiagram-WJ2MYXX4-BYlKt1oS.js        117.45 kB │ gzip:  31.27 kB
+dist/assets/architectureDiagram-5GKGNRK7-CZlsz_m3.js    152.01 kB │ gzip:  43.21 kB
+dist/assets/katex-C5jXJg4s.js                           261.33 kB │ gzip:  77.57 kB
+dist/assets/cytoscape.esm-BLAcgzS2.js                   443.96 kB │ gzip: 142.42 kB
+dist/assets/cynefin-OW5HDTMX-DsZDmkL-.js                690.86 kB │ gzip: 155.11 kB
+dist/assets/index-DxSj9Rqv.js                           753.32 kB │ gzip: 190.77 kB
+dist/assets/index-BtZJEdKk.js                         1,550.32 kB │ gzip: 495.97 kB
+dist/assets/subset-shared.chunk-BrueARx2.js           1,823.50 kB │ gzip: 736.83 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 15.81s
+
+Log: file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/tasks/task-215.log
+</SYSTEM_MESSAGE>
+```
+
+### 🤖 Agent Turn (Step 218 — `2026-12-12T14:22:02Z`)
+*Tokens: input=4,143, cache_read=206,785, output=1,092*
+
+Frontend TypeScript check and Vite production build succeeded (`15.81s`), and all 57 backend tests passed. Writing the walkthrough artifact now.
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Create LandingPage and ConfirmEndModal"
+    },
+    {
+      "status": "done",
+      "title": "Update SetupModal, Header, App, index.css"
+    },
+    {
+      "status": "done",
+      "title": "Run frontend build and backend tests"
+    },
+    {
+      "status": "in_progress",
+      "title": "Write walkthrough artifact"
+    }
+  ]
+}
+```
+
+#### 🛠️ Tool Call: `write_file`
+
+```json
+{
+  "ArtifactMetadata": {
+    "RequestFeedback": false,
+    "Summary": "Walkthrough of the Lightbox-inspired minimal landing page and UX flow improvements implemented for SD Interview Studio.",
+    "UserFacing": true
+  },
+  "Content": "# Walkthrough: Minimal Lightbox-Inspired Landing Page & Studio UX Flow\n\n## Changes Made\n\n### 1. Minimal Landing Page ([LandingPage.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/LandingPage.tsx))\n- Built a minimal, Lightbox-inspired landing experience strictly re-themed to SD Interview Studio's existing dark slate (`#020617` / `#0f172a` / `#1e293b`), blue/indigo (HLD), and emerald (LLD) palette:\n  - **Floating translucent pill navbar** (`Tracks`, `Why`, `How it works`, `History`) + rounded-full `Start Interview ↗` CTA.\n  - **Editorial Hero** with subtle ambient blue/indigo glow, `Gemini 3 Flash • Voice • Whiteboard • Python Sandbox` pill, display headline, and rounded-full primary/secondary CTAs.\n  - **2-Column Track Showcase (`#tracks`)** with minimal schematic (HLD) and Python 3.12 code (LLD) previews; clicking either card opens `SetupModal` pre-selected to that track.\n  - **Why I Built This (`#why`)** editorial section grounded in Sections 1–2 of [WHY_SD_INTERVIEW_STUDIO.docx](file:///home/singhvi28/Desktop/sd-interview/WHY_SD_INTERVIEW_STUDIO.docx).\n  - **3-Step Strip (`#how-it-works`)** and single-row minimal footer.\n\n### 2. Minimal Studio UX Polish\n- **[App.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/App.tsx)**: Added `view: 'landing' | 'studio'` state so heavy Excalidraw/Monaco studio views only mount once an interview starts; wired `ReportModal` restart to reopen `SetupModal` directly (with `Esc`/`X` returning to the landing page); replaced `window.confirm()` with `ConfirmEndModal`.\n- **[SetupModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/SetupModal.tsx)**: Added `initialTrack`, dismissible `X` / `Esc` / backdrop click, and a clean loading state while `/api/problems` warms up.\n- **[Header.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/Header.tsx)**: Replaced stale `\"agy cli copilot\"` subtitle with a live `isConnected` status dot (`Live • Gemini 3 Flash` / `Connecting…`), added a `?` keyboard-shortcuts popover (`Alt + T`, `Alt + M`), and made the brand clickable to return home.\n- **[ConfirmEndModal.tsx](file:///home/singhvi28/Desktop/sd-interview/frontend/src/components/ConfirmEndModal.tsx)**: Minimal dark slate confirmation modal replacing native `window.confirm()`.\n- **[index.css](file:///home/singhvi28/Desktop/sd-interview/frontend/src/index.css)**: Added `html { scroll-behavior: smooth; }`.\n\n## Verification Results\n- **Frontend TypeScript & Vite Production Build**: `cd frontend && npm run build` → **PASSED** (`tsc` clean, 4,489 modules transformed, built in `15.81s`).\n- **Backend Regression Suite**: `PYTHONPATH=backend python3 -m unittest discover -s backend/tests` → **PASSED** (`Ran 57 tests in 4.698s — OK (skipped=2)`).\n",
+  "Overwrite": true,
+  "Path": "/home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/walkthrough.md"
+}
+```
+
+#### 🔧 Tool Output (Step 219 — `2026-12-12T14:22:14Z`)
+
+```text
+Created At: 2026-12-12T19:52:14+05:30
+Completed At: 2026-12-12T19:52:20+05:30
+OK
+```
+
+#### 🔧 Tool Output (Step 220 — `2026-12-12T14:22:19Z`)
+
+```text
+Created At: 2026-12-12T19:52:19+05:30
+Completed At: 2026-12-12T19:52:20+05:30
+Created file.
+```
+
+### 🤖 Agent Turn (Step 221 — `2026-12-12T14:22:20Z`)
+*Tokens: input=3,182, cache_read=208,879, output=103*
+
+#### 🛠️ Tool Call: `update_steps`
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Create LandingPage and ConfirmEndModal"
+    },
+    {
+      "status": "done",
+      "title": "Update SetupModal, Header, App, index.css"
+    },
+    {
+      "status": "done",
+      "title": "Run frontend build and backend tests"
+    },
+    {
+      "status": "done",
+      "title": "Write walkthrough artifact"
+    }
+  ]
+}
+```
+
+#### 🔧 Tool Output (Step 222 — `2026-12-12T14:22:26Z`)
+
+```text
+Created At: 2026-12-12T19:52:26+05:30
+Completed At: 2026-12-12T19:52:26+05:30
+OK
+```
+
+### 🤖 Agent Turn (Step 223 — `2026-12-12T14:22:27Z`)
+*Tokens: input=2,173, cache_read=210,012, output=136*
+
+Implemented the minimal Lightbox-inspired landing page and studio UX flow improvements. See [walkthrough.md](file:///home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/walkthrough.md) for the full summary and verification results.
+
+Let me know if you'd like me to commit and push these changes (which will also trigger the GitHub Actions CI/CD pipeline to deploy to https://sd-interview.fly.dev).
+
+<a id="s3-user-prompt-16-step-224"></a>
+## 👤 User Prompt #16 (Step 224 — `2026-12-12T14:24:20Z`)
+
+<USER_REQUEST>
+do it and then update the current conversation's transcript to @[CONVERSATION_TRANSCRIPT.md]
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-12-12T19:54:20+05:30.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[CONVERSATION_TRANSCRIPT.md] is a [File]:
+/home/singhvi28/Desktop/sd-interview/CONVERSATION_TRANSCRIPT.md
+</ADDITIONAL_METADATA>
+
+---
+
+### 🤖 Agent Turn (Step 225 — `2026-12-12T14:24:21Z`)
+*Tokens: input=2,352, cache_read=210,136, output=195*
+
+<details>
+<summary>💭 Thinking</summary>
+
+Target changes include staging core code updates alongside architecture documentation while omitting extraneous binaries. Session transcripts require consolidation to eliminate duplication within the running log before committing and pushing the updates.
+
+</details>
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "git status -s",
+  "WaitMsBeforeAsync": 5000,
+  "toolSummary": "Check git status before committing"
+}
+```
+
+#### 🔧 Tool Output (Step 226 — `2026-12-12T14:24:36Z`)
+
+```text
+Created At: 2026-12-12T19:54:36+05:30
+Completed At: 2026-12-12T19:54:36+05:30
+Command exited with code 0.
+
+Command output:
+ M ARCH.md
+ M frontend/src/App.tsx
+ M frontend/src/components/Header.tsx
+ M frontend/src/components/SetupModal.tsx
+ M frontend/src/index.css
+?? WHY_SD_INTERVIEW_STUDIO.docx
+?? frontend/src/components/ConfirmEndModal.tsx
+?? frontend/src/components/LandingPage.tsx
+```
+
+### 🤖 Agent Turn (Step 227 — `2026-12-12T14:24:37Z`)
+*Tokens: input=2,359, cache_read=210,439, output=354*
+
+<details>
+<summary>💭 Thinking</summary>
+
+`NOTES*.md` exclusion via `.gitignore` explains the limited `git status` output, while leaving the `.docx` untracked. Staging `ARCH.md` and the frontend updates triggers the deployment pipeline. Updating the transcript section in-place finalizes the documentation state.
+
+</details>
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "git add ARCH.md frontend/src/App.tsx frontend/src/index.css frontend/src/components/Header.tsx frontend/src/components/SetupModal.tsx frontend/src/components/LandingPage.tsx frontend/src/components/ConfirmEndModal.tsx && git commit -m \"feat(ux): Add minimal Lightbox-inspired landing page & studio UX polish\" && git push origin main",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Commit and push UX changes and ARCH.md"
+}
+```
+
+#### 🔧 Tool Output (Step 228 — `2026-12-12T14:24:55Z`)
+
+```text
+Created At: 2026-12-12T19:54:55+05:30
+Completed At: 2026-12-12T19:55:03+05:30
+Command exited with code 0.
+
+Command output:
+[main a248bca] feat(ux): Add minimal Lightbox-inspired landing page & studio UX polish
+ 7 files changed, 855 insertions(+), 202 deletions(-)
+ create mode 100644 frontend/src/components/ConfirmEndModal.tsx
+ create mode 100644 frontend/src/components/LandingPage.tsx
+Enumerating objects: 21, done.
+Counting objects:   4% (1/21)Counting objects:   9% (2/21)Counting objects:  14% (3/21)Counting objects:  19% (4/21)Counting objects:  23% (5/21)Counting objects:  28% (6/21)Counting objects:  33% (7/21)Counting objects:  38% (8/21)Counting objects:  42% (9/21)Counting objects:  47% (10/21)Counting objects:  52% (11/21)Counting objects:  57% (12/21)Counting objects:  61% (13/21)Counting objects:  66% (14/21)Counting objects:  71% (15/21)Counting objects:  76% (16/21)Counting objects:  80% (17/21)Counting objects:  85% (18/21)Counting objects:  90% (19/21)Counting objects:  95% (20/21)Counting objects: 100% (21/21)Counting objects: 100% (21/21), done.
+Delta compression using up to 16 threads
+Compressing objects:   8% (1/12)Compressing objects:  16% (2/12)Compressing objects:  25% (3/12)Compressing objects:  33% (4/12)Compressing objects:  41% (5/12)Compressing objects:  50% (6/12)Compressing objects:  58% (7/12)Compressing objects:  66% (8/12)Compressing objects:  75% (9/12)Compressing objects:  83% (10/12)Compressing objects:  91% (11/12)Compressing objects: 100% (12/12)Compressing objects: 100% (12/12), done.
+Writing objects:   8% (1/12)Writing objects:  16% (2/12)Writing objects:  25% (3/12)Writing objects:  33% (4/12)Writing objects:  41% (5/12)Writing objects:  50% (6/12)Writing objects:  58% (7/12)Writing objects:  75% (9/12)Writing objects:  83% (10/12)Writing objects:  91% (11/12)Writing objects: 100% (12/12)Writing objects: 100% (12/12), 14.18 KiB | 2.84 MiB/s, done.
+Total 12 (delta 10), reused 0 (delta 0), pack-reused 0
+remote: Resolving deltas:   0% (0/10)        remote: Resolving deltas:  10% (1/10)        remote: Resolving deltas:  20% (2/10)        remote: Resolving deltas:  30% (3/10)        remote: Resolving deltas:  40% (4/10)        remote: Resolving deltas:  50% (5/10)        remote: Resolving deltas:  60% (6/10)        remote: Resolving deltas:  70% (7/10)        remote: Resolving deltas:  80% (8/10)        remote: Resolving deltas:  90% (9/10)        remote: Resolving deltas: 100% (10/10)        remote: Resolving deltas: 100% (10/10), completed with 9 local objects.        
+To https://github.com/singhvi28/sd-interview.git
+   9101bbf..a248bca  main -> main
+```
+
+### 🤖 Agent Turn (Step 229 — `2026-12-12T14:25:04Z`)
+*Tokens: input=2,104, cache_read=212,191, output=1,738*
+
+#### 🛠️ Tool Call: `run_command`
+
+```json
+{
+  "CommandLine": "python3 - <<'PY'\nimport json\nimport re\n\nlog_path = \"/home/singhvi28/.gemini/antigravity-cli/brain/1b5539c4-aeee-4395-86b4-0d6d4d30ecd8/.system_generated/logs/transcript_full.jsonl\"\nout_path = \"/home/singhvi28/Desktop/sd-interview/CONVERSATION_TRANSCRIPT.md\"\n\nwith open(out_path, \"r\", encoding=\"utf-8\") as f:\n    existing = f.read()\n\nmarker = \"\\n---\\n\\n# Detailed Conversation Transcript 03:\"\nidx = existing.find(marker)\nif idx != -1:\n    base = existing[:idx].rstrip()\nelse:\n    base = existing.rstrip()\n\nevents = []\nwith open(log_path, \"r\", encoding=\"utf-8\") as f:\n    for line in f:\n        line = line.strip()\n        if line:\n            events.append(json.loads(line))\n\ndef sanitize(text: str) -> str:\n    if not text:\n        return \"\"\n    text = re.sub(r\"(set-cookie:\\s*_gh_sess=)[^\\s;]+\", r\"\\1<redacted>\", text, flags=re.IGNORECASE)\n    return text\n\nuser_count = sum(1 for e in events if e.get(\"type\") == \"USER_INPUT\")\nplanner_count = sum(1 for e in events if e.get(\"type\") == \"PLANNER_RESPONSE\")\ntool_count = sum(1 for e in events if e.get(\"type\") == \"GENERIC\")\nsys_count = sum(1 for e in events if e.get(\"type\") == \"SYSTEM_MESSAGE\")\ntotal_in = sum(e.get(\"input_tokens\", 0) or 0 for e in events)\ntotal_cache = sum(e.get(\"cache_read_tokens\", 0) or 0 for e in events)\ntotal_out = sum(e.get(\"output_tokens\", 0) or 0 for e in events)\n\nlines = []\nlines.append(\"\\n\\n---\\n\")\nlines.append(\"# Detailed Conversation Transcript 03: SD Interview Studio (GitHub Publish, Fly.io Deployment, CI/CD, Interview Notes & Minimal UX)\\n\")\nlines.append(\"- **Conversation ID**: `1b5539c4-aeee-4395-86b4-0d6d4d30ecd8`\")\nlines.append(f\"- **Source Log**: `{log_path}`\")\nlines.append(f\"- **Total Events**: {len(events)} ({user_count} User Prompts, {planner_count} Planner Responses, {tool_count} Tool Outputs, {sys_count} System Messages, 0 Checkpoints)\")\nlines.append(f\"- **Token Totals**: Input `{total_in:,}` | Cache Read `{total_cache:,}` | Output `{total_out:,}`\\n\")\nlines.append(\"## Table of Contents (User Prompts)\\n\")\n\nprompt_idx = 0\nfor e in events:\n    if e.get(\"type\") == \"USER_INPUT\":\n        prompt_idx += 1\n        step = e.get(\"step_index\", 0)\n        ts = e.get(\"created_at\", \"\")\n        preview = \" \".join((e.get(\"content\") or \"\").split())\n        if len(preview) > 100:\n            preview = preview[:97] + \"...\"\n        lines.append(f\"{prompt_idx}. [Prompt #{prompt_idx} (Step {step}, `{ts}`)](#s3-user-prompt-{prompt_idx}-step-{step}) — {preview}\")\n\nlines.append(\"\\n---\\n\")\n\nprompt_idx = 0\nfor e in events:\n    etype = e.get(\"type\")\n    step = e.get(\"step_index\", 0)\n    ts = e.get(\"created_at\", \"\")\n\n    if etype == \"USER_INPUT\":\n        prompt_idx += 1\n        lines.append(f'<a id=\"s3-user-prompt-{prompt_idx}-step-{step}\"></a>')\n        lines.append(f\"## 👤 User Prompt #{prompt_idx} (Step {step} — `{ts}`)\\n\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"\\n---\\n\")\n\n    elif etype == \"PLANNER_RESPONSE\":\n        inp = e.get(\"input_tokens\", 0) or 0\n        cr = e.get(\"cache_read_tokens\", 0) or 0\n        out = e.get(\"output_tokens\", 0) or 0\n        lines.append(f\"### 🤖 Agent Turn (Step {step} — `{ts}`)\")\n        lines.append(f\"*Tokens: input={inp:,}, cache_read={cr:,}, output={out:,}*\\n\")\n        thinking = sanitize(e.get(\"thinking\") or \"\").strip()\n        if thinking:\n            lines.append(\"<details>\\n<summary>💭 Thinking</summary>\\n\")\n            lines.append(thinking)\n            lines.append(\"\\n</details>\\n\")\n        content = sanitize(e.get(\"content\") or \"\").strip()\n        if content:\n            lines.append(content)\n            lines.append(\"\")\n        for tc in e.get(\"tool_calls\") or []:\n            tname = tc.get(\"name\", \"unknown\")\n            targs = tc.get(\"args\", {})\n            lines.append(f\"#### 🛠️ Tool Call: `{tname}`\\n\")\n            lines.append(\"```json\")\n            lines.append(sanitize(json.dumps(targs, indent=2, ensure_ascii=False)))\n            lines.append(\"```\\n\")\n\n    elif etype == \"GENERIC\":\n        lines.append(f\"#### 🔧 Tool Output (Step {step} — `{ts}`)\\n\")\n        lines.append(\"```text\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"```\\n\")\n\n    elif etype == \"SYSTEM_MESSAGE\":\n        lines.append(f\"#### ⚙️ System Message (Step {step} — `{ts}`)\\n\")\n        lines.append(\"```text\")\n        lines.append(sanitize(e.get(\"content\") or \"\").strip())\n        lines.append(\"```\\n\")\n\nupdated = base + \"\\n\".join(lines) + \"\\n\"\nwith open(out_path, \"w\", encoding=\"utf-8\") as f:\n    f.write(updated)\n\nprint(f\"Updated Session 3 transcript: {len(events)} events ({prompt_idx} user prompts).\")\nPY\ngit add CONVERSATION_TRANSCRIPT.md && git commit -m \"docs: Update session 3 transcript in CONVERSATION_TRANSCRIPT.md\" && git push origin main",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Update Session 3 transcript, commit, and push"
 }
 ```
 
