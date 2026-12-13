@@ -13,8 +13,6 @@ class RollingContextManager:
         self.max_turns = max_turns
         self.turns: List[Dict[str, Any]] = []
         self.condensed_summary: Optional[str] = None
-        self.last_diagram_state: Optional[str] = None
-        self.last_code_state: Optional[str] = None
 
     def add_turn(self, role: str, text: str, metadata: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         entry = {
@@ -59,12 +57,10 @@ class RollingContextManager:
         # Whiteboard diagram context (only if provided and non-empty)
         if diagram_summary and diagram_summary.strip():
             parts.append(f"[CURRENT WHITEBOARD ARCHITECTURE]\n{diagram_summary.strip()}\n")
-            self.last_diagram_state = diagram_summary.strip()
 
         # Code context (only if provided and non-empty)
         if code_context and code_context.strip():
             parts.append(f"[CURRENT CODE IMPLEMENTATION]\n{code_context.strip()}\n")
-            self.last_code_state = code_context.strip()
 
         # Recent conversation turns (exclude the current candidate utterance if it was just appended)
         if self.turns:

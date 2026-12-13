@@ -68,7 +68,3 @@ class SentenceChunker:
             self.emitted_sentences.append(remaining)
             return remaining
         return None
-
-    def reset(self):
-        self.buffer = ""
-        self.emitted_sentences = []

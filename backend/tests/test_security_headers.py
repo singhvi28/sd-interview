@@ -1,14 +1,13 @@
+import asyncio
+import os
+import shutil
+import tempfile
 import unittest
 from fastapi.testclient import TestClient
-from starlette.websockets import WebSocketDisconnect
+from app import auth
 from app.main import app
 from app.auth import issue_ws_token, verify_and_consume_ws_token, is_allowed_origin
 from app.config import ALLOWED_ORIGINS, HOST
-
-import os
-import asyncio
-import shutil
-import tempfile
 from app.db import init_db
 
 class TestSecurityHeaders(unittest.TestCase):
@@ -74,6 +73,43 @@ class TestSecurityHeaders(unittest.TestCase):
         self.assertFalse(is_allowed_origin("http://evil.com", ALLOWED_ORIGINS))
         self.assertFalse(is_allowed_origin("https://attacker.org", ALLOWED_ORIGINS))
         self.assertFalse(is_allowed_origin("http://localhost.evil.com", ALLOWED_ORIGINS))
+
+        # Regex origin matching
+        allowed = ["https://app.vercel.app"]
+        regex = r"^https://app-git-[a-z0-9-]+-team\.vercel\.app$"
+        self.assertTrue(is_allowed_origin("https://app.vercel.app", allowed, regex))
+        self.assertTrue(is_allowed_origin("https://app-git-feat-ui-team.vercel.app", allowed, regex))
+        self.assertFalse(is_allowed_origin("https://evil.com", allowed, regex))
+        self.assertFalse(is_allowed_origin("https://app.vercel.app.evil.com", allowed, regex))
+
+    def test_hmac_token_cross_instance_expired_and_tampered(self):
+        """Verify HMAC tokens validate across instances and reject expired/tampered values."""
+        prev_secret = os.environ.get("AUTH_SECRET")
+        os.environ["AUTH_SECRET"] = "test-shared-secret"
+        auth._consumed_tokens.clear()
+        try:
+            token = issue_ws_token(ttl_seconds=30.0)
+            self.assertGreaterEqual(len(token), 32)
+            self.assertIn(".", token)
+
+            # Simulate another serverless instance validating the token (empty local replay set)
+            auth._consumed_tokens.clear()
+            self.assertTrue(verify_and_consume_ws_token(token))
+            self.assertFalse(verify_and_consume_ws_token(token))
+
+            expired = issue_ws_token(ttl_seconds=-5.0)
+            self.assertFalse(verify_and_consume_ws_token(expired))
+
+            valid = issue_ws_token(ttl_seconds=30.0)
+            tampered = valid[:-4] + "AAAA"
+            self.assertFalse(verify_and_consume_ws_token(tampered))
+            self.assertFalse(verify_and_consume_ws_token("not-a-valid-token"))
+        finally:
+            auth._consumed_tokens.clear()
+            if prev_secret is not None:
+                os.environ["AUTH_SECRET"] = prev_secret
+            else:
+                os.environ.pop("AUTH_SECRET", None)
 
     def test_websocket_rejects_missing_token(self):
         """WebSocket connection without token must be rejected."""

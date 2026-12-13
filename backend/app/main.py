@@ -11,7 +11,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .config import DEFAULT_MODEL, GEMINI_MODEL, CORS_ORIGINS, ALLOWED_ORIGINS, ALLOWED_ORIGIN_REGEX
+from .config import GEMINI_MODEL, CORS_ORIGINS, ALLOWED_ORIGINS, ALLOWED_ORIGIN_REGEX
 from .auth import issue_ws_token, verify_and_consume_ws_token, is_allowed_origin
 from .code_runner import PythonCodeRunner
 from .problems import HLD_PROBLEMS, LLD_PROBLEMS
@@ -57,10 +57,8 @@ async def health():
     selected = os.getenv("LLM_PROVIDER", "").lower()
     if selected == "fake" or os.getenv("USE_FAKE_LLM") in ("1", "true"):
         provider, model = "fake", "fake"
-    elif selected == "gemini" or (os.getenv("GEMINI_API_KEY") and selected != "agy"):
-        provider, model = "gemini", GEMINI_MODEL
     else:
-        provider, model = "agy", DEFAULT_MODEL
+        provider, model = "gemini", GEMINI_MODEL
     return {
         "status": "ok",
         "provider": provider,

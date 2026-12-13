@@ -83,7 +83,7 @@ export const App: React.FC = () => {
   const reportTtsInterruptedRef = useRef<((chars: number) => void) | null>(null);
 
   // TTS Speech Synthesis Engine with low-latency streaming sentence playback and barge-in
-  const { isSpeaking, speak, enqueueSentence, cancel: cancelTTS } = useSpeechSynthesis({
+  const { isSpeaking, enqueueSentence, cancel: cancelTTS } = useSpeechSynthesis({
     onBargeInInterrupted: (chars) => reportTtsInterruptedRef.current?.(chars)
   });
 

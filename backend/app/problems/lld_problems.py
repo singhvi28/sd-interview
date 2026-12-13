@@ -368,7 +368,7 @@ def get_lld_problem(problem_id: str) -> Dict[str, Any]:
 
 def build_lld_interviewer_prompt(problem: Dict[str, Any], difficulty: str) -> str:
     """
-    Constructs the initial system instructions for agy CLI for an LLD interview.
+    Constructs the initial system instructions for the LLM interviewer for an LLD interview.
     """
     diff_clean = difficulty.lower()
     seniority_guidelines = {

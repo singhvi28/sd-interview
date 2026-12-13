@@ -1,12 +1,4 @@
-from dataclasses import dataclass
 from typing import Any, AsyncIterator, Dict, Optional, Protocol, runtime_checkable
-
-
-@dataclass
-class LLMChunk:
-    delta: str
-    is_final: bool = False
-    full_text: Optional[str] = None
 
 
 @runtime_checkable

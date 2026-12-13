@@ -25,11 +25,8 @@ fi
 
 if [ -n "${GEMINI_API_KEY:-}" ]; then
     echo "✅ GEMINI_API_KEY detected (using Gemini API: ${GEMINI_MODEL:-gemini-3-flash-preview})"
-elif command -v agy &> /dev/null; then
-    export AGY_BIN="$(which agy)"
-    echo "ℹ️  No GEMINI_API_KEY set; falling back to agy CLI ($AGY_BIN)"
 else
-    echo "⚠️  No GEMINI_API_KEY set and 'agy' not found in PATH. Add GEMINI_API_KEY to .env before starting an interview."
+    echo "⚠️  No GEMINI_API_KEY set. Add GEMINI_API_KEY to .env before starting an interview."
 fi
 
 export PYTHON_BIN="/usr/bin/python3"

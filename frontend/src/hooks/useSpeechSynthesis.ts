@@ -177,15 +177,6 @@ export function useSpeechSynthesis({ onBargeInInterrupted }: UseSpeechSynthesisP
     [fetchTtsAudioUrl, playNextInQueue]
   );
 
-  const speak = useCallback(
-    (text: string) => {
-      if (!text.trim()) return;
-      cancel(false);
-      enqueueSentence(text);
-    },
-    [cancel, enqueueSentence]
-  );
-
   useEffect(() => {
     return () => {
       cancel(false);
@@ -194,7 +185,6 @@ export function useSpeechSynthesis({ onBargeInInterrupted }: UseSpeechSynthesisP
 
   return {
     isSpeaking,
-    speak,
     enqueueSentence,
     cancel
   };

@@ -119,7 +119,7 @@ def get_hld_problem(problem_id: str) -> Dict[str, Any]:
 
 def build_hld_interviewer_prompt(problem: Dict[str, Any], difficulty: str) -> str:
     """
-    Constructs the initial system instructions for agy CLI for an HLD interview.
+    Constructs the initial system instructions for the LLM interviewer for an HLD interview.
     """
     diff_clean = difficulty.lower()
     seniority_guidelines = {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, MicOff, BrainCircuit, Send, Volume2, Sparkles, Activity } from 'lucide-react';
+import { Mic, MicOff, BrainCircuit, Send, Activity } from 'lucide-react';
 import { FillerMetrics } from '../types';
 
 interface VoiceHubProps {

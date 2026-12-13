@@ -7,7 +7,7 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 from fastapi import WebSocket
 
-from .config import DEFAULT_MODEL
+from .config import GEMINI_MODEL
 from .filler_tracker import FillerWordTracker
 from .conversation import InterviewCoordinator
 from .report_generator import InterviewReportGenerator, validate_report_citations
@@ -69,7 +69,7 @@ class SessionActor:
         track: str = "hld",
         problem_id: str = "",
         difficulty: str = "senior",
-        model: str = DEFAULT_MODEL,
+        model: str = GEMINI_MODEL,
         llm_provider: Optional[LLMProvider] = None,
         ring_buffer_capacity: int = 100
     ):
@@ -112,7 +112,7 @@ class SessionActor:
         self.latest_diagram_summary: str = ""
         self.context_manager = RollingContextManager(max_turns=20)
         self.filler_tracker = FillerWordTracker()
-        self.coordinator = InterviewCoordinator(self.provider, self.filler_tracker)
+        self.coordinator = InterviewCoordinator()
         self.report_gen = InterviewReportGenerator(self.provider)
         self.repo = SessionRepository()
 
@@ -230,6 +230,7 @@ class SessionActor:
             while not self._is_terminated:
                 msg = await self.inbox.get()
                 if msg is None:
+                    self.inbox.task_done()
                     break
                 try:
                     await self._handle_message(msg)

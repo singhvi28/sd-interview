@@ -1,6 +1,6 @@
 # 🎙️ SD Interview Studio: HLD & LLD Practice Suite
 
-> A production-grade technical interview practice platform powered by **Google Gemini 3 Flash** (with optional **`agy` CLI** fallback), purpose-built for practicing **High-Level Design (HLD)** and **Low-Level Design (LLD)** interviews.
+> A production-grade technical interview practice platform powered by **Google Gemini 3 Flash**, purpose-built for practicing **High-Level Design (HLD)** and **Low-Level Design (LLD)** interviews.
 >
 > 🌐 **Live Demo**: [https://sd-interview.fly.dev](https://sd-interview.fly.dev)
 

@@ -1,5 +1,4 @@
 import unittest
-import time
 from app.filler_tracker import FillerWordTracker
 
 class TestFillerWordTracker(unittest.TestCase):

@@ -40,7 +40,7 @@ export interface ExecutionResult {
 
 export type SessionActorState = 'idle' | 'listening' | 'thinking' | 'generating' | 'speaking' | 'ended';
 
-export interface WsEnvelope<T = any> {
+export interface WsEnvelope {
   seq: number;
   epoch: number;
   session_id: string;

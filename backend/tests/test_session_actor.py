@@ -3,10 +3,16 @@ import asyncio
 import shutil
 import tempfile
 import unittest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 from app.db import init_db
 from app.session_actor import SessionActor, ActorState
 from app.providers.fake_provider import FakeProvider
+
+
+async def _drain_actor(actor: SessionActor, wait_turn: bool = False) -> None:
+    await asyncio.wait_for(actor.inbox.join(), timeout=2.0)
+    if wait_turn:
+        await asyncio.wait_for(actor.wait_current_turn(), timeout=2.0)
 
 
 class TestSessionActor(unittest.TestCase):
@@ -95,17 +101,17 @@ class TestSessionActor(unittest.TestCase):
 
             # Enqueue thinking mode toggle
             await actor.inbox.put({"action": "thinking_mode_toggle", "enabled": True})
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
             self.assertTrue(actor.is_thinking_mode)
 
             # Enqueue mute toggle
             await actor.inbox.put({"action": "mute_toggle", "enabled": True})
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
             self.assertTrue(actor.is_muted)
 
             # Enqueue client_resume
             await actor.inbox.put({"action": "client_resume", "last_seq": 0})
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
 
             # Verify websocket calls occurred
             self.assertTrue(mock_ws.send_json.call_count >= 2)
@@ -127,7 +133,7 @@ class TestSessionActor(unittest.TestCase):
 
             # Turn on thinking mode
             await actor.inbox.put({"action": "thinking_mode_toggle", "enabled": True})
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
             self.assertEqual(actor.state, ActorState.THINKING)
 
             # Candidate speaks while thinking mode is on
@@ -136,7 +142,7 @@ class TestSessionActor(unittest.TestCase):
                 "text": "Hmm, maybe we can use Redis sorted sets...",
                 "is_final": True
             })
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
 
             # Actor state should remain in THINKING (suppressed from calling AI)
             self.assertEqual(actor.state, ActorState.THINKING)
@@ -144,7 +150,7 @@ class TestSessionActor(unittest.TestCase):
 
             # Turn off thinking mode
             await actor.inbox.put({"action": "thinking_mode_toggle", "enabled": False})
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
             self.assertEqual(actor.state, ActorState.LISTENING)
 
             await actor.terminate()
@@ -174,8 +180,7 @@ class TestSessionActor(unittest.TestCase):
                 "text": "Tell me about rate limiting.",
                 "is_final": True
             })
-            await asyncio.sleep(0.05)
-            await actor.wait_current_turn()
+            await _drain_actor(actor, wait_turn=True)
 
             # Inspect all envelopes sent to mock_ws
             sent_types = [call.args[0]["type"] for call in mock_ws.send_json.call_args_list]
@@ -198,10 +203,22 @@ class TestSessionActor(unittest.TestCase):
         the in-flight generation task is cancelled immediately and the new speech is processed.
         """
         async def run_test():
-            fake_llm = FakeProvider(
-                responses=["A very long detailed architectural answer that streams slowly..."],
-                chunk_size=5,
-                delay_seconds=0.05
+            turn1_started = asyncio.Event()
+            turn1_block = asyncio.Event()
+
+            class BlockingProvider(FakeProvider):
+                async def send_turn(self, prompt, system_prompt=None, image_bytes=None, image_mime_type="image/png"):
+                    if self.turn_count == 0:
+                        self.turn_count += 1
+                        turn1_started.set()
+                        await turn1_block.wait()
+                    async for chunk in super().send_turn(prompt, system_prompt, image_bytes, image_mime_type):
+                        yield chunk
+
+            fake_llm = BlockingProvider(
+                responses=["Got it, let's pivot to the new topic."],
+                chunk_size=15,
+                delay_seconds=0.0
             )
             actor = SessionActor(
                 session_id="test_barge_in",
@@ -213,13 +230,14 @@ class TestSessionActor(unittest.TestCase):
             actor.attach_websocket(mock_ws)
             actor.start()
 
-            # 1. First candidate turn triggers generation
+            # 1. First candidate turn triggers generation and blocks deterministically in-flight
             await actor.inbox.put({
                 "action": "candidate_speech",
                 "text": "What do you think of this approach?",
                 "is_final": True
             })
-            await asyncio.sleep(0.03)
+            await _drain_actor(actor)
+            await asyncio.wait_for(turn1_started.wait(), timeout=2.0)
 
             # Assert actor entered GENERATING
             self.assertEqual(actor.state, ActorState.GENERATING)
@@ -232,7 +250,7 @@ class TestSessionActor(unittest.TestCase):
                 "text": "Wait, let me interrupt and change the topic completely.",
                 "is_final": True
             })
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor, wait_turn=True)
 
             # Verify the candidate transcript recorded both utterances
             roles = [t["role"] for t in actor.coordinator.transcript]
@@ -277,7 +295,7 @@ class TestSessionActor(unittest.TestCase):
                 "problem_id": "rate_limiter",
                 "difficulty": "senior"
             })
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
 
             # Simulate periodic PNG whiteboard snapshot sent from frontend
             fake_png = b"\x89PNG\r\n\x1a\nfake-whiteboard-bytes"
@@ -286,7 +304,7 @@ class TestSessionActor(unittest.TestCase):
                 "diagram_summary": "API Gateway -> Redis",
                 "diagram_image_base64": base64.b64encode(fake_png).decode("ascii")
             })
-            await asyncio.sleep(0.03)
+            await _drain_actor(actor)
 
             await actor.inbox.put({
                 "action": "candidate_speech",
@@ -294,8 +312,7 @@ class TestSessionActor(unittest.TestCase):
                 "is_final": True,
                 "diagram_summary": "API Gateway -> Redis"
             })
-            await asyncio.sleep(0.05)
-            await actor.wait_current_turn()
+            await _drain_actor(actor, wait_turn=True)
 
             self.assertEqual(len(fake_llm.sent_turns), 2)
             # Both turns must include the problem system_prompt
@@ -343,7 +360,7 @@ class TestSessionActor(unittest.TestCase):
                 "problem_id": "rate_limiter",
                 "difficulty": "senior"
             })
-            await asyncio.sleep(0.05)
+            await _drain_actor(actor)
 
             sent_events = [call.args[0] for call in mock_ws.send_json.call_args_list]
             error_events = [e for e in sent_events if e.get("type") == "error"]
@@ -373,8 +390,7 @@ class TestSessionActor(unittest.TestCase):
                 "text": "Let me calculate the QPS.",
                 "is_final": True
             })
-            await asyncio.sleep(0.05)
-            await actor.wait_current_turn()
+            await _drain_actor(actor, wait_turn=True)
 
             sent_types = [call.args[0]["type"] for call in mock_ws.send_json.call_args_list]
             self.assertEqual(sent_types.count("interviewer_speech_suppressed"), 1)
@@ -411,8 +427,7 @@ class TestSessionActor(unittest.TestCase):
                 "duration_sec": 3.5,
                 "diagram_summary": "Client -> Gateway"
             })
-            await asyncio.sleep(0.05)
-            await actor.wait_current_turn()
+            await _drain_actor(actor, wait_turn=True)
 
             candidate_entries = [t for t in actor.coordinator.transcript if t["role"] == "candidate"]
             self.assertEqual(len(candidate_entries), 1)

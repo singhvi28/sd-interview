@@ -4,7 +4,6 @@ import tempfile
 import unittest
 import asyncio
 import uuid
-import time
 from fastapi.testclient import TestClient
 
 from app.main import app, active_sessions

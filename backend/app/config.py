@@ -31,11 +31,9 @@ def _load_dotenv_file(path: Path) -> None:
 _load_dotenv_file(WORKSPACE_DIR / ".env")
 _load_dotenv_file(BASE_DIR / ".env")
 
-# AgY CLI & LLM configuration
-AGY_BIN = os.getenv("AGY_BIN", "/home/singhvi28/.local/bin/agy")
-DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "gemini-3.8-flash-high")
+# LLM configuration
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3-flash-preview")
-DEFAULT_EFFORT = "medium"
+DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", GEMINI_MODEL)
 
 # Python execution binary (prefer system /usr/bin/python3 for bwrap compatibility, fall back to active interpreter)
 _default_python_bin = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable

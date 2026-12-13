@@ -5,7 +5,7 @@ import unittest
 from app.db.database import init_db, get_db_connection, checkpoint_wal, SCHEMA_VERSION
 from app.db.models import SessionRecord, TurnRecord
 from app.db.repository import SessionRepository
-from app.session_actor import SessionActor, ActorState
+from app.session_actor import SessionActor
 from app.providers.fake_provider import FakeProvider
 
 
@@ -105,7 +105,7 @@ class TestPersistence(unittest.TestCase):
 
             # Start interview
             await actor.inbox.put({"action": "start"})
-            await asyncio.sleep(0.05)
+            await asyncio.wait_for(actor.inbox.join(), timeout=2.0)
 
             # Candidate speech
             await actor.inbox.put({
@@ -113,7 +113,8 @@ class TestPersistence(unittest.TestCase):
                 "text": "I will start by defining the functional requirements.",
                 "is_final": True
             })
-            await asyncio.sleep(0.05)
+            await asyncio.wait_for(actor.inbox.join(), timeout=2.0)
+            await asyncio.wait_for(actor.wait_current_turn(), timeout=2.0)
 
             # Verify turns in database
             turns = await actor.repo.get_turns("test_actor_persist_1")
