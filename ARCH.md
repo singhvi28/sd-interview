@@ -55,7 +55,7 @@ flowchart TD
     subgraph ExecutionPersistence ["Execution & Persistence Subsystems"]
         Sandbox[SandboxRunner: Bubblewrap / Audit Hook + POSIX rlimit Isolation]
         DB[(Hardened SQLite WAL + 4 Indexes on /data Fly Volume)]
-        LLMGateway[LLM Provider Gateway: Gemini 3 Flash / Agy CLI / FakeProvider]
+        LLMGateway[LLM Provider Gateway: Gemini 3 Flash / FakeProvider]
     end
 
     %% Client Security Handshake
@@ -134,7 +134,6 @@ Inference is decoupled behind a provider-agnostic `LLMProvider` gateway:
     - **Multimodal Vision**: Attaches latest whiteboard PNG snapshot (`image_bytes`, `image/png`) via `types.Part.from_bytes(...)`.
     - **Native Audio STT**: `transcribe_audio(audio_bytes, mime_type)` transcribes raw candidate audio verbatim, preserving vocalized fillers (`um`, `uh`, `like`) that browser STT typically strips.
     - Zero agentic shell tools to eliminate prompt-injection RCE paths.
-  - `AgyCLIProvider`: Optional local fallback utilizing `agy` in headless NDJSON stream mode when no `GEMINI_API_KEY` is configured.
   - `FakeProvider`: Deterministic in-memory test double for zero-cost, hermetic unit and E2E testing.
 - **Rolling Context Manager (`backend/app/providers/context_manager.py`)**:
   - Enforces a bounded sliding window of recent turns plus summary compaction while preserving the pinned system prompt and problem rubric on every stateless `GeminiProvider` turn.
@@ -157,15 +156,8 @@ To achieve sub-second conversational latency and cross-browser audio reliability
 
 ---
 
-### E. Graph Topology Extraction & Architecture Rules Engine (`backend/app/analysis/`)
-Whiteboard stencils are converted into a directed graph $G = (V, E)$ alongside periodic PNG snapshots (`image_png BLOB` in `diagram_snapshots`):
-
-- **Adjacency & Direction Analysis (`graph_extractor.py`)**: Parses Excalidraw shapes and arrow `startBinding`/`endBinding` links into typed nodes and directed edges.
-- **Automated Anti-Pattern Verification (`arch_lint.py`)**:
-  - *Single Point of Failure (SPOF)*: Critical stateful/routing nodes with no redundant replica siblings.
-  - *Unbuffered Asynchronous Ingestion*: Heavy compute workers writing directly to databases without intermediate queueing.
-  - *Client Direct-to-Database Exposure*: Client nodes directly connecting to storage layers without an API Gateway or Load Balancer.
-  - *Orphan Nodes & Circular Dependencies*: Disconnected components and directed cycles.
+### E. Multimodal Whiteboard Snapshots (`HldCanvas.tsx`, `session_actor.py`, `gemini_provider.py`)
+Whiteboard state is sent alongside periodic PNG snapshots (`action: "diagram_snapshot"`, stored as bounded `image_png BLOB` in `diagram_snapshots`, capped at the latest 3 per session) and attached to `GeminiProvider.send_turn()` via `types.Part.from_bytes(..., "image/png")` so the interviewer can visually inspect layout, labels, and connections.
 
 ---
 
@@ -262,8 +254,7 @@ sd-interview/
 │   │   ├── config.py            # Zero-dep .env loader, HOST/PORT, GEMINI_MODEL, CORS
 │   │   ├── auth.py              # Stateless HMAC-SHA256 WS tokens + jti replay guard + CSWSH
 │   │   ├── session_actor.py     # Single-owner state machine, audio STT, PNG snapshots, Protocol v2
-│   │   ├── providers/           # LLM Gateway: Base, Gemini 3 Flash, Agy CLI, Fake, ContextManager
-│   │   ├── analysis/            # Topology extraction (graph_extractor.py) & Rules (arch_lint.py)
+│   │   ├── providers/           # LLM Gateway: Base, Gemini 3 Flash, Fake, ContextManager
 │   │   ├── db/                  # Hardened SQLite WAL (database.py, models.py, repository.py)
 │   │   ├── sentence_chunker.py  # Streaming sentence boundary chunker & lookahead buffer
 │   │   ├── sandbox.py           # Defense-in-depth sandbox runner (bwrap + audit hooks + rlimit)
@@ -271,7 +262,7 @@ sd-interview/
 │   │   ├── filler_tracker.py    # Syntactic verbal crutch analyzer & active speaking FPM
 │   │   ├── report_generator.py  # Entry–Senior anchored rubrics & grounded citation validator
 │   │   └── main.py              # FastAPI REST, /api/tts, /ws/interview, static SPA mount
-│   └── tests/                   # 57 automated unit, persistence, security, chaos & E2E tests
+│   └── tests/                   # 48 automated unit, persistence, security, chaos & E2E tests
 ├── frontend/
 │   ├── src/
 │   │   ├── components/          # Header, SetupModal, HldCanvas, LldEditor, VoiceHub, ChatSidebar, PastSessionsModal, ReportModal
